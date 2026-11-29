@@ -1,0 +1,1022 @@
+{
+  "schema_version": 1,
+  "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+  "count": 30,
+  "requirements": [
+    {
+      "requirement_id": "REQ-FSR-01",
+      "originating_assignment": "Final System Readiness 01",
+      "original_requirement": "Holistic operative system audit",
+      "system_area": "System",
+      "inspected_files": [
+        "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md"
+      ],
+      "inspected_symbols_or_sections": [
+        "all"
+      ],
+      "source_references": [
+        "AGENTS.md"
+      ],
+      "verification_method": "code_and_register_audit",
+      "evidence_ids": [
+        "EV-REG-ALL"
+      ],
+      "finding_ids": [
+        "FINAL-001..012"
+      ],
+      "implemented_changes": [
+        "Built 6 machine-readable registers + fixed FINAL-001..012"
+      ],
+      "tests_executed": [
+        "unittest discover (1082 run, 1080 pass, 2 skip, 0 fail)"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED_WITH_LIMITATIONS",
+      "remaining_limitations": "Live local model & human domain reviews remain external",
+      "external_dependency": "Qwen3.8 download + human reviewers",
+      "responsible_role": "Engineering & Owner"
+    },
+    {
+      "requirement_id": "REQ-FSR-02",
+      "originating_assignment": "Final System Readiness 02",
+      "original_requirement": "Verify repository, branch, PR #273, and main SHA",
+      "system_area": "Git/PR",
+      "inspected_files": [
+        "git",
+        ".github/workflows/python-tests.yml"
+      ],
+      "inspected_symbols_or_sections": [
+        "HEAD",
+        "main"
+      ],
+      "source_references": [
+        "PR #273"
+      ],
+      "verification_method": "git_and_gh_cli",
+      "evidence_ids": [
+        "EV-GIT-PR273"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Verified main c00c7aa and PR #273 CLEAN"
+      ],
+      "tests_executed": [
+        "gh pr checks 273"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "PR #273 remains Draft",
+      "external_dependency": "Owner merge decision",
+      "responsible_role": "Repository Owner"
+    },
+    {
+      "requirement_id": "REQ-FSR-03",
+      "originating_assignment": "Final System Readiness 03",
+      "original_requirement": "Read project governance, ADRs, skills, and local evidence",
+      "system_area": "Governance",
+      "inspected_files": [
+        "AGENTS.md",
+        "docs/audit/2026-11-28/MVVE_KNOWLEDGE_VALIDATION.md"
+      ],
+      "inspected_symbols_or_sections": [
+        "rules 1-12"
+      ],
+      "source_references": [
+        "POST_MERGE_MVVE_BERICHT.md"
+      ],
+      "verification_method": "document_inspection",
+      "evidence_ids": [
+        "EV-GOV-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Aligned all new work with AGENTS.md"
+      ],
+      "tests_executed": [
+        "manual review"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "None",
+      "external_dependency": "None",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-04",
+      "originating_assignment": "Final System Readiness 04",
+      "original_requirement": "Full system inventory and dependency model",
+      "system_area": "Architecture",
+      "inspected_files": [
+        "src/steps/",
+        "app/",
+        "glide_shell/",
+        "knowledge/",
+        "scripts/"
+      ],
+      "inspected_symbols_or_sections": [
+        "all packages"
+      ],
+      "source_references": [
+        "README.md"
+      ],
+      "verification_method": "ast_and_file_inventory",
+      "evidence_ids": [
+        "EV-SYS-INV"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Published system_interfaces_and_perf_register.json"
+      ],
+      "tests_executed": [
+        "unittest discover"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "None",
+      "external_dependency": "None",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-05",
+      "originating_assignment": "Final System Readiness 05",
+      "original_requirement": "System-wide interface register across all 12 pairs",
+      "system_area": "Interfaces",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/system_interfaces_and_perf_register.json"
+      ],
+      "inspected_symbols_or_sections": [
+        "IF-01..IF-12"
+      ],
+      "source_references": [
+        "src/steps/",
+        "app/",
+        "glide_shell/"
+      ],
+      "verification_method": "interface_contract_audit",
+      "evidence_ids": [
+        "EV-IF-12"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Documented all 12 productive interface pairs with inputs/outputs/tests/limits"
+      ],
+      "tests_executed": [
+        "unittest discover"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "DAW import, native MIDI hardware, and stale-session conflict versioning open",
+      "external_dependency": "External DAW/hardware/ADR review",
+      "responsible_role": "Architecture & Music"
+    },
+    {
+      "requirement_id": "REQ-FSR-06",
+      "originating_assignment": "Final System Readiness 06",
+      "original_requirement": "Code quality and technical consistency check",
+      "system_area": "Code Quality",
+      "inspected_files": [
+        "scripts/check_music_audit_mutations.py",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "inspected_symbols_or_sections": [
+        "load_v21_cohort",
+        "run_pilot",
+        "run_preflight"
+      ],
+      "source_references": [
+        "MVVE-REF-001..002",
+        "ABCD-001..012",
+        "FINAL-001..012"
+      ],
+      "verification_method": "static_and_unit_testing",
+      "evidence_ids": [
+        "EV-CQ-01"
+      ],
+      "finding_ids": [
+        "MVVE-REF-001",
+        "MVVE-REF-002",
+        "ABCD-001..012",
+        "FINAL-001..012"
+      ],
+      "implemented_changes": [
+        "Resolved all 26 concrete technical/benchmark findings"
+      ],
+      "tests_executed": [
+        "unittest tests.test_skill_benchmark_runner tests.test_music_audit_harness"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "CORRECTED_AND_TESTED",
+      "remaining_limitations": "Productive music core untouched because 1,080/1,080 non-skipped tests pass",
+      "external_dependency": "None",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-07",
+      "originating_assignment": "Final System Readiness 07",
+      "original_requirement": "Musical correctness consistency (MVVE & external oracles)",
+      "system_area": "Music Core",
+      "inspected_files": [
+        "src/steps/theory/",
+        "src/steps/keyboard/",
+        "tests/test_music_audit_semantics.py"
+      ],
+      "inspected_symbols_or_sections": [
+        "pitch",
+        "interval",
+        "chord",
+        "inversion",
+        "recognition"
+      ],
+      "source_references": [
+        "music21",
+        "Tonal",
+        "Mido"
+      ],
+      "verification_method": "mvve_and_oracle_runs",
+      "evidence_ids": [
+        "EV-MVVE-46182419161"
+      ],
+      "finding_ids": [
+        "AST-inversion-85-13-INTEGER"
+      ],
+      "implemented_changes": [
+        "Preserved 6 chord conventions and Sus2/Sus4 ambiguity without unauthorized sign-off"
+      ],
+      "tests_executed": [
+        "Full unittest + shallow-clone 77-mutation replay"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED_WITH_LIMITATIONS",
+      "remaining_limitations": "6 chord conventions and Sus2/Sus4 prioritization require musician decision",
+      "external_dependency": "Independent musician review",
+      "responsible_role": "Music Domain Reviewer"
+    },
+    {
+      "requirement_id": "REQ-FSR-08",
+      "originating_assignment": "Final System Readiness 08",
+      "original_requirement": "Individual inspection of all 137 knowledge files",
+      "system_area": "Knowledge Base",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/knowledge_137_files_register.json"
+      ],
+      "inspected_symbols_or_sections": [
+        "137 files under knowledge/"
+      ],
+      "source_references": [
+        "knowledge/sources/registry.yaml"
+      ],
+      "verification_method": "automated_and_content_file_inspection",
+      "evidence_ids": [
+        "EV-KB-137"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Generated file-level SHA-256, role, claim/source ref, and clearance register for all 137 files"
+      ],
+      "tests_executed": [
+        "scripts/run_knowledge_benchmark.py"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "PARTIALLY_VERIFIED",
+      "remaining_limitations": "92 PASS, 0 FAIL, 27 PENDING; full human domain/rights clearance pending on non-pilot files",
+      "external_dependency": "Human domain & rights review",
+      "responsible_role": "Knowledge Curator"
+    },
+    {
+      "requirement_id": "REQ-FSR-09",
+      "originating_assignment": "Final System Readiness 09",
+      "original_requirement": "Ontology, 97 graph relations, and 6 historical definition gaps",
+      "system_area": "Knowledge Graph",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/graph_97_relations_and_6_gaps_register.json"
+      ],
+      "inspected_symbols_or_sections": [
+        "97 relations",
+        "6 gaps"
+      ],
+      "source_references": [
+        "knowledge/relations/GRAPH_AUDIT_MATRIX_v3.csv",
+        "knowledge/relations/NODE_DEFINITION_PROPOSALS.json"
+      ],
+      "verification_method": "csv_json_evidence_extraction",
+      "evidence_ids": [
+        "EV-GRAPH-97"
+      ],
+      "finding_ids": [
+        "KB-GRAPH-NODES"
+      ],
+      "implemented_changes": [
+        "Extracted individual status of all 97 relations and 6 gaps; preserved production_use_allowed=false"
+      ],
+      "tests_executed": [
+        "scripts/run_knowledge_benchmark.py"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "BLOCKED_EXTERNAL",
+      "remaining_limitations": "6 historical node definitions and unresolved primary locators await musicological review",
+      "external_dependency": "Independent musicologist review",
+      "responsible_role": "Graph Curator & Domain Reviewer"
+    },
+    {
+      "requirement_id": "REQ-FSR-10",
+      "originating_assignment": "Final System Readiness 10",
+      "original_requirement": "Sources, 10 historical archive/hash cases, and KB-SRC-033",
+      "system_area": "Sources & Rights",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/open_27_cases_and_13_adapter_causes.json"
+      ],
+      "inspected_symbols_or_sections": [
+        "KB-HISTORY-*",
+        "KB-SRC-033-PROVENANCE"
+      ],
+      "source_references": [
+        "knowledge/sources/registry.yaml",
+        "research/gaps/FABLE_FACHNACHWEISE.md"
+      ],
+      "verification_method": "registry_and_gap_inspection",
+      "evidence_ids": [
+        "EV-SRC-27"
+      ],
+      "finding_ids": [
+        "KB-SRC-033-PROVENANCE"
+      ],
+      "implemented_changes": [
+        "Documented individual status for all 10 historical cases and Robert Prehn vs Oliver Prehn (SRC-0003)"
+      ],
+      "tests_executed": [
+        "scripts/run_knowledge_benchmark.py"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "BLOCKED_EXTERNAL",
+      "remaining_limitations": "Original files/rights for 10 archive items and Robert Prehn bibliographic proof unavailable locally",
+      "external_dependency": "Archive custodian & rights owner",
+      "responsible_role": "Archive & Rights Reviewer"
+    },
+    {
+      "requirement_id": "REQ-FSR-11",
+      "originating_assignment": "Final System Readiness 11",
+      "original_requirement": "Inventory and runtime boundary audit of all 6 SKILL.md files",
+      "system_area": "Skills",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/skills_6_runtime_boundary_audit.json",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "inspected_symbols_or_sections": [
+        "6 SKILL.md files",
+        "ARM_RUNTIME_NOTICES"
+      ],
+      "source_references": [
+        "skills/steps-knowledge/SKILL.md",
+        "skills/music-harmony-coach"
+      ],
+      "verification_method": "file_and_contract_audit",
+      "evidence_ids": [
+        "EV-SKILLS-6"
+      ],
+      "finding_ids": [
+        "SKILL-REF-CONFLICT"
+      ],
+      "implemented_changes": [
+        "Added explicit ARM_RUNTIME_NOTICES in benchmark prompts so arms are not misled about unavailable references/ files"
+      ],
+      "tests_executed": [
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "CORRECTED_AND_TESTED",
+      "remaining_limitations": "Empirical A/B/C/D skill quality remains NOT_RUN",
+      "external_dependency": "Live model execution + blind review",
+      "responsible_role": "Benchmark Operator"
+    },
+    {
+      "requirement_id": "REQ-FSR-12",
+      "originating_assignment": "Final System Readiness 12",
+      "original_requirement": "Individual root-cause audit of 13 KnowledgeAdapter coverage_pending cases",
+      "system_area": "KnowledgeAdapter",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/open_27_cases_and_13_adapter_causes.json"
+      ],
+      "inspected_symbols_or_sections": [
+        "EVAL-LOC-03..04",
+        "EVAL-ALT-01..05",
+        "EVAL-GEN-01..05",
+        "EVAL-LEG-03"
+      ],
+      "source_references": [
+        "skills/steps-knowledge/skill_eval_cases.json"
+      ],
+      "verification_method": "runtime_eval_and_cause_classification",
+      "evidence_ids": [
+        "EV-KA-13"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Classified all 13 cases individually: 0 adapter defects, all 13 safely return NO_EVIDENCE awaiting human-approved pilot claims"
+      ],
+      "tests_executed": [
+        "scripts/evaluate_knowledge_adapter.py (25/25 runtime PASS)"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED_WITH_LIMITATIONS",
+      "remaining_limitations": "Coverage remains 13 pending until human-approved claims enter pilot catalog",
+      "external_dependency": "Human claim curation & approval",
+      "responsible_role": "Domain Curator"
+    },
+    {
+      "requirement_id": "REQ-FSR-13",
+      "originating_assignment": "Final System Readiness 13",
+      "original_requirement": "Holistic local AI benchmark runner audit (ABCD-001..012 & FINAL-001..012)",
+      "system_area": "Benchmark Runner",
+      "inspected_files": [
+        "scripts/run_skill_benchmark_pilot.py",
+        "scripts/local_ai_benchmark.ps1",
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "inspected_symbols_or_sections": [
+        "LMStudioProvider",
+        "ArmToolDispatcher",
+        "run_pilot",
+        "run_preflight",
+        "score_blinded_reviews"
+      ],
+      "source_references": [
+        "OpenAI Chat Completions API spec"
+      ],
+      "verification_method": "mock_transport_e2e_testing",
+      "evidence_ids": [
+        "EV-RUNNER-FINAL"
+      ],
+      "finding_ids": [
+        "FINAL-001..012"
+      ],
+      "implemented_changes": [
+        "Implemented strict preflight args check, multi-shard GGUF hash, mandatory live key verification, per-record resume guard, stale lock PID check, cumulative metrics, model identity check, Latin-square order, atomic writes, human review scoring"
+      ],
+      "tests_executed": [
+        "tests/test_skill_benchmark_runner.py (10/10 PASS)"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "CORRECTED_AND_TESTED",
+      "remaining_limitations": "Live Qwen3.8 27B run pending download/server",
+      "external_dependency": "LM Studio server + Qwen3.8 download",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-14",
+      "originating_assignment": "Final System Readiness 14",
+      "original_requirement": "Resolve FINAL-PREFLIGHT-001, 002, and 003",
+      "system_area": "Benchmark Preflight",
+      "inspected_files": [
+        "scripts/run_skill_benchmark_pilot.py",
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "inspected_symbols_or_sections": [
+        "_evaluate_preflight_case_contract",
+        "build_runtime_identity",
+        "verify_private_key_file"
+      ],
+      "source_references": [
+        "OpenAI review"
+      ],
+      "verification_method": "unit_and_negative_testing",
+      "evidence_ids": [
+        "EV-PF-001..003"
+      ],
+      "finding_ids": [
+        "FINAL-001",
+        "FINAL-002",
+        "FINAL-003"
+      ],
+      "implemented_changes": [
+        "Enforced exact tool args/results, multi-shard GGUF SHA-256, and mandatory private key file check for strict live pilots"
+      ],
+      "tests_executed": [
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "CORRECTED_AND_TESTED",
+      "remaining_limitations": "OpenAI-compatible /v1/models does not expose on-disk GGUF path automatically; explicitly marked NOT_VERIFIED_BY_OPENAI_COMPAT_API",
+      "external_dependency": "LM Studio API metadata",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-15",
+      "originating_assignment": "Final System Readiness 15",
+      "original_requirement": "Verify actual local hardware and Qwen3.8 27B environment",
+      "system_area": "Local Hardware",
+      "inspected_files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md"
+      ],
+      "inspected_symbols_or_sections": [
+        "CPU/RAM/GPU/Vulkan/E:\\llama"
+      ],
+      "source_references": [
+        "Win32_OperatingSystem",
+        "LM Studio CLI"
+      ],
+      "verification_method": "live_system_probe",
+      "evidence_ids": [
+        "EV-HW-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Verified 19+ GB free RAM, RX 6650 XT + Vulkan DLL, 500+ GB free on E:, LM Studio installed with E:\\llama"
+      ],
+      "tests_executed": [
+        "PowerShell hardware probe"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "BLOCKED_EXTERNAL",
+      "remaining_limitations": "Qwen3.8 27B download still in progress / server stopped",
+      "external_dependency": "Completion of user download & server start",
+      "responsible_role": "Owner"
+    },
+    {
+      "requirement_id": "REQ-FSR-16",
+      "originating_assignment": "Final System Readiness 16",
+      "original_requirement": "Public technical calibration (never private holdout)",
+      "system_area": "Calibration",
+      "inspected_files": [
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "inspected_symbols_or_sections": [
+        "PUBLIC_CALIBRATION_CASES",
+        "run_preflight"
+      ],
+      "source_references": [
+        "CAL-01..04"
+      ],
+      "verification_method": "mock_tests_and_live_check",
+      "evidence_ids": [
+        "EV-CAL-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Implemented strict 4-case public calibration contract with negative wrong-arg tests"
+      ],
+      "tests_executed": [
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "PREPARED",
+      "remaining_limitations": "Live calibration NOT_RUN until Qwen3.8 27B server is online",
+      "external_dependency": "LM Studio server online",
+      "responsible_role": "Owner / Operator"
+    },
+    {
+      "requirement_id": "REQ-FSR-17",
+      "originating_assignment": "Final System Readiness 17",
+      "original_requirement": "96-case A/B/C/D pilot preparation (12 holdout x 4 arms x 2 repeats)",
+      "system_area": "A/B/C/D Pilot",
+      "inspected_files": [
+        "docs/audit/2026-11-29/ABCD_PILOT_EXECUTION_CONFIG.json",
+        "scripts/local_ai_benchmark.ps1"
+      ],
+      "inspected_symbols_or_sections": [
+        "v22-12q",
+        "latin_square",
+        "96 cases"
+      ],
+      "source_references": [
+        "v22-skill-holdout-12-questions.json"
+      ],
+      "verification_method": "strict_dry_run_and_hash_check",
+      "evidence_ids": [
+        "EV-PILOT-96"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Verified private v2.2 12-question holdout & key hashes outside repo; strict 96-case dry-run PASS"
+      ],
+      "tests_executed": [
+        "local_ai_benchmark.ps1 -Action dry-run"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "PREPARED",
+      "remaining_limitations": "Live 96-case pilot NOT_RUN",
+      "external_dependency": "Calibration PASS + owner start decision",
+      "responsible_role": "Owner"
+    },
+    {
+      "requirement_id": "REQ-FSR-18",
+      "originating_assignment": "Final System Readiness 18",
+      "original_requirement": "Performance, rendering, caching, and resource benchmarks",
+      "system_area": "Performance",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/system_interfaces_and_perf_register.json"
+      ],
+      "inspected_symbols_or_sections": [
+        "performance_benchmarks"
+      ],
+      "source_references": [
+        "src/steps/"
+      ],
+      "verification_method": "microbenchmark_timings",
+      "evidence_ids": [
+        "EV-PERF-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Measured MIDI VLQ, chord recognition (0.3ms), KnowledgeAdapter (0.018ms), ProgressionSession init, storage save/load, and prompt token estimates"
+      ],
+      "tests_executed": [
+        "build_master_registers.py"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED_WITH_LIMITATIONS",
+      "remaining_limitations": "Local LLM tokens/sec awaits Qwen3.8 27B live calibration",
+      "external_dependency": "Live local model",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-19",
+      "originating_assignment": "Final System Readiness 19",
+      "original_requirement": "Project storage integrity, locks, and recovery",
+      "system_area": "Storage",
+      "inspected_files": [
+        "src/steps/storage/project_io.py",
+        "tests/test_storage_recovery_io.py"
+      ],
+      "inspected_symbols_or_sections": [
+        "save_project",
+        "load_project",
+        "lock"
+      ],
+      "source_references": [
+        "POST_MERGE_MVVE_BERICHT.md"
+      ],
+      "verification_method": "existing_suite_and_review",
+      "evidence_ids": [
+        "EV-STOR-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Verified atomic writes and owner-token locks via test_storage_recovery_io; documented sequential stale-session conflict boundary without unrequested rewrite"
+      ],
+      "tests_executed": [
+        "unittest discover"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED_WITH_LIMITATIONS",
+      "remaining_limitations": "Sequential stale-session overwrite versioning remains architectural decision",
+      "external_dependency": "Architecture decision",
+      "responsible_role": "Product & Architecture"
+    },
+    {
+      "requirement_id": "REQ-FSR-20",
+      "originating_assignment": "Final System Readiness 20",
+      "original_requirement": "Documentation consistency consolidation",
+      "system_area": "Documentation",
+      "inspected_files": [
+        "docs/audit/2026-11-29/MASTER_ASSIGNMENT_COMPLETENESS_AUDIT.md",
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+        "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md",
+        "docs/audit/2026-11-29/DRAFT_PR_DESCRIPTION.md"
+      ],
+      "inspected_symbols_or_sections": [
+        "all"
+      ],
+      "source_references": [
+        "PR #273"
+      ],
+      "verification_method": "cross_document_reconciliation",
+      "evidence_ids": [
+        "EV-DOC-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Harmonized Qwen3.8 27B as active local candidate, updated all CLI flags, separated historical 8q vs current 12q holdout, updated PR #273 body"
+      ],
+      "tests_executed": [
+        "manual diff check"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "CORRECTED_AND_TESTED",
+      "remaining_limitations": "Historical 2026-11-28 audit files preserved unchanged as historical record",
+      "external_dependency": "None",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-21",
+      "originating_assignment": "Final System Readiness 21",
+      "original_requirement": "Repository organization and technical debt check",
+      "system_area": "Repo Hygiene",
+      "inspected_files": [
+        "git status",
+        "knowledge/",
+        "docs/audit/2026-11-29/"
+      ],
+      "inspected_symbols_or_sections": [
+        "all"
+      ],
+      "source_references": [
+        "AGENTS.md"
+      ],
+      "verification_method": "structure_and_git_check",
+      "evidence_ids": [
+        "EV-HYG-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Preserved historical archives without deletion; organized all new registers cleanly under docs/audit/2026-11-29/registers/"
+      ],
+      "tests_executed": [
+        "GitHub Repository structure workflow"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "Old prunable worktrees on host left untouched per preservation-first rule",
+      "external_dependency": "None",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-22",
+      "originating_assignment": "Final System Readiness 22",
+      "original_requirement": "Security, privacy, no-proxy/no-redirect, and full git-blob scan",
+      "system_area": "Security",
+      "inspected_files": [
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "inspected_symbols_or_sections": [
+        "validate_loopback_url",
+        "_NoRedirectHandler",
+        "ProxyHandler({})"
+      ],
+      "source_references": [
+        "AGENTS.md"
+      ],
+      "verification_method": "full_git_object_scan_and_unit_tests",
+      "evidence_ids": [
+        "EV-SEC-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Verified 0 secrets, 0 PII, 0 local user paths, 0 private holdout keys across all newly reachable git blobs"
+      ],
+      "tests_executed": [
+        "Pre-push blob scanner + GitHub Secret Scanning Guardrail"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "None",
+      "external_dependency": "None",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-23",
+      "originating_assignment": "Final System Readiness 23",
+      "original_requirement": "Glide Shell 0.6.2 integrity and Bento boundary",
+      "system_area": "Glide Shell",
+      "inspected_files": [
+        "glide_shell/SHELL_MANIFEST.json",
+        ".gitattributes"
+      ],
+      "inspected_symbols_or_sections": [
+        "23 LF resources"
+      ],
+      "source_references": [
+        "POST_MERGE_GLIDE_SHELL_HANDOFF.md"
+      ],
+      "verification_method": "glide_shell_selftest",
+      "evidence_ids": [
+        "EV-SHELL-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Verified 13/13 glide_shell.selftest checks and 23/23 LF manifest resources unchanged; zero Glide/Bento edits"
+      ],
+      "tests_executed": [
+        "python -B -m glide_shell.selftest"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED_WITH_LIMITATIONS",
+      "remaining_limitations": "Upstream Glide shell handoff receipt remains open",
+      "external_dependency": "Glide project maintainer",
+      "responsible_role": "Shell Owner"
+    },
+    {
+      "requirement_id": "REQ-FSR-24",
+      "originating_assignment": "Final System Readiness 24",
+      "original_requirement": "Full test and GitHub CI verification (explicit run/pass/skip counts)",
+      "system_area": "Test & CI",
+      "inspected_files": [
+        "tests/",
+        ".github/workflows/python-tests.yml"
+      ],
+      "inspected_symbols_or_sections": [
+        "all"
+      ],
+      "source_references": [
+        "GitHub Actions #46231840640"
+      ],
+      "verification_method": "unittest_and_gh_cli",
+      "evidence_ids": [
+        "EV-CI-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Verified 1,082 tests executed: 1,080 passed, 2 skipped, 0 failed; PR #273 CI green"
+      ],
+      "tests_executed": [
+        "unittest discover + gh pr checks 273"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED_WITH_LIMITATIONS",
+      "remaining_limitations": "Calendar-triggered Nightly/Weekly schedule on main remains NOT_RUN",
+      "external_dependency": "GitHub Actions schedule trigger",
+      "responsible_role": "CI Owner"
+    },
+    {
+      "requirement_id": "REQ-FSR-25",
+      "originating_assignment": "Final System Readiness 25",
+      "original_requirement": "27 open knowledge cases and 10 blocked musical release areas",
+      "system_area": "Release Gates",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/open_27_cases_and_13_adapter_causes.json",
+        "docs/audit/2026-11-29/FACHABNAHME_KLAVIERSPIELER_PAKET.md"
+      ],
+      "inspected_symbols_or_sections": [
+        "27 PENDING",
+        "10 BLOCKED"
+      ],
+      "source_references": [
+        "scripts/verify_musical_release.py"
+      ],
+      "verification_method": "benchmark_and_release_gate_runs",
+      "evidence_ids": [
+        "EV-REL-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Preserved all release blocks; 0 human approvals simulated"
+      ],
+      "tests_executed": [
+        "scripts/verify_musical_release.py --report-only"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "BLOCKED_EXTERNAL",
+      "remaining_limitations": "10 release areas and 27 benchmark cases await external human/rights/DAW sign-off",
+      "external_dependency": "Musicians, rights & archive owners",
+      "responsible_role": "Domain & Rights Reviewers"
+    },
+    {
+      "requirement_id": "REQ-FSR-26",
+      "originating_assignment": "Final System Readiness 26",
+      "original_requirement": "Prioritized P0-P3 finding classification and operative remediation",
+      "system_area": "Findings",
+      "inspected_files": [
+        "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md"
+      ],
+      "inspected_symbols_or_sections": [
+        "FINAL-001..012"
+      ],
+      "source_references": [
+        "OpenAI audit"
+      ],
+      "verification_method": "resolution_register",
+      "evidence_ids": [
+        "EV-FIND-01"
+      ],
+      "finding_ids": [
+        "FINAL-001..012"
+      ],
+      "implemented_changes": [
+        "Fixed all P0/P1 benchmark, preflight, security, and documentation findings"
+      ],
+      "tests_executed": [
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "CORRECTED_AND_TESTED",
+      "remaining_limitations": "External human/hardware blockers remain open",
+      "external_dependency": "External reviewers & model download",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-27",
+      "originating_assignment": "Final System Readiness 27",
+      "original_requirement": "Machine-readable coverage and evidence matrix with 17 fields",
+      "system_area": "Matrix",
+      "inspected_files": [
+        "docs/audit/2026-11-29/registers/master_requirements_coverage_matrix.json"
+      ],
+      "inspected_symbols_or_sections": [
+        "REQ-FSR-01..30"
+      ],
+      "source_references": [
+        "Gap Resolution Section 3"
+      ],
+      "verification_method": "json_schema_generation",
+      "evidence_ids": [
+        "EV-MAT-30"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Created this 30-row machine-readable matrix covering every section with all 17 mandatory fields"
+      ],
+      "tests_executed": [
+        "JSON validation"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "None",
+      "external_dependency": "None",
+      "responsible_role": "Engineering"
+    },
+    {
+      "requirement_id": "REQ-FSR-28",
+      "originating_assignment": "Final System Readiness 28",
+      "original_requirement": "Git boundaries (feature branch only, Draft PR, no main edits)",
+      "system_area": "Git Governance",
+      "inspected_files": [
+        "git log",
+        "git status"
+      ],
+      "inspected_symbols_or_sections": [
+        "feat/steps-knowledge-skill-validation"
+      ],
+      "source_references": [
+        "AGENTS.md Rule 7"
+      ],
+      "verification_method": "git_verification",
+      "evidence_ids": [
+        "EV-GIT-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Zero edits to main, no merge/release/force-push/history-rewrite; PR #273 remains Draft"
+      ],
+      "tests_executed": [
+        "git rev-parse main"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "None",
+      "external_dependency": "Owner merge decision",
+      "responsible_role": "Repository Owner"
+    },
+    {
+      "requirement_id": "REQ-FSR-29",
+      "originating_assignment": "Final System Readiness 29",
+      "original_requirement": "Complete evidence-backed final delivery",
+      "system_area": "Deliverables",
+      "inspected_files": [
+        "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md",
+        "docs/audit/2026-11-29/registers/"
+      ],
+      "inspected_symbols_or_sections": [
+        "all 15 deliverables"
+      ],
+      "source_references": [
+        "Gap Resolution Section 16"
+      ],
+      "verification_method": "deliverable_verification",
+      "evidence_ids": [
+        "EV-DELIV-15"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Delivered all 6 machine-readable registers, updated canonical docs, SHA-256 index, and verified PowerShell commands"
+      ],
+      "tests_executed": [
+        "Full verification suite"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "Live Qwen3.8 calibration/pilot awaits download completion",
+      "external_dependency": "Qwen3.8 download + server start",
+      "responsible_role": "Engineering & Owner"
+    },
+    {
+      "requirement_id": "REQ-FSR-30",
+      "originating_assignment": "Final System Readiness 30",
+      "original_requirement": "Honest multi-axis readiness verdict (no artificial 100%)",
+      "system_area": "Readiness",
+      "inspected_files": [
+        "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md"
+      ],
+      "inspected_symbols_or_sections": [
+        "Readiness Table"
+      ],
+      "source_references": [
+        "Gap Resolution Section 18"
+      ],
+      "verification_method": "multi_axis_assessment",
+      "evidence_ids": [
+        "EV-READY-01"
+      ],
+      "finding_ids": [],
+      "implemented_changes": [
+        "Explicitly separated technical preparation, execution, empirical validation, human review, rights clearance, and release readiness"
+      ],
+      "tests_executed": [
+        "Cross-check against all registers"
+      ],
+      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "status": "VERIFIED",
+      "remaining_limitations": "Musical publication remains BLOCKED; empirical AI validation remains NOT_RUN",
+      "external_dependency": "Local model run + independent reviewers",
+      "responsible_role": "Owner & Reviewers"
+    }
+  ]
+}

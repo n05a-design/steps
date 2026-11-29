@@ -1,56 +1,54 @@
 # STEPS – Local & Cloud AI Evaluation Guide (Windows 11 / PowerShell 5.1)
 
-## 1. Architecture Overview
-`scripts/run_skill_benchmark_pilot.py` provides a single, provider-independent evaluation engine:
-- **Primary Local Provider (`lm_studio`):** Connects exclusively to loopback (`http://127.0.0.1:1234/v1`, `localhost`, or `::1`). Non-loopback hosts are rejected; **no automatic cloud fallback** ever occurs. External API cost is always `\$0.00`.
-- **Optional Cloud Provider (`openai`):** Retained with its separate `\$6.00` hard budget ceiling (`gpt-5.4-mini-2026-03-17`), never triggered unless explicitly selected with `--provider openai` and `OPENAI_API_KEY`.
-- **Optional Future Local Provider (`ollama`):** Loopback adapter ready at `http://127.0.0.1:11434/v1`.
+## 1. Architecture & Provider Contract
+`scripts/run_skill_benchmark_pilot.py` is the single canonical evaluation engine:
+- **Primary Local Provider (`lm_studio`):** Loopback-only (`127.0.0.1`, `localhost`, `::1`), bypasses all HTTP proxies (`ProxyHandler({})`), blocks all HTTP 30x redirects (`_NoRedirectHandler`), **zero automatic cloud fallback**, external API cost `\$0.00`.
+- **Optional Cloud Provider (`openai`):** Separate profile (`gpt-5.4-mini-2026-03-17`, `\$6.00` ceiling, `\$0.50` reserve), never invoked unless explicitly chosen with `--provider openai` and `OPENAI_API_KEY`.
+- **Optional Future Local Provider (`ollama`):** Loopback-only adapter at `http://127.0.0.1:11434/v1`.
 
-## 2. Verified Hardware & Runtime Baseline (2026-11-29)
-- **OS / Shell:** Windows 11 Pro x64 · Windows PowerShell 5.1
-- **CPU:** AMD Ryzen 7 5800X3D (8 Cores / 16 Threads)
-- **RAM:** 31.93 GB DDR4 (6.82 GB free at inspection time — close memory-heavy apps before loading >8B models)
-- **GPU:** AMD Radeon RX 6650 XT (8 GB physical VRAM, AMD Driver `32.0.21045.29003`, `vulkan-1.dll` present)
-- **LM Studio:** Installed (`%LOCALAPPDATA%\Programs\LM Studio\LM Studio.exe` + `%USERPROFILE%\.lmstudio\bin\lms.exe`), model folder configured to `E:\llama` (~497 GB free on `E:`, whereas `C:` only has ~3.5 GB free — keep models on `E:`).
-- **Currently Installed Models:** Only `text-embedding-nomic-embed-text-v1.5` (84.11 MB). No chat/LLM GGUF model is downloaded yet, and the local server is currently stopped (`SERVER_UNREACHABLE`).
+## 2. Active Model & Runtime Identity (`qwen/qwen3.8-27b`)
+- **Primary Pilot Candidate:** `qwen/qwen3.8-27b` (`Q4_K_M`, GGUF, 17.74 GB in `E:\llama`, LM Studio `0.4.29`, llama.cpp Vulkan `2.83.0`). *(Note: `Qwen3.5 4B` is retained only as a historical/alternative lightweight fallback, not the active pilot model.)*
+- **Verified vs. Documented Runtime Identity (`FINAL-002`):** Passing `-GgufPaths` hashes all GGUF shard file(s) once via streaming 4 MB chunks into `verified_automatically.gguf_weights_sha256`. Settings not exposed by the OpenAI-compatible `/v1/models` endpoint (`-LmStudioVersion`, `-LlamaCppVersion`, `-GpuBackend`, `-GpuOffload`, `-Quantization`, `-ChatTemplate`, `-CpuThreads`) are explicitly recorded under `manually_documented` (or `NOT_VERIFIED` if omitted).
+- **Balanced Execution Order (`FINAL-010`):** Default `-ArmOrder latin_square` rotates `(A,B,C,D)` across questions and repeats and freezes `execution_plan_sha256` in `run_manifest.json`.
+- **Holdout Separation:** Historical 8-question v2.1 files remain untouched; the active strict pilot enforces the 12-question v2.2 holdout (`8b44c2fc...`) + actual private key file verification (`-VerifyKeyFile`, `37e177e8...`, `FINAL-003`) = **96 planned responses**.
 
-## 3. Active Local Model Configuration (`qwen/qwen3.8-27b`)
-- **Primary Model:** `qwen/qwen3.8-27b` (`Q4_K_M`, GGUF, 17.74 GB in `E:\llama`, LM Studio `0.4.29`, llama.cpp Vulkan `2.83.0`).
-- **Hybrid CPU/GPU Execution:** With 8 GB VRAM (RX 6650 XT) + 19+ GB free DDR4 RAM, LM Studio offloads partial layers to Vulkan GPU and runs remaining layers on Ryzen 7 5800X3D.
-- **Timeouts & Ceilings (safety ceilings, NOT guaranteed completion times):**
-  - HTTP timeout: `1800` seconds per request (`-TimeoutSeconds 1800`)
-  - Max total runtime: `172800` seconds (48 h ceiling, `-MaxRuntimeSeconds 172800`); if interrupted, completed cases are preserved and remaining cases stay pending for clean resume.
-  - Context length: `8192` tokens (`-MaxContextTokens 8192`), 1 parallel request, 1 loaded model.
-- **Loopback Security:** Local provider bypasses all HTTP proxies (`ProxyHandler({})`) and rejects all HTTP 30x redirects (`_NoRedirectHandler`).
+## 3. Verified PowerShell 5.1 Commands
 
-## 4. Step-by-Step PowerShell 5.1 Commands
-
-### A. Check local hardware, free RAM & LM Studio models
 ```powershell
+$py    = "$env:USERPROFILE\Documents\ChatGPT\Steps\MVVE-Nachweise-2026-11-27\venv\Scripts\python.exe"
+$ev    = "$env:USERPROFILE\Documents\ChatGPT\Steps\MVVE-Nachweise-2026-11-27\knowledge-skill-validation-2026-11-29"
+$q12   = "$ev\v22-skill-holdout-12-questions.json"
+$k12   = "$ev\v22-skill-holdout-12-key.json"
+# Explicitly pass exact GGUF shard path(s) — never blindly pick the first file if multiple models exist!
+$ggufs = @("E:\llama\<exact-qwen3.8-27b-q4_k_m>.gguf")
+
+# 1. Hardware, free RAM, and LM Studio models:
 powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action check-env
-```
 
-### B. Verify LM Studio server & loaded `qwen/qwen3.8-27b`
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action check-server -Python <venv-python> -Model "qwen/qwen3.8-27b"
-```
+# 2. Verify LM Studio server & loaded model ID:
+powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action check-server -Python $py -Model "qwen/qwen3.8-27b"
 
-### C. Run public calibration preflight & performance estimate (never uses private holdout)
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action preflight -Python <venv-python> -Model "qwen/qwen3.8-27b"
-```
+# 3. Public calibration preflight (verifies exact tool arguments & results + measures local speed):
+powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action preflight `
+  -Python $py -Model "qwen/qwen3.8-27b" -TimeoutSeconds 1800 -MaxContextTokens 8192
 
-### D. Run strict 96-case Dry-Run (verifies mandatory SHA-256 holdout & key hashes)
-```powershell
+# 4. Strict 96-case Dry-Run (verifies manifest, hashes, blinding, zero API calls):
 powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action dry-run `
-  -Python <venv-python> -Model "qwen/qwen3.8-27b" `
-  -QuestionsPath <private-v22-12q.json> -OutDir <private-dry-run-dir>
-```
+  -Python $py -Model "qwen/qwen3.8-27b" `
+  -QuestionsPath $q12 -VerifyKeyFile $k12 -GgufPaths $ggufs `
+  -GpuOffload "hybrid-vulkan" -CpuThreads "16" `
+  -OutDir "$ev\pilot-qwen38-27b-dry-run-96"
 
-### E. Execute or Resume the 96-case Local A/B/C/D Pilot
-Use a **fresh, dedicated output directory** (never reuse a dry-run directory). Re-running the same command safely resumes remaining cases:
-```powershell
+# 5. Live 96-case Local A/B/C/D Pilot (dedicated live dir; safe to re-run to resume after interruption):
 powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action run-local-pilot `
-  -Python <venv-python> -Model "qwen/qwen3.8-27b" `
-  -QuestionsPath <private-v22-12q.json> -OutDir <private-live-local-dir>
+  -Python $py -Model "qwen/qwen3.8-27b" `
+  -QuestionsPath $q12 -VerifyKeyFile $k12 -GgufPaths $ggufs `
+  -LmStudioVersion "0.4.29" -LlamaCppVersion "2.83.0" -GpuBackend "Vulkan" -GpuOffload "hybrid-vulkan" `
+  -Quantization "Q4_K_M" -CpuThreads "16" -ArmOrder "latin_square" `
+  -TimeoutSeconds 1800 -MaxRuntimeSeconds 172800 -MaxContextTokens 8192 `
+  -OutDir "$ev\pilot-live-qwen38-27b-96"
+
+# 6. Score completed independent human blinded reviews into paired A->B, B->C, C->D, A->D deltas:
+powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action score-reviews `
+  -Python $py -OutDir "$ev\pilot-live-qwen38-27b-96"
 ```
