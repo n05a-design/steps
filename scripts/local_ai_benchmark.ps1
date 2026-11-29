@@ -8,7 +8,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("check-env", "check-server", "preflight", "dry-run", "run-local-pilot")]
+    [ValidateSet("check-env", "check-server", "preflight", "dry-run", "run-local-pilot", "score-reviews")]
     [string]$Action,
 
     [string]$Python = "python",
@@ -19,7 +19,16 @@ param(
     [string]$ExpectedQuestionsSha256 = "8b44c2fc6e48837ce3336eb538b2bdff974b2e4ca827434f33123082373d9bf2",
     [string]$KeySha256 = "37e177e83ea8c9d48bac093715e752b43ff7499828ed2b0959339b5bb52815c7",
     [string]$VerifyKeyFile = "",
-    [string]$GgufPath = "",
+    [string[]]$GgufPaths = @(),
+    [string]$LmStudioVersion = "0.4.29",
+    [string]$LlamaCppVersion = "2.83.0",
+    [string]$GpuBackend = "Vulkan",
+    [string]$GpuOffload = "",
+    [string]$Quantization = "Q4_K_M",
+    [string]$ChatTemplate = "",
+    [string]$CpuThreads = "",
+    [ValidateSet("latin_square", "fixed")]
+    [string]$ArmOrder = "latin_square",
     [int]$TimeoutSeconds = 1800,
     [double]$MaxRuntimeSeconds = 172800,
     [int]$MaxCompletionTokens = 1200,
@@ -45,9 +54,21 @@ $commonArgs = @(
 )
 if ($Seed -ne "") { $commonArgs += @("--seed", $Seed) }
 if ($ReasoningEffort -ne "") { $commonArgs += @("--reasoning-effort", $ReasoningEffort) }
-$pilotExtraArgs = @()
+
+$pilotExtraArgs = @(
+    "--arm-order", $ArmOrder,
+    "--lm-studio-version", $LmStudioVersion,
+    "--llama-cpp-version", $LlamaCppVersion,
+    "--gpu-backend", $GpuBackend,
+    "--quantization", $Quantization
+)
+if ($GpuOffload -ne "") { $pilotExtraArgs += @("--gpu-offload", $GpuOffload) }
+if ($ChatTemplate -ne "") { $pilotExtraArgs += @("--chat-template", $ChatTemplate) }
+if ($CpuThreads -ne "") { $pilotExtraArgs += @("--cpu-threads", $CpuThreads) }
 if ($VerifyKeyFile -ne "") { $pilotExtraArgs += @("--verify-key-file", $VerifyKeyFile) }
-if ($GgufPath -ne "") { $pilotExtraArgs += @("--gguf-path", $GgufPath) }
+foreach ($gp in $GgufPaths) {
+    if ($gp -ne "") { $pilotExtraArgs += @("--gguf-path", $gp) }
+}
 
 switch ($Action) {
     "check-env" {
@@ -86,8 +107,8 @@ switch ($Action) {
     }
 
     "run-local-pilot" {
-        if (-not $QuestionsPath -or -not $OutDir) {
-            throw "Parameters -QuestionsPath and -OutDir are required for run-local-pilot."
+        if (-not $QuestionsPath -or -not $OutDir -or -not $VerifyKeyFile) {
+            throw "Parameters -QuestionsPath, -VerifyKeyFile, and -OutDir are required for run-local-pilot."
         }
         & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs @pilotExtraArgs `
             --questions $QuestionsPath --out-dir $OutDir `
@@ -95,5 +116,12 @@ switch ($Action) {
             --expected-questions-sha256 $ExpectedQuestionsSha256 `
             --key-sha256 $KeySha256 `
             --max-runtime-seconds $MaxRuntimeSeconds
+    }
+
+    "score-reviews" {
+        if (-not $OutDir) {
+            throw "Parameter -OutDir is required for score-reviews."
+        }
+        & $Python -B scripts/run_skill_benchmark_pilot.py --score-reviews $OutDir
     }
 }
