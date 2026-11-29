@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "status": "AWAITING_OWNER_AUTHORIZATION",
+  "paid_calls_executed": 0,
+  "base_revision": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+  "feature_branch": "feat/steps-knowledge-skill-validation",
+  "pilot_scope": {
+    "models": 1,
+    "holdout_questions": 12,
+    "repeats_per_question_per_arm": 2,
+    "arms": ["A", "B", "C", "D"],
+    "total_responses": 96,
+    "hard_cost_ceiling_usd": 6.0
+  },
+  "recommended_model": {
+    "primary_recommendation": "gemini-2.5-flash (or gpt-4.1-mini)",
+    "rationale": "Strong structured reasoning and tool-calling accuracy at ~$0.30-$0.40/1M input and ~$1.20-$2.50/1M output tokens, keeping 96 responses + tool calls + automated pre-scoring well under the $6.00 ceiling (~$0.60-$1.80 total).",
+    "alternatives": [
+      "claude-3-5-haiku-latest (~$1.50-$3.50 total)",
+      "gpt-4.1-mini (~$0.50-$1.20 total)"
+    ]
+  },
+  "arms_definition": {
+    "A": "Neutral system prompt, no STEPS skill, no KnowledgeAdapter, no STEPS tools",
+    "B": "A + frozen STEPS skill revision (skills/steps-knowledge/SKILL.md + skills/music-harmony-coach)",
+    "C": "B + read-only KnowledgeAdapter (approved pilot claims only)",
+    "D": "C + audited read-only STEPS theory and keyboard recognition tools"
+  },
+  "isolation_rules": {
+    "fresh_context_per_case": true,
+    "holdout_key_accessible_to_model": false,
+    "blinded_arm_ids_for_review": true,
+    "separate_human_and_automated_scores": true
+  },
+  "holdout_integrity_hashes": {
+    "v21-skill-holdout-questions.json": "f90adb24780de146fc539474ba27c5a1e2e8f752da2a863a73617bdea1c227ee",
+    "v21-skill-holdout-key.json": "857921d10e1215dc3890074965f9179c36a74c6782e0842422e7e22ab47caad2"
+  }
+}
