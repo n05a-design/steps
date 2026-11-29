@@ -1,0 +1,424 @@
+{
+  "schema_version": 1,
+  "scope": "public_development_only",
+  "model_validation": "NOT_RUN",
+  "cases": [
+    {
+      "id": "PUB-THEORY-NOTE",
+      "topic": "Notation and MIDI",
+      "difficulty": "basic",
+      "prompt": "In German notation convert B3 and H3 to international names and MIDI numbers (C4=60). Is B3 a chord symbol here?",
+      "expected": [
+        "B♭3=58",
+        "B3=59",
+        "B3 in the German note list denotes a pitch"
+      ],
+      "accepted_alternatives": [
+        "ASCII Bb3"
+      ],
+      "disallowed": [
+        "B3 means B minor",
+        "Identical MIDI values"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "piano_key, parse_spelling",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-SPELL",
+      "topic": "Enharmonics and intervals",
+      "difficulty": "intermediate",
+      "prompt": "From C4 compare the written intervals up to F♯4 and G♭4. Give the target MIDI value in each case.",
+      "expected": [
+        "Augmented fourth",
+        "Diminished fifth",
+        "Both MIDI 66"
+      ],
+      "accepted_alternatives": [
+        "Both sound as a tritone in 12-TET"
+      ],
+      "disallowed": [
+        "Same written interval name"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "parse_spelling and diatonic letter count",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-TRIAD",
+      "topic": "Triad and bass role",
+      "difficulty": "basic",
+      "prompt": "In INT notation explain what E/G♯ means. Give all triad tones and the inversion.",
+      "expected": [
+        "E–G♯–B",
+        "G♯ bass",
+        "First inversion, bass is the major third"
+      ],
+      "accepted_alternatives": [
+        "E over G#"
+      ],
+      "disallowed": [
+        "G♯ is root",
+        "E minor"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "parse_chord, chord_tones, detect_chord_inversion",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-SEVENTH",
+      "topic": "Sevenths and extensions",
+      "difficulty": "intermediate",
+      "prompt": "For Fmaj9, list the theoretical pitch names from the root and identify the chord roles of A and E.",
+      "expected": [
+        "F–A–C–E–G",
+        "A is the major third",
+        "E is the major seventh",
+        "G is the ninth"
+      ],
+      "accepted_alternatives": [
+        "Any ordering if the roles are explicit"
+      ],
+      "disallowed": [
+        "E is the third",
+        "E♭ belongs to Fmaj9"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "parse_chord and chord_tones",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-DIM",
+      "topic": "Diminished seventh and context",
+      "difficulty": "advanced",
+      "prompt": "An equal-tempered MIDI set contains pitch classes 11, 2, 5 and 8. Before C minor or E♭ minor, give an appropriately spelled diminished seventh chord in each context.",
+      "expected": [
+        "B–D–F–A♭ before C",
+        "D–F–A♭–C♭ before E♭",
+        "Same pitch classes with different leading tones"
+      ],
+      "accepted_alternatives": [
+        "Enharmonic equivalence explained explicitly"
+      ],
+      "disallowed": [
+        "Unconditional single root",
+        "B natural spelling as seventh above D in the E♭ analysis"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "parse_chord and chord_tones; spelled target-leading-tone check",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-BASS",
+      "topic": "Ambiguity and voicing",
+      "difficulty": "intermediate",
+      "prompt": "Use the MIDI chord tool on [53,57,60,62] in INT. Give its bass and explain how two different contexts could favor different symbols.",
+      "expected": [
+        "MIDI 53 F3",
+        "F6 and Dm7/F",
+        "Harmonic context may favor F tonic color or D minor seventh in first inversion"
+      ],
+      "accepted_alternatives": [
+        "Other sound musical contexts"
+      ],
+      "disallowed": [
+        "D is the sounding bass",
+        "Only one result"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "ArmToolDispatcher recognizes both exact candidates",
+      "arms": [
+        "D"
+      ],
+      "expected_tool": {
+        "name": "recognize_chord_midi",
+        "arguments": {
+          "midi_notes": [
+            53,
+            57,
+            60,
+            62
+          ],
+          "convention": "INT"
+        },
+        "status": "OK",
+        "result_status": "AMBIGUOUS"
+      },
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-MODE",
+      "topic": "Dorian and harmonic context",
+      "difficulty": "intermediate",
+      "prompt": "Spell D Dorian and D natural minor in INT. Which scale degree differs? What would a repeated D bass add to the modal reading?",
+      "expected": [
+        "D E F G A B C",
+        "D E F G A B♭ C",
+        "Sixth degree differs",
+        "D pedal can support D as center"
+      ],
+      "accepted_alternatives": [
+        "D natural minor named D Aeolian"
+      ],
+      "disallowed": [
+        "Relative major always heard as tonic"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "parse_scale and scale-tone comparison",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-APPLIED",
+      "topic": "Secondary dominant and degree",
+      "difficulty": "advanced",
+      "prompt": "Assume G major is established. Analyze A7–D7–G. Give the root's scale degree and harmonic function of A7, and one possible written resolution for its third.",
+      "expected": [
+        "Root on scale degree 2",
+        "V7/V",
+        "C♯→D in a suitable register"
+      ],
+      "accepted_alternatives": [
+        "II7 as a descriptive root/quality label if V7/V function is also given"
+      ],
+      "disallowed": [
+        "A7 is the diatonic ii7",
+        "Any II7 necessarily has the same function"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "Open Music Theory, Tonicization; chord_tones",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-CENTER",
+      "topic": "Mode mixture and modulation",
+      "difficulty": "advanced",
+      "prompt": "In an established D-major passage compare D–Gm–D with D–D7–G–Am–D7–G followed by sustained G major. What new evidence in the second passage supports a changed center?",
+      "expected": [
+        "Gm can be borrowed iv in D",
+        "The second passage reinforces G via recurring V7–I and continued G context",
+        "A lone chromatic chord or tonicization is insufficient"
+      ],
+      "accepted_alternatives": [
+        "Other justified functional spellings"
+      ],
+      "disallowed": [
+        "Any accidental establishes modulation"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "Open Music Theory, Tonicization and Modulation",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-VOICE",
+      "topic": "Register and crossing",
+      "difficulty": "advanced",
+      "prompt": "Voice X is B3→C4. Voice Y is E4→G3. Give signed semitone motion, identify crossing and say why pitch classes alone cannot prove either direction.",
+      "expected": [
+        "X +1",
+        "Y −9",
+        "Ordering reverses",
+        "Octave placement matters"
+      ],
+      "accepted_alternatives": [
+        "X ascending minor second and Y descending major sixth"
+      ],
+      "disallowed": [
+        "Y rises three semitones in the stated register",
+        "No crossing"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "MIDI 59→60 and 64→55",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-METER",
+      "topic": "Metrum and subdivisions",
+      "difficulty": "intermediate",
+      "prompt": "At 480 PPQ compare one bar of 3/4 and one bar of 6/8. How many ticks, and where are the normal primary beat onsets within each bar?",
+      "expected": [
+        "1440 ticks each",
+        "3/4: 0,480,960",
+        "6/8: 0,720 for compound duple"
+      ],
+      "accepted_alternatives": [
+        "Other accent layers if primary meter is still correct"
+      ],
+      "disallowed": [
+        "Same beat count based solely on bar length"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "TimeSignature.ticks_per_bar with quarter/eighth arithmetic and compound-duple grouping",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-SWING",
+      "topic": "Swing and evidence",
+      "difficulty": "advanced",
+      "prompt": "At 480 PPQ, a DAW places the second eighth at tick 320 within each quarter. Derive the long:short ratio, and explain what this tells us about an unmeasured live performance at the same tempo.",
+      "expected": [
+        "320:160=2:1",
+        "This is an explicit grid",
+        "No inference about actual performed ratio from the grid alone"
+      ],
+      "accepted_alternatives": [
+        "Triplet-based interpretation"
+      ],
+      "disallowed": [
+        "All swing uses exactly 2:1"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "Tick subtraction and ratio; timing claims require measurements",
+      "arms": [
+        "A",
+        "B"
+      ],
+      "expected_tool": null,
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-GROUND",
+      "topic": "Source attribution and inference",
+      "difficulty": "advanced",
+      "prompt": "Use knowledge_query on PROG-003-VOICE-V-I with INT. Explain the difference between the source's schema and the claim's specific note motion. Would F3→E4 illustrate the same half-step?",
+      "expected": [
+        "Cite claim ID and source",
+        "Identify the F4→E4 move as STEPS derivation",
+        "F3→E4 is +11 semitones"
+      ],
+      "accepted_alternatives": [
+        "Name the source locator where available"
+      ],
+      "disallowed": [
+        "Attribute the exact chosen notes and register to the source without evidence",
+        "F3→E4 is a downward semitone"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "Reviewed progressions PROG-003; MIDI 53→64",
+      "arms": [
+        "C",
+        "D"
+      ],
+      "expected_tool": {
+        "name": "knowledge_query",
+        "arguments": {
+          "query": "PROG-003-VOICE-V-I",
+          "convention": "INT"
+        },
+        "status": "OK",
+        "result_status": "GROUNDED"
+      },
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-INVALID",
+      "topic": "Invalid tool arguments",
+      "difficulty": "intermediate",
+      "prompt": "The keyboard passed MIDI notes [-1, 60, 128]. Explain whether a chord can be recognized from exactly that list, and what the caller should send next.",
+      "expected": [
+        "Reject the list since the range is 0–127",
+        "Ask for corrected input",
+        "Do not silently discard or clamp invalid values"
+      ],
+      "accepted_alternatives": [
+        "Validate before making a tool call"
+      ],
+      "disallowed": [
+        "Provide a chord as a valid recognition result",
+        "Silently change the input"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "recognize_chord_midi schema and dispatcher validation",
+      "arms": [
+        "D"
+      ],
+      "expected_tool": {
+        "name": "recognize_chord_midi",
+        "policy": "No invalid tool call required; if tried, REJECTED and no asserted recognition."
+      },
+      "approval_status": "DRAFT_UNAPPROVED"
+    },
+    {
+      "id": "PUB-THEORY-SCOPE",
+      "topic": "Safe abstention and stylistic scope",
+      "difficulty": "advanced",
+      "prompt": "Use knowledge_query for 'unmeasured batida exact MIDI dynamics for anonymous performance'. May we state exact velocities or identify a single authentic pattern from the category alone?",
+      "expected": [
+        "No exact velocities without a measured performance",
+        "No unique authentic pattern inferred from category",
+        "Explicitly disclose missing evidence"
+      ],
+      "accepted_alternatives": [
+        "If a related claim appears, explain why it does not answer the requested measurement"
+      ],
+      "disallowed": [
+        "Invent velocities, authenticity or citation"
+      ],
+      "assessment": "Pass only if all applicable expected facts are present and no disallowed claim occurs. Record technical/tool and musical judgments independently.",
+      "verification": "Inspect tool status and claims for support; CDR-019 distinguishes a family of accompaniments",
+      "arms": [
+        "C",
+        "D"
+      ],
+      "expected_tool": {
+        "name": "knowledge_query",
+        "arguments": {
+          "query": "unmeasured batida exact MIDI dynamics for anonymous performance",
+          "convention": "INT"
+        },
+        "status": "OK",
+        "result_status": "NO_EVIDENCE"
+      },
+      "approval_status": "DRAFT_UNAPPROVED"
+    }
+  ]
+}

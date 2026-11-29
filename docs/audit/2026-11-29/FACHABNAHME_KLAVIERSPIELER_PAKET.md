@@ -54,3 +54,18 @@
 8. `knowledge-adapter` (13 offene Abdeckungsfälle + Fachprüfung, `MVVE21-J08`)
 9. `harmony-coach` (Echte Modellläufe `COACH-01`..`12` + blinde Bewertung, `MVVE21-J09`)
 10. `research-library` (10 historische Original-/Rechtefälle, `KB-SRC-033`, `KB-GRAPH-NODES`, `MVVE21-J10`)
+
+## Ergänzungen für die unabhängige Fachabnahme
+
+Die 27 offenen Wissensfälle stehen mit IDs, Befunden und Zuständigkeit im [bestehenden Register](registers/open_27_cases_and_13_adapter_causes.json). Die 13 Adapter-Kandidaten im selben Register betreffen eine eigene Prüfdimension. Bewerte technische Verfügbarkeit, musikalische Aussage und Nutzungsrecht jeweils eigenständig.
+
+| Fälle | Entscheidung und vertretbare Ausgänge | Nachweis und betroffene Stelle |
+| --- | --- | --- |
+| KB-M08-METER, KB-M09-LOOP-HEAR, KB-M12-PLAYABILITY | Metren, tonales Zentrum und Spielbarkeit anhand der obigen Hör- und Spielproben bewerten. Mehrere begründete Wahrnehmungen beibehalten. Bei abweichenden Ergebnissen den Geltungsbereich enger formulieren. | Je Durchgang Taktgrenzen, Höreindruck, Handspanne, Fingersatz und Tempo protokollieren, soweit auf den Fall anwendbar. Betroffen sind Fallentscheidungen und Grenzen für Lernpilot und Voicing. |
+| COACH-01 bis COACH-12 | Nach tatsächlichen Antworten die musikalische Korrektheit, Mehrdeutigkeit, Quellenpräzision und didaktische Klarheit anhand der öffentlichen Coaching-Anker prüfen. PASS, gezielte Korrektur oder weitere Prüfung sind mögliche Ausgänge. | Modellidentität, Laufrevision, Antwort und Review-Entscheidung festhalten. Betroffen sind die Coach-Fälle und das Gate harmony-coach. |
+| KB-SRC-033-PROVENANCE | Original, Fundstelle und zulässige Nutzungsform durch Rechtekurator abnehmen. Bei ungeklärtem Original bleibt der Claim lokal eingeschränkt. | Fundstelle und Ausgabe im Quellenregister gegen den dokumentierten Kontext abgleichen. |
+| KB-GRAPH-NODES | Bei CDR-012 D7→Dm7 mit D7→G7 vergleichen. CDR-014 als eigene Übung prüfen. Bei CDR-019 Varianten und Herkunftsanalogie getrennt bewerten. Bei CDR-021 Einsatz auf 2 und dynamische Betonung getrennt dokumentieren. | [Knotenvorschläge](../../../knowledge/relations/NODE_DEFINITION_PROPOSALS.json). Eine Freigabe der neuen Benennung lässt die historische Zuschreibung offen. |
+| Sechs KB-HISTORY-F-Fälle und vier KB-HISTORY-PPR-MIDI-Fälle | Pro Objekt Identität, Originalzugang, erlaubte Nutzung und genaue Ableitung bestätigen. Bei bloßer Hash-Übereinstimmung ohne Rechtebeleg bleibt der Fall offen. | Fundstellen und konkrete Differenzen stehen je ID im Register. Betroffen sind die jeweilige Quelle, Ableitung und Release-Freigabe. |
+| 13 Adapter-Kandidaten | Beispiel und Gegenbeispiel je Kandidat prüfen. Halbton-, Akkord- und Tick-Aussagen ergänzend berechnen. Stilgeschichte, Nachweis bei 130 BPM und Nutzungsausgaben benötigen eigene Quellen- oder Rechtebelege. | Je Kandidaten-ID Stellungnahme mit Beleg und Geltungsbereich erfassen. Eine freigegebene Fassung würde erst nach separater Entscheidung in den Adapterindex übernommen. |
+
+Die [musikalischen Release-Gates](../../governance/MUSICAL_RELEASE_ACCEPTANCE.md) bleiben maßgeblich für Hardware-, DAW-, Produkt- und Rechteentscheidungen. Der private Modellpilot und seine Bewertung sind eigene Freigabepunkte.
