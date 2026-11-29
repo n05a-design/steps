@@ -1,25 +1,48 @@
 <#
 .SYNOPSIS
   Windows PowerShell 5.1 helper for the STEPS Local & Cloud A/B/C/D AI Evaluation Engine.
-  Supports checking local hardware/LM Studio, listing loaded models, dry-run, and live local pilot execution/resume.
+  Default local model: qwen/qwen3.8-27b (Q4_K_M GGUF, LM Studio 0.4.29, llama.cpp Vulkan 2.83.0).
+  Limits (TimeoutSeconds, MaxRuntimeSeconds) are safety ceilings, NOT guaranteed completion times.
   Never writes credentials or personal paths into the repository.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("check-env", "check-server", "dry-run", "run-local-pilot")]
+    [ValidateSet("check-env", "check-server", "preflight", "dry-run", "run-local-pilot")]
     [string]$Action,
 
     [string]$Python = "python",
-    [string]$Model = "qwen3.5-4b-q4_k_m",
+    [string]$Model = "qwen/qwen3.8-27b",
     [string]$BaseUrl = "http://127.0.0.1:1234/v1",
     [string]$QuestionsPath = "",
     [string]$OutDir = "",
-    [int]$MaxContextTokens = 8192
+    [string]$ExpectedQuestionsSha256 = "8b44c2fc6e48837ce3336eb538b2bdff974b2e4ca827434f33123082373d9bf2",
+    [string]$KeySha256 = "37e177e83ea8c9d48bac093715e752b43ff7499828ed2b0959339b5bb52815c7",
+    [int]$TimeoutSeconds = 1800,
+    [double]$MaxRuntimeSeconds = 172800,
+    [int]$MaxCompletionTokens = 1200,
+    [int]$MaxToolRounds = 6,
+    [int]$MaxContextTokens = 8192,
+    [double]$Temperature = 0.0,
+    [string]$Seed = "",
+    [string]$ReasoningEffort = ""
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+$commonArgs = @(
+    "--provider", "lm_studio",
+    "--base-url", $BaseUrl,
+    "--model", $Model,
+    "--timeout-seconds", $TimeoutSeconds,
+    "--max-completion-tokens", $MaxCompletionTokens,
+    "--max-tool-rounds", $MaxToolRounds,
+    "--max-context-tokens", $MaxContextTokens,
+    "--temperature", $Temperature
+)
+if ($Seed -ne "") { $commonArgs += @("--seed", $Seed) }
+if ($ReasoningEffort -ne "") { $commonArgs += @("--reasoning-effort", $ReasoningEffort) }
 
 switch ($Action) {
     "check-env" {
@@ -34,32 +57,38 @@ switch ($Action) {
         Write-Output "Vulkan DLL present: $vulkan"
         Write-Output "LM Studio installed: $(Test-Path $lmsExe)"
         Write-Output "LM Studio CLI (lms.exe) present: $(Test-Path $lmsCli)"
-        if (Test-Path $lmsCli) {
-            & $lmsCli ls
-        }
+        if (Test-Path $lmsCli) { & $lmsCli ls }
     }
 
     "check-server" {
-        & $Python -B scripts/run_skill_benchmark_pilot.py --provider lm_studio --base-url $BaseUrl --model $Model --check-server
+        & $Python -B scripts/run_skill_benchmark_pilot.py --provider lm_studio --base-url $BaseUrl --model $Model --timeout-seconds $TimeoutSeconds --check-server
+    }
+
+    "preflight" {
+        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs --preflight
     }
 
     "dry-run" {
         if (-not $QuestionsPath -or -not $OutDir) {
             throw "Parameters -QuestionsPath and -OutDir are required for dry-run."
         }
-        & $Python -B scripts/run_skill_benchmark_pilot.py `
-            --provider lm_studio --base-url $BaseUrl --model $Model `
+        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs `
             --questions $QuestionsPath --out-dir $OutDir `
-            --dry-run --strict-pilot --repeats 2 --max-context-tokens $MaxContextTokens
+            --dry-run --strict-pilot --repeats 2 `
+            --expected-questions-sha256 $ExpectedQuestionsSha256 `
+            --key-sha256 $KeySha256 `
+            --max-runtime-seconds $MaxRuntimeSeconds
     }
 
     "run-local-pilot" {
         if (-not $QuestionsPath -or -not $OutDir) {
             throw "Parameters -QuestionsPath and -OutDir are required for run-local-pilot."
         }
-        & $Python -B scripts/run_skill_benchmark_pilot.py `
-            --provider lm_studio --base-url $BaseUrl --model $Model `
+        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs `
             --questions $QuestionsPath --out-dir $OutDir `
-            --strict-pilot --repeats 2 --max-context-tokens $MaxContextTokens
+            --strict-pilot --repeats 2 `
+            --expected-questions-sha256 $ExpectedQuestionsSha256 `
+            --key-sha256 $KeySha256 `
+            --max-runtime-seconds $MaxRuntimeSeconds
     }
 }

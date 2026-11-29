@@ -14,38 +14,43 @@
 - **LM Studio:** Installed (`%LOCALAPPDATA%\Programs\LM Studio\LM Studio.exe` + `%USERPROFILE%\.lmstudio\bin\lms.exe`), model folder configured to `E:\llama` (~497 GB free on `E:`, whereas `C:` only has ~3.5 GB free — keep models on `E:`).
 - **Currently Installed Models:** Only `text-embedding-nomic-embed-text-v1.5` (84.11 MB). No chat/LLM GGUF model is downloaded yet, and the local server is currently stopped (`SERVER_UNREACHABLE`).
 
-## 3. Recommended Conservative Local Configuration
-- **First Model Candidate:** `Qwen3.5 4B` GGUF, quantization `Q4_K_M` (~2.6–3.0 GB VRAM, fits comfortably in 8 GB VRAM with full GPU offload via Vulkan).
-- **Context Size:** `8192` tokens (STEPS skills + tool schemas + tool results require ~3,500–5,500 tokens).
-- **Concurrency:** 1 parallel request, 1 loaded model at a time.
-- **Future Comparison Candidates (load one at a time):** `Qwen3 8B` (Q4_K_M ~5 GB), `Qwen3.5 9B` (Q4_K_M ~5.5–6 GB), `GPT-OSS 20B` (requires partial CPU offload on 8 GB VRAM; evaluate only after 4B/8B baseline).
+## 3. Active Local Model Configuration (`qwen/qwen3.8-27b`)
+- **Primary Model:** `qwen/qwen3.8-27b` (`Q4_K_M`, GGUF, 17.74 GB in `E:\llama`, LM Studio `0.4.29`, llama.cpp Vulkan `2.83.0`).
+- **Hybrid CPU/GPU Execution:** With 8 GB VRAM (RX 6650 XT) + 19+ GB free DDR4 RAM, LM Studio offloads partial layers to Vulkan GPU and runs remaining layers on Ryzen 7 5800X3D.
+- **Timeouts & Ceilings (safety ceilings, NOT guaranteed completion times):**
+  - HTTP timeout: `1800` seconds per request (`-TimeoutSeconds 1800`)
+  - Max total runtime: `172800` seconds (48 h ceiling, `-MaxRuntimeSeconds 172800`); if interrupted, completed cases are preserved and remaining cases stay pending for clean resume.
+  - Context length: `8192` tokens (`-MaxContextTokens 8192`), 1 parallel request, 1 loaded model.
+- **Loopback Security:** Local provider bypasses all HTTP proxies (`ProxyHandler({})`) and rejects all HTTP 30x redirects (`_NoRedirectHandler`).
 
 ## 4. Step-by-Step PowerShell 5.1 Commands
 
-### A. Check local hardware & LM Studio
+### A. Check local hardware, free RAM & LM Studio models
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action check-env
 ```
 
-### B. Download model to `E:\llama` & start LM Studio local server (Vulkan)
-1. Open LM Studio (or run `lms get` for your chosen Qwen3.5 4B Q4_K_M GGUF into `E:\llama`).
-2. In LM Studio: enable **Vulkan** GPU offload, set context length to **8192**, load the model, and start the Local Server on `127.0.0.1:1234`.
-3. Verify server & model ID:
+### B. Verify LM Studio server & loaded `qwen/qwen3.8-27b`
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action check-server -Python <venv-python> -Model <exact-loaded-model-id>
+powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action check-server -Python <venv-python> -Model "qwen/qwen3.8-27b"
 ```
 
-### C. Run 96-case Dry-Run (zero model calls, verifies manifest/blinding/contract)
+### C. Run public calibration preflight & performance estimate (never uses private holdout)
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action preflight -Python <venv-python> -Model "qwen/qwen3.8-27b"
+```
+
+### D. Run strict 96-case Dry-Run (verifies mandatory SHA-256 holdout & key hashes)
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action dry-run `
-  -Python <venv-python> -Model <exact-loaded-model-id> `
+  -Python <venv-python> -Model "qwen/qwen3.8-27b" `
   -QuestionsPath <private-v22-12q.json> -OutDir <private-dry-run-dir>
 ```
 
-### D. Execute or Resume the 96-case Local A/B/C/D Pilot
-Use a **fresh, dedicated output directory** (never reuse a dry-run directory). Re-running the same command after an interruption safely resumes without duplicating completed cases:
+### E. Execute or Resume the 96-case Local A/B/C/D Pilot
+Use a **fresh, dedicated output directory** (never reuse a dry-run directory). Re-running the same command safely resumes remaining cases:
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action run-local-pilot `
-  -Python <venv-python> -Model <exact-loaded-model-id> `
+  -Python <venv-python> -Model "qwen/qwen3.8-27b" `
   -QuestionsPath <private-v22-12q.json> -OutDir <private-live-local-dir>
 ```

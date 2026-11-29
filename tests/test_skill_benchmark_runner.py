@@ -378,6 +378,65 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             ctx_rows = [json.loads(l) for l in (tmp_path / "lm_ctx" / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
             self.assertEqual(ctx_rows[0]["status"], "CONTEXT_EXCEEDED")
 
+    def test_qwen38_27b_hardening_no_redirect_strict_hashes_runtime_resume_and_preflight(self):
+        import urllib.error, urllib.request
+
+        # 1) _NoRedirectHandler blocks redirects on local loopback
+        handler = runner._NoRedirectHandler()
+        req = urllib.request.Request("http://127.0.0.1:1234/v1/chat/completions")
+        with self.assertRaises(urllib.error.HTTPError):
+            handler.redirect_request(req, None, 302, "Found", {}, "https://evil.example/exfil")
+
+        with TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            q12 = _make_questions(tmp_path, n=12)
+            q12_sha = runner.sha256_file(q12)
+
+            # 2) Strict pilot requires BOTH expected_questions_sha256 and key_sha256
+            s_missing_key = runner.run_pilot(
+                q12, tmp_path / "s1", dry_run=True, enforce_pilot_contract=True,
+                expected_questions_sha256=q12_sha, key_sha256=None,
+            )
+            self.assertEqual(s_missing_key["status"], "CONFIG_MISMATCH")
+
+            # 3) Manifest catches timeout_seconds / temperature drift on resume
+            s_ok = runner.run_pilot(
+                q12, tmp_path / "s2", dry_run=True, enforce_pilot_contract=True,
+                expected_questions_sha256=q12_sha, key_sha256="a" * 64,
+                timeout_seconds=1800, temperature=0.0,
+            )
+            self.assertEqual(s_ok["status"], "DRY_RUN_COMPLETE")
+            s_drift = runner.run_pilot(
+                q12, tmp_path / "s2", dry_run=True, enforce_pilot_contract=True,
+                expected_questions_sha256=q12_sha, key_sha256="a" * 64,
+                timeout_seconds=900, temperature=0.0,
+            )
+            self.assertEqual(s_drift["status"], "CONFIG_MISMATCH")
+            self.assertIn("timeout_seconds", s_drift["mismatched_fields"])
+
+            # 4) Runtime limit stops cleanly WITHOUT writing unexecuted cases as failed answers
+            q1 = _make_questions(tmp_path, n=1)
+            rt_dir = tmp_path / "rt"
+            s_rt = runner.run_pilot(
+                q1, rt_dir, dry_run=False, provider="lm_studio", model="qwen/qwen3.8-27b",
+                repeats=1, max_runtime_seconds=0.0,
+                transport=lambda p, k: _stop_response("ok", model="qwen/qwen3.8-27b"),
+            )
+            self.assertEqual(s_rt["status"], "RUNTIME_LIMIT_EXCEEDED")
+            self.assertEqual(s_rt["recorded"], 0)
+            self.assertEqual((rt_dir / "responses.jsonl").read_text(encoding="utf-8").strip(), "")
+
+        # 5) Public calibration preflight (is_calibration_only=True)
+        pf = runner.run_preflight(
+            provider="lm_studio",
+            model="qwen/qwen3.8-27b",
+            transport=lambda p, k: _stop_response("cal ok", model="qwen/qwen3.8-27b"),
+        )
+        self.assertEqual(pf["status"], "PREFLIGHT_PASS")
+        self.assertTrue(pf["is_calibration_only"])
+        self.assertEqual(pf["cases_run"], 4)
+        self.assertIn("estimated_96_case_seconds_not_guaranteed", pf)
+
 
 if __name__ == "__main__":
     unittest.main()

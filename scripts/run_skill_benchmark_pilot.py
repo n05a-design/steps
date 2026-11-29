@@ -39,8 +39,10 @@ from src.steps.knowledge import KnowledgeAdapter
 
 DEFAULT_PROVIDER = "lm_studio"
 DEFAULT_LOCAL_BASE_URL = "http://127.0.0.1:1234/v1"
-DEFAULT_LOCAL_MODEL = "qwen3.5-4b-q4_k_m"
+DEFAULT_LOCAL_MODEL = "qwen/qwen3.8-27b"
 DEFAULT_CLOUD_MODEL = "gpt-5.4-mini-2026-03-17"
+DEFAULT_LOCAL_TIMEOUT_SECONDS = 1800
+DEFAULT_LOCAL_MAX_RUNTIME_SECONDS = 172800.0
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 ARMS = ("A", "B", "C", "D")
 SKILL_FILES = (
@@ -145,14 +147,31 @@ def validate_loopback_url(base_url: str) -> str:
     return base_url.rstrip("/")
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Block all HTTP redirects on local loopback calls to prevent external exfiltration."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url, code, f"Local provider blocked HTTP redirect to {newurl!r}", headers, fp
+        )
+
+
+def _build_local_opener() -> urllib.request.OpenerDirector:
+    """Bypass all system/env proxies and reject all HTTP redirects for local loopback calls."""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirectHandler())
+
+
 @dataclass(frozen=True)
 class ProviderConfig:
     provider: str = DEFAULT_PROVIDER
     model: str = DEFAULT_LOCAL_MODEL
     base_url: str = DEFAULT_LOCAL_BASE_URL
-    timeout_seconds: int = 120
+    timeout_seconds: int = DEFAULT_LOCAL_TIMEOUT_SECONDS
     max_context_tokens: int = 8192
-    max_runtime_seconds: float = 3600.0
+    max_runtime_seconds: float = DEFAULT_LOCAL_MAX_RUNTIME_SECONDS
+    temperature: float | None = 0.0
+    seed: int | None = None
+    reasoning_effort: str | None = None
     runtime_metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -175,11 +194,12 @@ class ProviderAdapter:
 
 
 class LMStudioProvider(ProviderAdapter):
-    """Primary local provider using LM Studio's OpenAI-compatible loopback API."""
+    """Primary local provider using LM Studio's OpenAI-compatible loopback API (no proxy, no redirect)."""
 
     def __init__(self, config: ProviderConfig, api_key: str = "") -> None:
         super().__init__(config, api_key)
         self.base_url = validate_loopback_url(config.base_url or DEFAULT_LOCAL_BASE_URL)
+        self._opener = _build_local_opener()
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -189,7 +209,7 @@ class LMStudioProvider(ProviderAdapter):
 
     def list_models(self) -> list[str]:
         req = urllib.request.Request(f"{self.base_url}/models", headers=self._headers(), method="GET")
-        with urllib.request.urlopen(req, timeout=min(10, self.config.timeout_seconds)) as resp:
+        with self._opener.open(req, timeout=min(10, self.config.timeout_seconds)) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         return [m["id"] for m in (body.get("data") or []) if isinstance(m, dict) and "id" in m]
 
@@ -200,7 +220,7 @@ class LMStudioProvider(ProviderAdapter):
             headers=self._headers(),
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
+        with self._opener.open(req, timeout=self.config.timeout_seconds) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
 
@@ -601,6 +621,10 @@ def build_run_manifest(
         "max_tool_rounds": max_tool_rounds,
         "max_context_tokens": provider_config.max_context_tokens,
         "max_runtime_seconds": provider_config.max_runtime_seconds,
+        "timeout_seconds": provider_config.timeout_seconds,
+        "temperature": provider_config.temperature,
+        "seed": provider_config.seed,
+        "reasoning_effort": provider_config.reasoning_effort,
         "ceiling_usd": 0.0 if provider_config.is_local else ceiling_usd,
         "safety_reserve_usd": 0.0 if provider_config.is_local else safety_reserve_usd,
     }
@@ -608,11 +632,12 @@ def build_run_manifest(
 
 def _manifest_fingerprint_matches(existing: dict, expected: dict) -> list[str]:
     keys = (
-        "run_mode", "git_sha", "git_dirty", "provider", "model", "runtime_metadata",
-        "system_prompt_hashes", "skill_hashes", "tools_schema_sha256",
-        "questions_sha256", "key_sha256", "rubric_fields", "repeats",
-        "planned_count", "max_completion_tokens", "max_tool_rounds",
-        "max_context_tokens", "ceiling_usd",
+        "run_mode", "git_sha", "git_dirty", "provider", "base_url", "model",
+        "runtime_metadata", "system_prompt_hashes", "skill_hashes",
+        "tools_schema_sha256", "questions_sha256", "key_sha256", "rubric_fields",
+        "repeats", "planned_count", "max_completion_tokens", "max_tool_rounds",
+        "max_context_tokens", "max_runtime_seconds", "timeout_seconds",
+        "temperature", "seed", "reasoning_effort", "ceiling_usd",
     )
     return [k for k in keys if existing.get(k) != expected.get(k)]
 
@@ -841,6 +866,12 @@ def _execute_live_case(
             "messages": messages,
             "max_completion_tokens": max_completion_tokens,
         }
+        if provider_config.temperature is not None:
+            payload["temperature"] = provider_config.temperature
+        if provider_config.seed is not None:
+            payload["seed"] = provider_config.seed
+        if provider_config.reasoning_effort is not None:
+            payload["reasoning_effort"] = provider_config.reasoning_effort
         if tools:
             payload["tools"] = tools
 
@@ -1012,7 +1043,11 @@ def run_pilot(
     max_completion_tokens: int = 1200,
     max_tool_rounds: int = 6,
     max_context_tokens: int = 8192,
-    max_runtime_seconds: float = 3600.0,
+    timeout_seconds: int = DEFAULT_LOCAL_TIMEOUT_SECONDS,
+    max_runtime_seconds: float = DEFAULT_LOCAL_MAX_RUNTIME_SECONDS,
+    temperature: float | None = 0.0,
+    seed: int | None = None,
+    reasoning_effort: str | None = None,
     runtime_metadata: dict[str, Any] | None = None,
     key_sha256: str | None = None,
     expected_questions_sha256: str | None = None,
@@ -1026,11 +1061,14 @@ def run_pilot(
         provider=provider,
         model=resolved_model,
         base_url=resolved_url,
+        timeout_seconds=timeout_seconds,
         max_context_tokens=max_context_tokens,
         max_runtime_seconds=max_runtime_seconds,
+        temperature=temperature,
+        seed=seed,
+        reasoning_effort=reasoning_effort,
         runtime_metadata=runtime_metadata or {},
     )
-    # Validate loopback immediately for local providers (even in dry-run)
     if p_cfg.is_local:
         validate_loopback_url(p_cfg.base_url)
 
@@ -1046,6 +1084,12 @@ def run_pilot(
     try:
         run_mode = "dry_run" if dry_run else "live"
         questions, q_sha = load_holdout_questions(questions_path)
+        if enforce_pilot_contract:
+            if not expected_questions_sha256 or not key_sha256:
+                return {
+                    "status": "CONFIG_MISMATCH",
+                    "reason": "Strict pilot contract requires both expected_questions_sha256 and key_sha256.",
+                }
         if expected_questions_sha256 and q_sha != expected_questions_sha256:
             return {
                 "status": "CONFIG_MISMATCH",
@@ -1179,6 +1223,9 @@ def run_pilot(
                         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
                     }
                 else:
+                    if p_cfg.is_local and (monotonic() - run_start) >= p_cfg.max_runtime_seconds:
+                        budget_stopped = True
+                        break
                     rec = _execute_live_case(
                         item,
                         provider_config=p_cfg,
@@ -1190,7 +1237,11 @@ def run_pilot(
                     )
                     rec["run_id"] = run_id
                     rec["provider"] = p_cfg.provider
-                    if rec["status"] in {"BUDGET_EXHAUSTED", "RUNTIME_LIMIT_EXCEEDED"}:
+                    if rec["status"] == "RUNTIME_LIMIT_EXCEEDED":
+                        # Do not persist uncompleted case as failed; leave pending for clean resume.
+                        budget_stopped = True
+                        break
+                    if rec["status"] == "BUDGET_EXHAUSTED":
                         budget_stopped = True
                         fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
                         fh.flush()
@@ -1246,22 +1297,106 @@ def run_pilot(
             lock_path.unlink(missing_ok=True)
 
 
+def run_preflight(
+    *,
+    provider: str = DEFAULT_PROVIDER,
+    model: str | None = None,
+    base_url: str | None = None,
+    timeout_seconds: int = DEFAULT_LOCAL_TIMEOUT_SECONDS,
+    max_context_tokens: int = 8192,
+    max_completion_tokens: int = 1200,
+    max_tool_rounds: int = 6,
+    temperature: float | None = 0.0,
+    seed: int | None = None,
+    reasoning_effort: str | None = None,
+    transport: Callable[[dict, str], dict] | None = None,
+) -> dict:
+    """Run public technical calibration cases (never private holdout) and estimate 96-case runtime."""
+    resolved_model = model or (DEFAULT_LOCAL_MODEL if provider in {"lm_studio", "ollama"} else DEFAULT_CLOUD_MODEL)
+    resolved_url = base_url or (DEFAULT_LOCAL_BASE_URL if provider == "lm_studio" else ("http://127.0.0.1:11434/v1" if provider == "ollama" else "https://api.openai.com/v1"))
+    p_cfg = ProviderConfig(
+        provider=provider,
+        model=resolved_model,
+        base_url=resolved_url,
+        timeout_seconds=timeout_seconds,
+        max_context_tokens=max_context_tokens,
+        temperature=temperature,
+        seed=seed,
+        reasoning_effort=reasoning_effort,
+    )
+    if p_cfg.is_local:
+        validate_loopback_url(p_cfg.base_url)
+    api_key = os.environ.get("LM_STUDIO_API_KEY" if p_cfg.is_local else "OPENAI_API_KEY", "").strip()
+    adapter = create_provider(p_cfg, api_key=api_key)
+    if transport is None and p_cfg.is_local:
+        try:
+            models = adapter.list_models()
+        except Exception as exc:
+            return {"status": "SERVER_UNREACHABLE", "is_calibration_only": True, "base_url": p_cfg.base_url, "error": str(exc)}
+        if p_cfg.model not in models:
+            return {"status": "MODEL_NOT_LOADED", "is_calibration_only": True, "model": p_cfg.model, "available_models": models}
+
+    transport_fn = (lambda p: transport(p, api_key)) if transport is not None else adapter.chat_completions
+    cost = CostController(is_local=p_cfg.is_local)
+    t0 = monotonic()
+    results = []
+    for cal in PUBLIC_CALIBRATION_CASES:
+        item = {"question_id": cal["id"], "question": cal["prompt"], "arm": cal["arm"], "repeat": 1}
+        res = _execute_live_case(
+            item,
+            provider_config=p_cfg,
+            cost=cost,
+            max_completion_tokens=max_completion_tokens,
+            max_tool_rounds=max_tool_rounds,
+            transport_fn=transport_fn,
+            run_start_monotonic=t0,
+        )
+        res["is_calibration_only"] = True
+        results.append(res)
+    elapsed = monotonic() - t0
+    avg_sec = elapsed / max(1, len(results))
+    tok_per_sec = round(cost.total_completion_tokens / elapsed, 2) if elapsed > 0 else 0.0
+    return {
+        "status": "PREFLIGHT_PASS" if all(r["status"] == "COMPLETED" for r in results) else "PREFLIGHT_FAILED",
+        "is_calibration_only": True,
+        "provider": p_cfg.provider,
+        "model": p_cfg.model,
+        "cases_run": len(results),
+        "cases_completed": sum(1 for r in results if r["status"] == "COMPLETED"),
+        "elapsed_seconds": round(elapsed, 3),
+        "avg_seconds_per_case": round(avg_sec, 3),
+        "estimated_96_case_seconds_not_guaranteed": round(avg_sec * 96, 1),
+        "completion_tokens_per_second": tok_per_sec,
+        "total_input_tokens": cost.total_input_tokens,
+        "total_completion_tokens": cost.total_completion_tokens,
+        "total_reasoning_tokens_subset": cost.total_reasoning_tokens,
+        "results": results,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--provider", choices=("lm_studio", "openai", "ollama"), default=DEFAULT_PROVIDER)
     parser.add_argument("--base-url", default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument("--check-server", action="store_true", help="Check local/cloud server reachability and list loaded models.")
+    parser.add_argument("--preflight", action="store_true", help="Run public technical calibration cases (never private holdout).")
     parser.add_argument("--questions", type=Path)
     parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--strict-pilot", action="store_true", help="Enforce exact 12 questions, 2 repeats, 96 planned responses.")
+    parser.add_argument("--strict-pilot", action="store_true", help="Enforce exact 12 questions, 2 repeats, 96 planned responses + required SHA-256 hashes.")
     parser.add_argument("--expected-questions-sha256", default=None)
     parser.add_argument("--key-sha256", default=None)
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--ceiling-usd", type=float, default=6.0)
+    parser.add_argument("--max-completion-tokens", type=int, default=1200)
+    parser.add_argument("--max-tool-rounds", type=int, default=6)
     parser.add_argument("--max-context-tokens", type=int, default=8192)
-    parser.add_argument("--max-runtime-seconds", type=float, default=3600.0)
+    parser.add_argument("--timeout-seconds", type=int, default=DEFAULT_LOCAL_TIMEOUT_SECONDS)
+    parser.add_argument("--max-runtime-seconds", type=float, default=DEFAULT_LOCAL_MAX_RUNTIME_SECONDS)
+    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--reasoning-effort", default=None)
     args = parser.parse_args()
 
     if args.check_server:
@@ -1269,6 +1404,7 @@ def main() -> int:
             provider=args.provider,
             model=args.model or (DEFAULT_LOCAL_MODEL if args.provider != "openai" else DEFAULT_CLOUD_MODEL),
             base_url=args.base_url or (DEFAULT_LOCAL_BASE_URL if args.provider == "lm_studio" else ("http://127.0.0.1:11434/v1" if args.provider == "ollama" else "https://api.openai.com/v1")),
+            timeout_seconds=args.timeout_seconds,
         )
         adapter = create_provider(cfg, api_key=os.environ.get("LM_STUDIO_API_KEY" if cfg.is_local else "OPENAI_API_KEY", ""))
         try:
@@ -1279,8 +1415,24 @@ def main() -> int:
             print(json.dumps({"status": "SERVER_UNREACHABLE", "provider": cfg.provider, "base_url": cfg.base_url, "error": str(exc)}, indent=2))
             return 2
 
+    if args.preflight:
+        report = run_preflight(
+            provider=args.provider,
+            model=args.model,
+            base_url=args.base_url,
+            timeout_seconds=args.timeout_seconds,
+            max_context_tokens=args.max_context_tokens,
+            max_completion_tokens=args.max_completion_tokens,
+            max_tool_rounds=args.max_tool_rounds,
+            temperature=args.temperature,
+            seed=args.seed,
+            reasoning_effort=args.reasoning_effort,
+        )
+        print(json.dumps(report, indent=2))
+        return 0 if report["status"] == "PREFLIGHT_PASS" else 2
+
     if not args.questions or not args.out_dir:
-        parser.error("--questions and --out-dir are required unless --check-server is used")
+        parser.error("--questions and --out-dir are required unless --check-server or --preflight is used")
 
     summary = run_pilot(
         args.questions,
@@ -1291,8 +1443,14 @@ def main() -> int:
         base_url=args.base_url,
         repeats=args.repeats,
         ceiling_usd=args.ceiling_usd,
+        max_completion_tokens=args.max_completion_tokens,
+        max_tool_rounds=args.max_tool_rounds,
         max_context_tokens=args.max_context_tokens,
+        timeout_seconds=args.timeout_seconds,
         max_runtime_seconds=args.max_runtime_seconds,
+        temperature=args.temperature,
+        seed=args.seed,
+        reasoning_effort=args.reasoning_effort,
         key_sha256=args.key_sha256,
         expected_questions_sha256=args.expected_questions_sha256,
         enforce_pilot_contract=args.strict_pilot,
