@@ -1384,7 +1384,13 @@ def run_pilot(
         responses_path = out_dir / "responses.jsonl"
         completed: dict[tuple[str, str, int], dict] = {}
         if responses_path.exists():
-            for idx, line in enumerate(responses_path.read_text(encoding="utf-8").splitlines(), start=1):
+            try:
+                journal = responses_path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                return {"status": "ERROR", "reason": "responses.jsonl is not valid UTF-8."}
+            if journal and not journal.endswith("\n"):
+                return {"status": "ERROR", "reason": "responses.jsonl ends with an unterminated record."}
+            for idx, line in enumerate(journal.split("\n"), start=1):
                 if not line.strip():
                     continue
                 try:
@@ -1452,7 +1458,7 @@ def run_pilot(
         budget_stopped = False
         session_start = monotonic()
 
-        with responses_path.open("a", encoding="utf-8") as fh:
+        with responses_path.open("ab", buffering=0) as fh:
             for item in plan:
                 rkey = (item["question_id"], item["arm"], int(item["repeat"]))
                 if rkey in completed:
@@ -1497,22 +1503,50 @@ def run_pilot(
                     if rec["status"] == "RUNTIME_LIMIT_EXCEEDED":
                         budget_stopped = True
                         break
+                    if p_cfg.is_local and rec["status"] in {
+                        "SERVER_UNREACHABLE", "MODEL_MISMATCH", "MODEL_IDENTITY_MISSING",
+                    }:
+                        return {
+                            "status": rec["status"],
+                            "run_id": run_id,
+                            "recorded": len(records),
+                            "reason": "Local execution stopped before recording this case. Resume in the same directory after restoring the verified runtime.",
+                        }
                     if rec["status"] == "BUDGET_EXHAUSTED":
                         budget_stopped = True
-                        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                        fh.flush()
-                        records.append(rec)
-                        cumulative_latency_ms += float(rec.get("latency_ms", 0.0))
-                        break
-
-                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                fh.flush()
+                try:
+                    raw_record = (json.dumps(rec, ensure_ascii=False) + "\n").encode("utf-8")
+                    if fh.write(raw_record) != len(raw_record):
+                        raise OSError("Incomplete write to responses.jsonl")
+                    if not dry_run:
+                        os.fsync(fh.fileno())
+                except OSError as exc:
+                    return {
+                        "status": "JOURNAL_WRITE_FAILED",
+                        "run_id": run_id,
+                        "recorded_before_error": len(records),
+                        "error_type": type(exc).__name__,
+                        "errno": exc.errno,
+                        "reason": "The last record's durability is unknown. Inspect the existing journal before retrying.",
+                    }
                 records.append(rec)
                 cumulative_latency_ms += float(rec.get("latency_ms", 0.0))
+                if budget_stopped:
+                    break
 
-        matrix_path, key_path, unblinding_sha = export_blinded_review(records, out_dir)
-        tech_summary = build_technical_comparison_summary(records, len(plan))
-        atomic_write_json(out_dir / "technical_summary.json", tech_summary)
+        try:
+            matrix_path, key_path, unblinding_sha = export_blinded_review(records, out_dir)
+            tech_summary = build_technical_comparison_summary(records, len(plan))
+            atomic_write_json(out_dir / "technical_summary.json", tech_summary)
+        except OSError as exc:
+            return {
+                "status": "EXPORT_FAILED",
+                "run_id": run_id,
+                "recorded": len(records),
+                "error_type": type(exc).__name__,
+                "errno": exc.errno,
+                "reason": "Responses are in responses.jsonl. Resume in the same directory to retry export.",
+            }
 
         if dry_run:
             run_status = "DRY_RUN_COMPLETE" if len(records) == len(plan) else "PARTIAL"
@@ -1552,7 +1586,17 @@ def run_pilot(
             "unblinding_key": str(key_path),
             "unblinding_key_sha256": unblinding_sha,
         }
-        atomic_write_json(out_dir / "pilot_summary.json", summary)
+        try:
+            atomic_write_json(out_dir / "pilot_summary.json", summary)
+        except OSError as exc:
+            return {
+                "status": "EXPORT_FAILED",
+                "run_id": run_id,
+                "recorded": len(records),
+                "error_type": type(exc).__name__,
+                "errno": exc.errno,
+                "reason": "Responses are in responses.jsonl. Resume in the same directory to retry export.",
+            }
         return summary
     finally:
         _release_runner_lock(lock_path, lock_token)
@@ -1822,4 +1866,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        print(json.dumps({"status": "INTERRUPTED", "reason": "Resume with the same configuration and output directory."}), file=sys.stderr)
+        raise SystemExit(130) from None
