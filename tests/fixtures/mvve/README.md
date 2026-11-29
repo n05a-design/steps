@@ -9,9 +9,10 @@ This directory stores the versioned, SHA-256-bound reference for the 56 generate
 
 ## Integrity & Relocation Contract
 
-1. `mutation_cohort_v21.sha256` binds the exact LF-normalized bytes of `mutation_cohort_v21.json`. Any tampering or drift causes `--replay-v21` to fail immediately with a `ValueError`.
-2. Each entry records `id`, `source_revision`, `path`, `original`, `replacement`, `source_span`, `source_lines`, `source_context` (`text` + `relative_span`), `source_sha256`, `operator`, `witnesses`, and `generator_version`.
-3. Relocation against the current working tree requires an **exact, unique** match of `source_context.text` where the slice at `relative_span` equals `original`. If the context is missing or matches more than once, the mutation is marked `NOT_APPLICABLE` (explicit failure, never silently skipped or substituted).
+1. `mutation_cohort_v21.sha256` binds the **LF-normalized bytes** (`\r\n` → `\n`) of `mutation_cohort_v21.json` (not raw platform-dependent CRLF line endings). Any content tampering or drift causes `--replay-v21` to fail immediately with a `ValueError`.
+2. Each entry records `id`, `source_revision`, `path`, `original`, `replacement`, `source_span`, `source_lines`, `source_context` (`text` + `relative_span`), `source_sha256`, `operator`, `witnesses`, and `generator_version`. The loader explicitly validates `schema_version == 1`, unique non-empty IDs, relative POSIX paths without traversal, supported operators (`INTEGER`, `RELATION`), and required fields.
+3. By default, `--replay-v21` uses each entry's **frozen `witnesses`** (`MVVE-REF-001`) so historical replay remains reproducible independently of later `GENERATED_TARGETS` edits. Pass `--current-witnesses` to evaluate the same 56 frozen sites against current `GENERATED_TARGETS`.
+4. Relocation against the current working tree requires an **exact, unique** match of `source_context.text` where the slice at `relative_span` equals `original`. If the context is missing or matches more than once, the mutation is marked `NOT_APPLICABLE` (explicit failure, never silently skipped or substituted).
 
 ## Documented Survivors on `main` (`c00c7aaea3ec72ad908d24b30338d84d39105413`)
 

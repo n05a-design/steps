@@ -213,8 +213,15 @@ def relocate_from_context(current, context_text, relative_span, original):
     return (first + rel_start, first + rel_end)
 
 
-def load_v21_cohort(snapshot, cohort_path=None, sha_path=None):
-    """Load and SHA-256-verify the versioned v2.1 56-site mutation cohort."""
+def load_v21_cohort(snapshot, cohort_path=None, sha_path=None, *, use_current_witnesses=False):
+    """Load and SHA-256-verify the versioned v2.1 56-site mutation cohort.
+
+    SHA-256 binds the LF-normalized bytes of mutation_cohort_v21.json.
+    By default, historical replay uses the frozen witnesses recorded in the
+    cohort (MVVE-REF-001) so historical coverage is reproducible independently
+    of later GENERATED_TARGETS edits; set use_current_witnesses=True to
+    evaluate against current GENERATED_TARGETS instead.
+    """
     c_path = Path(cohort_path) if cohort_path else (snapshot / V21_COHORT_PATH)
     s_path = Path(sha_path) if sha_path else (snapshot / V21_COHORT_SHA256_PATH)
     raw_bytes = c_path.read_bytes().replace(b"\r\n", b"\n")
@@ -226,21 +233,51 @@ def load_v21_cohort(snapshot, cohort_path=None, sha_path=None):
             f"Frozen mutation cohort SHA-256 mismatch: expected {expected_sha!r}, got {actual_sha!r}"
         )
     data = json.loads(raw_bytes.decode("utf-8"))
+    if data.get("schema_version") != 1:
+        raise ValueError(f"Unsupported cohort schema_version: {data.get('schema_version')!r}")
     if data.get("source_revision") != V21_REVISION:
         raise ValueError(f"Unexpected cohort source_revision: {data.get('source_revision')!r}")
     entries = data.get("mutations")
     if not isinstance(entries, list) or len(entries) != data.get("count") or len(entries) != 56:
         raise ValueError(f"Expected 56 frozen mutations, got {len(entries) if isinstance(entries, list) else type(entries)}")
+    required_fields = (
+        "id", "source_revision", "path", "original", "replacement",
+        "source_span", "source_lines", "source_context", "source_sha256",
+        "operator", "witnesses", "generator_version",
+    )
+    seen_ids = set()
     mutations = []
     for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError(f"Cohort entry must be an object, got {type(entry).__name__}")
+        missing = [field for field in required_fields if field not in entry]
+        if missing:
+            raise ValueError(f"Cohort entry missing required fields: {missing}")
+        mid = entry["id"]
+        if not isinstance(mid, str) or not mid or mid in seen_ids:
+            raise ValueError(f"Invalid or duplicate mutation id in cohort: {mid!r}")
+        seen_ids.add(mid)
         path = entry["path"]
-        if not isinstance(path, str) or ".." in Path(path).parts or Path(path).is_absolute():
+        if (
+            not isinstance(path, str)
+            or not path
+            or ".." in Path(path).parts
+            or Path(path).is_absolute()
+            or "\\" in path
+        ):
             raise ValueError(f"Invalid mutation path in cohort: {path!r}")
-        current = (snapshot / path).read_text(encoding="utf-8")
+        if entry["operator"] not in {"INTEGER", "RELATION"}:
+            raise ValueError(f"Unsupported operator in cohort: {entry['operator']!r}")
+        witnesses = entry["witnesses"]
+        if not isinstance(witnesses, list) or not witnesses or not all(isinstance(w, str) and w for w in witnesses):
+            raise ValueError(f"Invalid witnesses in cohort entry {mid!r}")
         ctx = entry["source_context"]
+        if not isinstance(ctx, dict) or not isinstance(ctx.get("text"), str) or not isinstance(ctx.get("relative_span"), list) or len(ctx["relative_span"]) != 2:
+            raise ValueError(f"Invalid source_context in cohort entry {mid!r}")
+        current = (snapshot / path).read_text(encoding="utf-8")
         span = relocate_from_context(current, ctx["text"], ctx["relative_span"], entry["original"])
-        witness = GENERATED_TARGETS.get(path, tuple(entry["witnesses"]))
-        mutations.append(Mutation(entry["id"], path, entry["original"], entry["replacement"], witness, span))
+        witness = GENERATED_TARGETS.get(path, tuple(witnesses)) if use_current_witnesses else tuple(witnesses)
+        mutations.append(Mutation(mid, path, entry["original"], entry["replacement"], witness, span))
     return mutations, actual_sha
 
 
@@ -369,6 +406,11 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--generated-per-module", type=int, default=0)
     selection.add_argument("--replay-v21", action="store_true")
+    parser.add_argument(
+        "--current-witnesses",
+        action="store_true",
+        help="With --replay-v21, evaluate frozen sites against current GENERATED_TARGETS instead of frozen witnesses.",
+    )
     args = parser.parse_args()
     if not 0 <= args.generated_per_module <= 25:
         parser.error("--generated-per-module must be between 0 and 25")
@@ -394,7 +436,7 @@ def main():
         revision = V21_REVISION if args.replay_v21 else None
         cohort_sha256 = None
         if args.replay_v21:
-            generated, cohort_sha256 = load_v21_cohort(snapshot)
+            generated, cohort_sha256 = load_v21_cohort(snapshot, use_current_witnesses=args.current_witnesses)
         else:
             generated = list(generated_mutations(snapshot, args.generated_per_module, None))
         baselines = {}

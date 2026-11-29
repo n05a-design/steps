@@ -171,6 +171,29 @@ class FrozenMutationCohortTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mut.load_v21_cohort(mut.ROOT, cohort_path=bad_cohort, sha_path=mut.ROOT / mut.V21_COHORT_SHA256_PATH)
 
+            # MVVE-REF-002: valid SHA-256 over structurally invalid cohort (duplicate ID / missing field) must still fail
+            import hashlib, json
+            valid_data = json.loads((mut.ROOT / mut.V21_COHORT_PATH).read_text(encoding="utf-8"))
+            dup_data = json.loads(json.dumps(valid_data))
+            dup_data["mutations"][1]["id"] = dup_data["mutations"][0]["id"]
+            dup_bytes = (json.dumps(dup_data) + "\n").encode("utf-8")
+            dup_path = Path(tmp) / "dup.json"
+            dup_sha = Path(tmp) / "dup.sha256"
+            dup_path.write_bytes(dup_bytes)
+            dup_sha.write_text(f"{hashlib.sha256(dup_bytes).hexdigest()}  dup.json\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                mut.load_v21_cohort(mut.ROOT, cohort_path=dup_path, sha_path=dup_sha)
+
+            bad_schema = json.loads(json.dumps(valid_data))
+            bad_schema["schema_version"] = 99
+            bs_bytes = (json.dumps(bad_schema) + "\n").encode("utf-8")
+            bs_path = Path(tmp) / "bs.json"
+            bs_sha = Path(tmp) / "bs.sha256"
+            bs_path.write_bytes(bs_bytes)
+            bs_sha.write_text(f"{hashlib.sha256(bs_bytes).hexdigest()}  bs.json\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                mut.load_v21_cohort(mut.ROOT, cohort_path=bs_path, sha_path=bs_sha)
+
     def test_relocate_from_context_rejects_missing_or_ambiguous_context(self):
         from scripts.check_music_audit_mutations import relocate_from_context
 
