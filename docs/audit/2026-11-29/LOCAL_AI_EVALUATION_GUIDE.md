@@ -1,5 +1,7 @@
 # STEPS – Local & Cloud AI Evaluation Guide (Windows 11 / PowerShell 5.1)
 
+For the measured public run and current model-recovery status, see the [local calibration and recovery checkpoint](LOCAL_AI_CALIBRATION_RECOVERY_CHECKPOINT.md).
+
 ## 1. Architecture & Provider Contract
 `scripts/run_skill_benchmark_pilot.py` is the single canonical evaluation engine:
 - **Primary Local Provider (`lm_studio`):** Loopback-only (`127.0.0.1`, `localhost`, `::1`), bypasses all HTTP proxies (`ProxyHandler({})`), blocks all HTTP 30x redirects (`_NoRedirectHandler`), **zero automatic cloud fallback**, external API cost `\$0.00`.

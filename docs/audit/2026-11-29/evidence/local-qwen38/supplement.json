@@ -1,0 +1,49 @@
+{
+  "source": "LM Studio model trace and API probe stdout",
+  "arm_b": {
+    "case_id": "CAL-01-TEXT-SUPPLEMENT-B",
+    "final_answer": "In German notation, H denotes B natural and B denotes B-flat. In international notation, B denotes B natural and Bb denotes B-flat, so German H corresponds to international B and German B corresponds to international Bb.",
+    "model": "qwen/qwen3.8-27b",
+    "stats": {
+      "stopReason": "eosFound",
+      "tokensPerSecond": 2.4361566276113003,
+      "timeToFirstTokenSec": 29.988534,
+      "totalTimeSec": 141.229329,
+      "promptTokensCount": 2401,
+      "predictedTokensCount": 272,
+      "totalTokensCount": 2673
+    }
+  },
+  "caps": [
+    {
+      "requested": 8,
+      "parameter": "max_completion_tokens",
+      "runtime_stats": {
+        "stopReason": "maxPredictedTokensReached",
+        "tokensPerSecond": 2.546179512202929,
+        "timeToFirstTokenSec": 3.891269,
+        "totalTimeSec": 6.640486,
+        "promptTokensCount": 77,
+        "predictedTokensCount": 8,
+        "totalTokensCount": 85
+      },
+      "finish_reason": "length",
+      "observed": 8
+    },
+    {
+      "requested": 8,
+      "parameter": "max_tokens",
+      "runtime_stats": {
+        "stopReason": "maxPredictedTokensReached",
+        "tokensPerSecond": 2.5376588574444763,
+        "timeToFirstTokenSec": 0.610386,
+        "totalTimeSec": 3.3688339999999997,
+        "promptTokensCount": 77,
+        "predictedTokensCount": 8,
+        "totalTokensCount": 85
+      },
+      "finish_reason": "length",
+      "observed": 8
+    }
+  ]
+}

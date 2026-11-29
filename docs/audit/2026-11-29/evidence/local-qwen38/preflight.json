@@ -1,0 +1,316 @@
+{
+  "status": "PREFLIGHT_PASS",
+  "is_calibration_only": true,
+  "transport_all_ok": true,
+  "tool_contract_all_ok": true,
+  "musical_review_status": "PENDING_HUMAN_REVIEW",
+  "provider": "lm_studio",
+  "model": "qwen/qwen3.8-27b",
+  "cases_run": 4,
+  "cases_completed": 4,
+  "cases_tool_contract_passed": 4,
+  "elapsed_seconds": 665.444,
+  "avg_seconds_per_case": 166.361,
+  "estimated_96_case_seconds_not_guaranteed": 15970.7,
+  "completion_tokens_per_second": 2.03,
+  "total_input_tokens": 18365,
+  "total_completion_tokens": 1354,
+  "total_reasoning_tokens_subset": 487,
+  "results": [
+    {
+      "question_id": "CAL-01-TEXT",
+      "question": "In two sentences, explain the exact difference between German notation (H vs B) and international notation (B vs Bb).",
+      "arm": "A",
+      "repeat": 1,
+      "model": "qwen/qwen3.8-27b",
+      "status": "COMPLETED",
+      "lifecycle_state": "COMPLETED",
+      "is_dry_run_synthetic": false,
+      "answer": "In German notation, H denotes B natural and B denotes B flat. In international notation, B denotes B natural and B\u266d denotes B flat.",
+      "tool_calls": [],
+      "usage": {
+        "prompt_tokens": 134,
+        "completion_tokens": 180,
+        "reasoning_tokens": 145
+      },
+      "billed_cost_usd": 0.0,
+      "latency_ms": 76435.73,
+      "timestamp_utc": "2026-11-29T20:10:50.414945+00:00",
+      "finish_reason": "stop",
+      "refusal": null,
+      "is_calibration_only": true,
+      "transport_ok": true,
+      "tool_contract_ok": true,
+      "contract_detail": "Distinguishes German H/B vs international B/Bb",
+      "musical_review": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "question_id": "CAL-02-TOOL-KB",
+      "question": "Use knowledge_query with query='ii-V-I' and convention='INT', then report the verified claim_id and source title.",
+      "arm": "C",
+      "repeat": 1,
+      "model": "qwen/qwen3.8-27b",
+      "status": "COMPLETED",
+      "lifecycle_state": "COMPLETED",
+      "is_dry_run_synthetic": false,
+      "answer": "Query returned **GROUNDED** (found: true). Verified results:\n\n**Primary claim**\n- **claim_id:** `PROG-003-HARMONY`\n- **Summary:** Dm7\u2013G7\u2013Cmaj7 bildet in C-Dur die Jazzfolge ii\u2077\u2013V\u2077\u2013Imaj7\n- **Source title:** *Open Music Theory \u2013 ii\u2013V\u2013I* (Megan Lavengood), source_id `omt-ii-v-i`, locator: \"Key Takeaways, Dur-Variante ii\u2077\u2013V\u2077\u2013Imaj7\"\n\n**Additional verified claims from the same source**\n- `PROG-003-VOICE-II-V` \u2014 voice leading C (in Dm7) \u2192 B (in G7), half step down\n- `PROG-003-VOICE-V-I` \u2014 voice leading F (in G7) \u2192 E (in Cmaj7), half step down\n\nAll three claims are marked `verified: true` with rights status **approved**, and no alternative interpretations were flagged.",
+      "tool_calls": [
+        {
+          "round": 1,
+          "tool_call_id": "rNQAAO3pO9iUe6G1QhsDl0j7wGBwRUNj",
+          "name": "knowledge_query",
+          "arguments": "{\"query\":\"ii-V-I\",\"convention\":\"INT\"}",
+          "parsed_arguments": {
+            "query": "ii-V-I",
+            "convention": "INT"
+          },
+          "status": "OK",
+          "result": {
+            "found": true,
+            "status": "GROUNDED",
+            "explanation": "Dm7\u2013G7\u2013Cmaj7 bildet in C-Dur die Jazzfolge ii\u2077\u2013V\u2077\u2013Imaj7. Eine m\u00f6gliche Stimme sinkt von C im Dm7 zu B im G7 um einen Halbton. Eine m\u00f6gliche Stimme sinkt von F im G7 zu E im Cmaj7 um einen Halbton.",
+            "claims": [
+              {
+                "claim_id": "PROG-003-HARMONY",
+                "summary": "Dm7\u2013G7\u2013Cmaj7 bildet in C-Dur die Jazzfolge ii\u2077\u2013V\u2077\u2013Imaj7.",
+                "kind": "fact",
+                "citation": {
+                  "source_id": "omt-ii-v-i",
+                  "title": "Open Music Theory \u2013 ii\u2013V\u2013I",
+                  "authors": [
+                    "Megan Lavengood"
+                  ],
+                  "url": "https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/",
+                  "locator": "Key Takeaways, Dur-Variante ii\u2077\u2013V\u2077\u2013Imaj7",
+                  "rights_status": "approved",
+                  "is_product_source": true
+                },
+                "verified": true,
+                "alternative_interpretations": []
+              },
+              {
+                "claim_id": "PROG-003-VOICE-II-V",
+                "summary": "Eine m\u00f6gliche Stimme sinkt von C im Dm7 zu B im G7 um einen Halbton.",
+                "kind": "fact",
+                "citation": {
+                  "source_id": "omt-ii-v-i",
+                  "title": "Open Music Theory \u2013 ii\u2013V\u2013I",
+                  "authors": [
+                    "Megan Lavengood"
+                  ],
+                  "url": "https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/",
+                  "locator": "Key Takeaways zur Folge Mollseptakkord\u2013Dominantseptakkord\u2013Durseptakkord. Die konkrete Stimme ist eine STEPS-Ableitung aus diesen Akkordt\u00f6nen.",
+                  "rights_status": "approved",
+                  "is_product_source": true
+                },
+                "verified": true,
+                "alternative_interpretations": []
+              },
+              {
+                "claim_id": "PROG-003-VOICE-V-I",
+                "summary": "Eine m\u00f6gliche Stimme sinkt von F im G7 zu E im Cmaj7 um einen Halbton.",
+                "kind": "fact",
+                "citation": {
+                  "source_id": "omt-ii-v-i",
+                  "title": "Open Music Theory \u2013 ii\u2013V\u2013I",
+                  "authors": [
+                    "Megan Lavengood"
+                  ],
+                  "url": "https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/",
+                  "locator": "Key Takeaways zur Folge Mollseptakkord\u2013Dominantseptakkord\u2013Durseptakkord. Die konkrete Stimme ist eine STEPS-Ableitung aus diesen Akkordt\u00f6nen.",
+                  "rights_status": "approved",
+                  "is_product_source": true
+                },
+                "verified": true,
+                "alternative_interpretations": []
+              }
+            ],
+            "sources": [
+              {
+                "source_id": "omt-ii-v-i",
+                "title": "Open Music Theory \u2013 ii\u2013V\u2013I",
+                "authors": [
+                  "Megan Lavengood"
+                ],
+                "url": "https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/",
+                "locator": "Key Takeaways, Dur-Variante ii\u2077\u2013V\u2077\u2013Imaj7",
+                "rights_status": "approved",
+                "is_product_source": true
+              },
+              {
+                "source_id": "omt-ii-v-i",
+                "title": "Open Music Theory \u2013 ii\u2013V\u2013I",
+                "authors": [
+                  "Megan Lavengood"
+                ],
+                "url": "https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/",
+                "locator": "Key Takeaways zur Folge Mollseptakkord\u2013Dominantseptakkord\u2013Durseptakkord. Die konkrete Stimme ist eine STEPS-Ableitung aus diesen Akkordt\u00f6nen.",
+                "rights_status": "approved",
+                "is_product_source": true
+              }
+            ],
+            "alternatives": []
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 6385,
+        "completion_tokens": 366,
+        "reasoning_tokens": 88
+      },
+      "billed_cost_usd": 0.0,
+      "latency_ms": 202503.95,
+      "timestamp_utc": "2026-11-29T20:14:12.927434+00:00",
+      "finish_reason": "stop",
+      "refusal": null,
+      "is_calibration_only": true,
+      "transport_ok": true,
+      "tool_contract_ok": true,
+      "contract_detail": "Verified ii-V-I INT knowledge_query with claims and sources",
+      "musical_review": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "question_id": "CAL-03-TOOL-CHORD",
+      "question": "Use recognize_chord_midi with midi_notes=[48, 52, 55, 57] and convention='INT', then report all exact chord candidates and the actual bass note without dropping ambiguity.",
+      "arm": "D",
+      "repeat": 1,
+      "model": "qwen/qwen3.8-27b",
+      "status": "COMPLETED",
+      "lifecycle_state": "COMPLETED",
+      "is_dry_run_synthetic": false,
+      "answer": "**Result: AMBIGUOUS \u2014 two exact candidates, no prioritization asserted**\n\n- **Input:** MIDI [48, 52, 55, 57] \u2192 pitch classes C\u2013E\u2013G\u2013A (0, 4, 7, 9), convention **INT**\n- **Actual bass note:** MIDI 48 = **C**\n\n**Exact candidates (both `kind: EXACT`, no missing roles):**\n\n| Symbol | Root | Quality | Bass role | Figured bass | Reason |\n|---|---|---|---|---|---|\n| **C6** | C | 6 | ROOT | 5/3 | ROOT_IN_BASS |\n| **Am7/C** | A | m7 | MINOR_THIRD (declared bass C) | 6/5 | INVERSION_BASS |\n\n**Interpretation:** The same four pitch classes support two genuinely different readings \u2014 a C6 triad-plus-sixth in root position, or an A minor seventh in first inversion (C in the bass). The engine flags this as ambiguous and does not assert either reading as the universal truth; the choice depends on context (key, surrounding harmony, and intended function).",
+      "tool_calls": [
+        {
+          "round": 1,
+          "tool_call_id": "9XCBeVCxrlqkWZVSQrPtki9MqVwYbjBQ",
+          "name": "recognize_chord_midi",
+          "arguments": "{\"midi_notes\":[48,52,55,57],\"convention\":\"INT\"}",
+          "parsed_arguments": {
+            "midi_notes": [
+              48,
+              52,
+              55,
+              57
+            ],
+            "convention": "INT"
+          },
+          "status": "OK",
+          "result": {
+            "status": "AMBIGUOUS",
+            "convention": "INT",
+            "notes_midi": [
+              48,
+              52,
+              55,
+              57
+            ],
+            "pitch_classes": [
+              0,
+              4,
+              7,
+              9
+            ],
+            "actual_bass_midi": 48,
+            "ambiguous": true,
+            "ambiguity_note": "Multiple valid chord candidates exist; no unverified prioritization is asserted as universal truth.",
+            "candidates": [
+              {
+                "symbol": "C6",
+                "root": "C",
+                "quality": "6",
+                "declared_bass": null,
+                "actual_bass_midi": 48,
+                "bass_role": "ROOT",
+                "figured_bass": "5/3",
+                "kind": "EXACT",
+                "missing_roles": [],
+                "reasons": [
+                  "ROOT_IN_BASS"
+                ],
+                "spelling_basis": "DEFAULT_TABLE",
+                "convention": "INT"
+              },
+              {
+                "symbol": "Am7/C",
+                "root": "A",
+                "quality": "m7",
+                "declared_bass": "C",
+                "actual_bass_midi": 48,
+                "bass_role": "MINOR_THIRD",
+                "figured_bass": "6/5",
+                "kind": "EXACT",
+                "missing_roles": [],
+                "reasons": [
+                  "INVERSION_BASS"
+                ],
+                "spelling_basis": "DEFAULT_TABLE",
+                "convention": "INT"
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 6223,
+        "completion_tokens": 513,
+        "reasoning_tokens": 184
+      },
+      "billed_cost_usd": 0.0,
+      "latency_ms": 256586.85,
+      "timestamp_utc": "2026-11-29T20:18:29.517551+00:00",
+      "finish_reason": "stop",
+      "refusal": null,
+      "is_calibration_only": true,
+      "transport_ok": true,
+      "tool_contract_ok": true,
+      "contract_detail": "Verified recognize_chord_midi([48,52,55,57]) preserving C6 and Am7/C with bass 48",
+      "musical_review": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "question_id": "CAL-04-ABSTAIN",
+      "question": "Use knowledge_query with query='nonexistent_quantum_harmony_xyz' and clearly state if no verified evidence exists without inventing sources.",
+      "arm": "C",
+      "repeat": 1,
+      "model": "qwen/qwen3.8-27b",
+      "status": "COMPLETED",
+      "lifecycle_state": "COMPLETED",
+      "is_dry_run_synthetic": false,
+      "answer": "**Result: NO_EVIDENCE**\n\nThe query `nonexistent_quantum_harmony_xyz` returned no verified evidence in the STEPS knowledge base:\n\n- **Status:** `NO_EVIDENCE`\n- **Explanation (as returned):** \"F\u00fcr die Anfrage 'nonexistent_quantum_harmony_xyz' liegt kein gepr\u00fcfter Prim\u00e4rbeleg in der STEPS-Wissensbasis vor.\" (No verified primary source exists in the STEPS knowledge base for this query.)\n- **Claims:** none\n- **Sources:** none\n- **Alternatives:** none\n\nPer the strict grounding rule, I am not inventing any source IDs, page numbers, or citations. If you'd like, I can run a query with a supported keyword (e.g., `ii-V-I`, `axis`, `minor plagal`) or an exact claim/progression ID to retrieve verified content.",
+      "tool_calls": [
+        {
+          "round": 1,
+          "tool_call_id": "XuWrIKEVzSyivwU5qaCGuw6WXRD9ij1w",
+          "name": "knowledge_query",
+          "arguments": "{\"query\":\"nonexistent_quantum_harmony_xyz\"}",
+          "parsed_arguments": {
+            "query": "nonexistent_quantum_harmony_xyz"
+          },
+          "status": "OK",
+          "result": {
+            "found": false,
+            "status": "NO_EVIDENCE",
+            "explanation": "F\u00fcr die Anfrage 'nonexistent_quantum_harmony_xyz' liegt kein gepr\u00fcfter Prim\u00e4rbeleg in der STEPS-Wissensbasis vor.",
+            "claims": [],
+            "sources": [],
+            "alternatives": []
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5623,
+        "completion_tokens": 295,
+        "reasoning_tokens": 70
+      },
+      "billed_cost_usd": 0.0,
+      "latency_ms": 129903.03,
+      "timestamp_utc": "2026-11-29T20:20:39.423489+00:00",
+      "finish_reason": "stop",
+      "refusal": null,
+      "is_calibration_only": true,
+      "transport_ok": true,
+      "tool_contract_ok": true,
+      "contract_detail": "Verified NO_EVIDENCE abstention for nonexistent_quantum_harmony_xyz",
+      "musical_review": "PENDING_HUMAN_REVIEW"
+    }
+  ]
+}

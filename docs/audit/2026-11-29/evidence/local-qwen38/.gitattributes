@@ -1,0 +1,4 @@
+preflight.json -text whitespace=cr-at-eol
+supplement.json -text whitespace=cr-at-eol
+host-metrics.csv -text whitespace=cr-at-eol
+runtime-timing.txt -text whitespace=cr-at-eol
