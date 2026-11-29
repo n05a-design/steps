@@ -334,5 +334,39 @@
     "scripts/musical_release_checks.py": "active_internal_module_used_by_verify_musical_release",
     "scripts/render_project_page_figure.py": "internal_docs_asset_generator",
     "scripts/verify_macos_dev_app.py": "active_packaging_verifier"
-  }
+  },
+  "maintenance_findings": [
+    {
+      "id": "TRACE-001",
+      "category": "code_to_docs_reverse_coverage",
+      "status": "OPEN_MAINTENANCE",
+      "title": "Reverse check for newly added public functions/classes not listed in registry",
+      "description": "Current AST check verifies forward existence of every listed public_symbols entry and every src/steps/* subpackage, but does not yet perform a reverse diff flagging newly introduced public top-level functions/classes in productive modules that are omitted from COMPONENT_TRACEABILITY_REGISTRY.json.",
+      "target_files": ["scripts/check_documentation_consistency.py", "docs/engineering/COMPONENT_TRACEABILITY_REGISTRY.json"]
+    },
+    {
+      "id": "TRACE-002",
+      "category": "cli_classification_completeness",
+      "status": "OPEN_MAINTENANCE",
+      "title": "Complete CLI flag classification including explicit justified exemptions",
+      "description": "required_cli_flags_ps1_parity covers the 29 forwarded benchmark flags, but remaining Python argparse flags (such as --check-server, --preflight, --dry-run, --score-reviews mapped via -Action or cloud-only flags) should be explicitly classified in the registry as either forwarded or exempted with reason so new runner flags cannot escape classification.",
+      "target_files": ["scripts/check_documentation_consistency.py", "docs/engineering/COMPONENT_TRACEABILITY_REGISTRY.json"]
+    },
+    {
+      "id": "TRACE-003",
+      "category": "powershell_argument_forwarding",
+      "status": "OPEN_MAINTENANCE",
+      "title": "Verify actual PowerShell argument forwarding instead of substring presence",
+      "description": "Current parity check checks substring occurrence of --flag in scripts/local_ai_benchmark.ps1; tighten to verify the flag is actually added to the invocation argument array (e.g. $pyArgs += '--flag') or tested via PowerShell AST / mock invocation so a comment-only mention cannot pass.",
+      "target_files": ["scripts/check_documentation_consistency.py", "scripts/local_ai_benchmark.ps1", "tests/test_documentation_consistency.py"]
+    },
+    {
+      "id": "TRACE-004",
+      "category": "revision_reference_validity",
+      "status": "OPEN_MAINTENANCE",
+      "title": "Validate referenced implementation_revision and last_tested_revision commits",
+      "description": "Extend check_traceability_registry() to verify that every implementation_revision and last_tested_revision in COMPONENT_TRACEABILITY_REGISTRY.json (other than explicit HEAD sentinel) resolves to an existing commit in the repository via git cat-file -e.",
+      "target_files": ["scripts/check_documentation_consistency.py", "docs/engineering/COMPONENT_TRACEABILITY_REGISTRY.json", "tests/test_documentation_consistency.py"]
+    }
+  ]
 }
