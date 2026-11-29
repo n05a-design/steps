@@ -592,6 +592,8 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             def transport(payload, _key):
                 calls.append(payload)
                 if len(calls) == 2:
+                    raise TimeoutError("synthetic timeout")
+                if len(calls) == 3:
                     return {"model": "unexpected-model"}
                 return {
                     "model": runner.DEFAULT_LOCAL_MODEL,
@@ -600,24 +602,28 @@ class SkillBenchmarkContractTest(unittest.TestCase):
 
             kwargs = {"dry_run": False, "repeats": 1, "transport": transport}
             first = runner.run_pilot(questions, out, **kwargs)
-            self.assertEqual(first["status"], "MODEL_MISMATCH")
+            self.assertEqual(first["status"], "SERVER_UNREACHABLE")
+            self.assertEqual(first["transport_failure_type"], "TIMEOUT")
             self.assertEqual(first["recorded"], 1)
+            mismatch = runner.run_pilot(questions, out, **kwargs)
+            self.assertEqual(mismatch["status"], "MODEL_MISMATCH")
+            self.assertEqual(mismatch["recorded"], 1)
             journal = out / "responses.jsonl"
             with patch.object(runner, "export_blinded_review", side_effect=PermissionError("locked")):
                 second = runner.run_pilot(questions, out, **kwargs)
             self.assertEqual(second["status"], "EXPORT_FAILED")
             self.assertEqual(second["recorded"], 4)
-            self.assertEqual(len(calls), 5)
+            self.assertEqual(len(calls), 6)
             before = journal.read_bytes()
             third = runner.run_pilot(questions, out, **kwargs)
             self.assertEqual(third["status"], "COMPLETED")
-            self.assertEqual(len(calls), 5)
+            self.assertEqual(len(calls), 6)
             self.assertEqual(journal.read_bytes(), before)
             journal.write_bytes(before.rstrip(b"\n"))
             fourth = runner.run_pilot(questions, out, **kwargs)
             self.assertEqual(fourth["status"], "ERROR")
             self.assertIn("unterminated", fourth["reason"])
-            self.assertEqual(len(calls), 5)
+            self.assertEqual(len(calls), 6)
 
     def test_gap_001_native_two_process_stale_lock_race(self):
         import subprocess, sys

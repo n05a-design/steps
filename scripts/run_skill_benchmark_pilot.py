@@ -1189,7 +1189,12 @@ def _execute_live_case(
         except Exception as exc:
             cost.reserve_uncertain(conservative_usd)
             status_err = "SERVER_UNREACHABLE" if provider_config.is_local else "NETWORK_UNCERTAIN_BILLING"
-            return _pack(status_err, error=str(exc), uncertain_reserved_usd=round(conservative_usd, 6))
+            underlying = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+            failure_type = "TIMEOUT" if isinstance(underlying, TimeoutError) else type(exc).__name__
+            return _pack(
+                status_err, error=str(exc), transport_failure_type=failure_type,
+                uncertain_reserved_usd=round(conservative_usd, 6),
+            )
 
         # FINAL-007: Require explicit matching model identity in API response
         returned_model = body.get("model")
@@ -1227,6 +1232,7 @@ def _execute_live_case(
                 fn = tc.get("function") or {}
                 fn_name = fn.get("name", "")
                 raw_args = fn.get("arguments", "{}")
+                tool_started = monotonic()
                 try:
                     parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
                     result_obj = dispatcher.call(fn_name, parsed_args)
@@ -1242,6 +1248,7 @@ def _execute_live_case(
                     "arguments": raw_args,
                     "parsed_arguments": parsed_args if isinstance(parsed_args, dict) else None,
                     "status": tc_status,
+                    "duration_ms": round((monotonic() - tool_started) * 1000, 3),
                     "result": result_obj,
                 })
                 messages.append({
@@ -1510,6 +1517,7 @@ def run_pilot(
                             "status": rec["status"],
                             "run_id": run_id,
                             "recorded": len(records),
+                            "transport_failure_type": rec.get("transport_failure_type"),
                             "reason": "Local execution stopped before recording this case. Resume in the same directory after restoring the verified runtime.",
                         }
                     if rec["status"] == "BUDGET_EXHAUSTED":
