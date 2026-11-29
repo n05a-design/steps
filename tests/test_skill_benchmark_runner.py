@@ -22,9 +22,9 @@ def _make_questions(tmp: Path, n: int = 1) -> Path:
     return p
 
 
-def _stop_response(text: str, prompt_tokens: int = 100, completion_tokens: int = 50, reasoning_tokens: int = 20) -> dict:
+def _stop_response(text: str, prompt_tokens: int = 100, completion_tokens: int = 50, reasoning_tokens: int = 20, model: str | None = None) -> dict:
     return {
-        "model": runner.DEFAULT_MODEL,
+        "model": model or runner.DEFAULT_CLOUD_MODEL,
         "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
         "usage": {
             "prompt_tokens": prompt_tokens,
@@ -34,9 +34,9 @@ def _stop_response(text: str, prompt_tokens: int = 100, completion_tokens: int =
     }
 
 
-def _tool_call_response(call_id: str, name: str, arguments: str, prompt_tokens: int = 120, completion_tokens: int = 40) -> dict:
+def _tool_call_response(call_id: str, name: str, arguments: str, prompt_tokens: int = 120, completion_tokens: int = 40, model: str | None = None) -> dict:
     return {
-        "model": runner.DEFAULT_MODEL,
+        "model": model or runner.DEFAULT_CLOUD_MODEL,
         "choices": [{
             "finish_reason": "tool_calls",
             "message": {
@@ -144,7 +144,7 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             q_file = _make_questions(tmp_path, n=1)
             out_dir = tmp_path / "live_run"
             summary = runner.run_pilot(
-                q_file, out_dir, dry_run=False, repeats=1, ceiling_usd=6.0,
+                q_file, out_dir, dry_run=False, provider="openai", repeats=1, ceiling_usd=6.0,
                 transport=mock_transport, api_key_override="test-only-dummy",
             )
             self.assertEqual(summary["status"], "COMPLETED")
@@ -161,8 +161,7 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             self.assertEqual([t["function"]["name"] for t in first_calls[3]["tools"]], ["knowledge_query", "recognize_chord_midi"])
 
             # Verify ABCD-005: reasoning_tokens are NOT double-billed!
-            # Expected cost is purely from total_input_tokens and total_completion_tokens.
-            cc = runner.CostController()
+            cc = runner.CostController(is_local=False)
             expected_billed = round(cc.estimate_cost(summary["total_input_tokens"], summary["total_completion_tokens"]), 6)
             self.assertAlmostEqual(summary["billed_usd"], expected_billed, places=6)
             self.assertGreater(summary["total_reasoning_tokens_subset"], 0)
@@ -188,7 +187,7 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             q_file = _make_questions(tmp_path, n=1)
             out_dir = tmp_path / "out"
             summary = runner.run_pilot(
-                q_file, out_dir, dry_run=False, repeats=1, max_tool_rounds=2,
+                q_file, out_dir, dry_run=False, provider="openai", repeats=1, max_tool_rounds=2,
                 transport=bad_tool_transport, api_key_override="test-only-dummy",
             )
             # Arm D hit TOOL_LIMIT_EXCEEDED -> overall run MUST NOT be COMPLETED!
@@ -207,9 +206,9 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             tmp_path = Path(tmp)
             q_file = _make_questions(tmp_path, n=1)
 
-            # 1) Budget exhaustion
+            # 1) Budget exhaustion (cloud provider)
             s_budget = runner.run_pilot(
-                q_file, tmp_path / "b_out", dry_run=False, repeats=1,
+                q_file, tmp_path / "b_out", dry_run=False, provider="openai", repeats=1,
                 ceiling_usd=0.504, safety_reserve_usd=0.50,
                 transport=lambda p, k: _stop_response("x"), api_key_override="dummy",
             )
@@ -220,13 +219,13 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             def flaky_transport(payload: dict, api_key: str) -> dict:
                 call_i["n"] += 1
                 if call_i["n"] == 1:
-                    return {"model": runner.DEFAULT_MODEL, "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": "cut off"}}], "usage": {"prompt_tokens": 50, "completion_tokens": 1200}}
+                    return {"model": runner.DEFAULT_CLOUD_MODEL, "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": "cut off"}}], "usage": {"prompt_tokens": 50, "completion_tokens": 1200}}
                 if call_i["n"] == 2:
                     raise TimeoutError("simulated socket drop")
                 return _stop_response("ok")
 
             s_flaky = runner.run_pilot(
-                q_file, tmp_path / "f_out", dry_run=False, repeats=1,
+                q_file, tmp_path / "f_out", dry_run=False, provider="openai", repeats=1,
                 transport=flaky_transport, api_key_override="dummy",
             )
             self.assertEqual(s_flaky["status"], "PARTIAL")
@@ -250,7 +249,7 @@ class SkillBenchmarkContractTest(unittest.TestCase):
 
             # Live run into same dry-run directory MUST fail with CONFIG_MISMATCH
             s_mix = runner.run_pilot(
-                q_file, dry_dir, dry_run=False, repeats=2, ceiling_usd=6.0,
+                q_file, dry_dir, dry_run=False, provider="openai", repeats=2, ceiling_usd=6.0,
                 transport=lambda p, k: _stop_response("ok"), api_key_override="dummy",
             )
             self.assertEqual(s_mix["status"], "CONFIG_MISMATCH")
@@ -259,12 +258,12 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             live_dir = tmp_path / "live"
             q1 = _make_questions(tmp_path, n=1)
             s_live = runner.run_pilot(
-                q1, live_dir, dry_run=False, repeats=1,
+                q1, live_dir, dry_run=False, provider="openai", repeats=1,
                 transport=lambda p, k: _stop_response("ok"), api_key_override="dummy",
             )
             self.assertEqual(s_live["status"], "COMPLETED")
             s_mismatch = runner.run_pilot(
-                q1, live_dir, dry_run=False, repeats=2,
+                q1, live_dir, dry_run=False, provider="openai", repeats=2,
                 transport=lambda p, k: _stop_response("ok"), api_key_override="dummy",
             )
             self.assertEqual(s_mismatch["status"], "CONFIG_MISMATCH")
@@ -287,10 +286,97 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             with (live_dir / "responses.jsonl").open("a", encoding="utf-8") as fh:
                 fh.write("{corrupt json\n")
             s_corrupt = runner.run_pilot(
-                q1, live_dir, dry_run=False, repeats=1,
+                q1, live_dir, dry_run=False, provider="openai", repeats=1,
                 transport=lambda p, k: _stop_response("ok"), api_key_override="dummy",
             )
             self.assertEqual(s_corrupt["status"], "ERROR")
+
+    # Section 15 & Section 8 A-G: Local LM Studio provider, loopback guard, model binding, mixed rights, paired comparisons
+    def test_local_lm_studio_loopback_zero_api_cost_and_integrity_guards(self):
+        # Loopback enforcement: local provider must reject external URLs (no cloud fallback)
+        with self.assertRaises(ValueError):
+            runner.validate_loopback_url("https://api.openai.com/v1")
+        with self.assertRaises(ValueError):
+            runner.validate_loopback_url("http://192.168.1.50:1234/v1")
+        self.assertEqual(runner.validate_loopback_url("http://127.0.0.1:1234/v1/"), "http://127.0.0.1:1234/v1")
+
+        # Claim-level mixed approved/unapproved rights guard (Section 8 D)
+        class _Src:
+            def __init__(self, sid, rights):
+                self.source_id = sid
+                self.title = sid
+                self.authors = ["A"]
+                self.url = None
+                self.locator = "p.1"
+                self.rights_status = rights
+                self.is_product_source = True
+
+        class _Claim:
+            def __init__(self, cid, cit):
+                self.claim_id = cid
+                self.summary = f"summary-{cid}"
+                self.kind = "fact"
+                self.citation = cit
+                self.citations = [cit]
+                self.verified = True
+                self.alternative_interpretations = []
+
+        class _MixedRes:
+            found = True
+            status = "GROUNDED"
+            explanation = "Combined explanation containing secret unapproved text"
+            alternatives = ["Secret alternative"]
+            sources = [_Src("OK-1", "approved"), _Src("BAD-1", "restricted")]
+            claims = [_Claim("C-OK", _Src("OK-1", "approved")), _Claim("C-BAD", _Src("BAD-1", "restricted"))]
+
+        mixed = runner.serialize_knowledge_result(_MixedRes())
+        self.assertEqual([c["claim_id"] for c in mixed["claims"]], ["C-OK"])
+        self.assertNotIn("secret unapproved text", mixed["explanation"])
+        self.assertEqual(mixed["alternatives"], [])
+
+        with TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            q1 = _make_questions(tmp_path, n=1)
+
+            # Strict 12q/2r/96c pilot contract rejects 1-question file (Section 8 B)
+            s_strict = runner.run_pilot(q1, tmp_path / "strict", dry_run=True, enforce_pilot_contract=True)
+            self.assertEqual(s_strict["status"], "CONFIG_MISMATCH")
+
+            # Holdout SHA-256 mismatch rejected (Section 8 B)
+            s_sha = runner.run_pilot(q1, tmp_path / "sha", dry_run=True, expected_questions_sha256="0" * 64)
+            self.assertEqual(s_sha["status"], "CONFIG_MISMATCH")
+
+            # Local LM Studio run: $0.00 external API cost + real paired comparisons (Section 8 F & G)
+            lm_dir = tmp_path / "lm_live"
+            s_lm = runner.run_pilot(
+                q1, lm_dir, dry_run=False, provider="lm_studio", model="qwen3.5-4b-q4_k_m", repeats=1,
+                transport=lambda p, k: _stop_response("local answer", model="qwen3.5-4b-q4_k_m"),
+            )
+            self.assertEqual(s_lm["status"], "COMPLETED")
+            self.assertEqual(s_lm["external_api_cost_usd"], 0.0)
+            self.assertEqual(s_lm["billed_usd"], 0.0)
+            tech = json.loads((lm_dir / "technical_summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(tech["paired_comparisons"]["A->D"]["both_completed"], 1)
+            self.assertEqual(len(tech["paired_comparisons"]["A->D"]["cases"]), 1)
+
+            # Model mismatch detected (Section 8 E)
+            s_mm = runner.run_pilot(
+                q1, tmp_path / "lm_mm", dry_run=False, provider="lm_studio", model="qwen3.5-4b-q4_k_m", repeats=1,
+                transport=lambda p, k: _stop_response("wrong model", model="some-other-model"),
+            )
+            self.assertEqual(s_mm["status"], "ERROR")
+            mm_rows = [json.loads(l) for l in (tmp_path / "lm_mm" / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(mm_rows[0]["status"], "MODEL_MISMATCH")
+
+            # Context limit guard (Section 15)
+            s_ctx = runner.run_pilot(
+                q1, tmp_path / "lm_ctx", dry_run=False, provider="lm_studio", model="qwen3.5-4b-q4_k_m",
+                repeats=1, max_context_tokens=500,
+                transport=lambda p, k: _stop_response("ok", model="qwen3.5-4b-q4_k_m"),
+            )
+            self.assertEqual(s_ctx["status"], "ERROR")
+            ctx_rows = [json.loads(l) for l in (tmp_path / "lm_ctx" / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(ctx_rows[0]["status"], "CONTEXT_EXCEEDED")
 
 
 if __name__ == "__main__":

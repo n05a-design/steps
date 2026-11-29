@@ -1,21 +1,20 @@
-"""Controlled A/B/C/D empirical skill benchmark runner for STEPS.
+"""Provider-independent Local & Cloud A/B/C/D skill benchmark runner for STEPS.
 
-Implements ABCD-001 through ABCD-012:
-- Real OpenAI Chat Completions function-calling loop (injectible transport for tests)
+Supports:
+- Primary local provider: LM Studio (OpenAI-compatible http://127.0.0.1:1234/v1, loopback-only)
+- Optional cloud provider: OpenAI API (hard $6.00 ceiling, never used as automatic fallback)
+- Optional future local provider: Ollama (loopback-only stub)
 - Strict arm isolation: A (neutral), B (+STEPS skills), C (+KnowledgeAdapter), D (+STEPS music tools)
-- Accurate ChordCandidate / ChordDefinition and KnowledgeSource / KnowledgeClaim serialization
-- Strict separation of dry-run vs. live experiments (manifests, run_ids, zero synthetic bleed-through)
-- Accurate OpenAI cost accounting (completion_tokens already includes reasoning_tokens; no double-billing)
-- Dynamic pre-call conservative cost guard + uncertain-billing reserve under a hard $6.00 ceiling
-- Truthful run/case statuses (COMPLETED only when 100% of planned cases succeed cleanly)
-- Immutable run manifest with fingerprint verification, lock file, and corrupt-JSONL detection
-- Cryptographically random blinding (secrets.SystemRandom) preserving existing human reviews
+- Full integrity contract: manifest fingerprint (git SHA/dirty, provider, model, runtime, prompts,
+  skills, tools, questions SHA, key SHA, rubric, limits), strict 12q/2r/96-case pilot guard,
+  claim-level mixed-rights filtering, model-identity binding, real paired comparisons (A->B, B->C,
+  C->D, A->D), and separate local resource limits vs. cloud API cost controls.
 """
 
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -25,7 +24,9 @@ from pathlib import Path
 import secrets
 import subprocess
 import sys
+from time import monotonic
 from typing import Any, Callable
+from urllib.parse import urlparse
 import urllib.error
 import urllib.request
 
@@ -36,8 +37,11 @@ if str(ROOT) not in sys.path:
 from src.steps.keyboard.recognition import recognize_chord
 from src.steps.knowledge import KnowledgeAdapter
 
-DEFAULT_PROVIDER = "openai"
-DEFAULT_MODEL = "gpt-5.4-mini-2026-03-17"
+DEFAULT_PROVIDER = "lm_studio"
+DEFAULT_LOCAL_BASE_URL = "http://127.0.0.1:1234/v1"
+DEFAULT_LOCAL_MODEL = "qwen3.5-4b-q4_k_m"
+DEFAULT_CLOUD_MODEL = "gpt-5.4-mini-2026-03-17"
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 ARMS = ("A", "B", "C", "D")
 SKILL_FILES = (
     Path("skills/steps-knowledge/SKILL.md"),
@@ -103,6 +107,13 @@ RECOGNIZE_CHORD_SCHEMA = {
     },
 }
 
+PUBLIC_CALIBRATION_CASES = (
+    {"id": "CAL-01-TEXT", "arm": "A", "prompt": "In one sentence, explain the difference between German H/B and international B/Bb."},
+    {"id": "CAL-02-TOOL-KB", "arm": "C", "prompt": "Use knowledge_query to look up ii-V-I in INT notation and report the verified source title."},
+    {"id": "CAL-03-TOOL-CHORD", "arm": "D", "prompt": "Use recognize_chord_midi on [48, 52, 55, 57] and report all exact chord candidates without dropping ambiguity."},
+    {"id": "CAL-04-ABSTAIN", "arm": "C", "prompt": "Use knowledge_query for 'nonexistent_quantum_harmony_xyz' and state clearly if no evidence exists."},
+)
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -123,6 +134,128 @@ def git_provenance() -> tuple[str, bool]:
         return sha, dirty
     except Exception:
         return "UNKNOWN", True
+
+
+def validate_loopback_url(base_url: str) -> str:
+    parsed = urlparse(base_url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"Unsupported URL scheme for local provider: {base_url!r}")
+    if (parsed.hostname or "").lower() not in LOOPBACK_HOSTS:
+        raise ValueError(f"Local provider forbids non-loopback host {parsed.hostname!r}: {base_url!r}")
+    return base_url.rstrip("/")
+
+
+@dataclass(frozen=True)
+class ProviderConfig:
+    provider: str = DEFAULT_PROVIDER
+    model: str = DEFAULT_LOCAL_MODEL
+    base_url: str = DEFAULT_LOCAL_BASE_URL
+    timeout_seconds: int = 120
+    max_context_tokens: int = 8192
+    max_runtime_seconds: float = 3600.0
+    runtime_metadata: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def is_local(self) -> bool:
+        return self.provider in {"lm_studio", "ollama"}
+
+
+class ProviderAdapter:
+    """Neutral interface for local (LM Studio, Ollama) and cloud (OpenAI) providers."""
+
+    def __init__(self, config: ProviderConfig, api_key: str = "") -> None:
+        self.config = config
+        self.api_key = api_key
+
+    def list_models(self) -> list[str]:
+        raise NotImplementedError
+
+    def chat_completions(self, payload: dict) -> dict:
+        raise NotImplementedError
+
+
+class LMStudioProvider(ProviderAdapter):
+    """Primary local provider using LM Studio's OpenAI-compatible loopback API."""
+
+    def __init__(self, config: ProviderConfig, api_key: str = "") -> None:
+        super().__init__(config, api_key)
+        self.base_url = validate_loopback_url(config.base_url or DEFAULT_LOCAL_BASE_URL)
+
+    def _headers(self) -> dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        return headers
+
+    def list_models(self) -> list[str]:
+        req = urllib.request.Request(f"{self.base_url}/models", headers=self._headers(), method="GET")
+        with urllib.request.urlopen(req, timeout=min(10, self.config.timeout_seconds)) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        return [m["id"] for m in (body.get("data") or []) if isinstance(m, dict) and "id" in m]
+
+    def chat_completions(self, payload: dict) -> dict:
+        req = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=self._headers(),
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+
+class OpenAIProvider(ProviderAdapter):
+    """Optional cloud provider; never invoked automatically as a local fallback."""
+
+    def __init__(self, config: ProviderConfig, api_key: str = "") -> None:
+        super().__init__(config, api_key)
+        self.base_url = (config.base_url or "https://api.openai.com/v1").rstrip("/")
+
+    def list_models(self) -> list[str]:
+        req = urllib.request.Request(
+            f"{self.base_url}/models",
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=min(15, self.config.timeout_seconds)) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        return [m["id"] for m in (body.get("data") or []) if isinstance(m, dict) and "id" in m]
+
+    def chat_completions(self, payload: dict) -> dict:
+        req = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+
+class OllamaProvider(LMStudioProvider):
+    """Optional future local provider using Ollama's OpenAI-compatible loopback endpoint."""
+
+    def __init__(self, config: ProviderConfig, api_key: str = "") -> None:
+        cfg = ProviderConfig(
+            provider="ollama",
+            model=config.model,
+            base_url=config.base_url or "http://127.0.0.1:11434/v1",
+            timeout_seconds=config.timeout_seconds,
+            max_context_tokens=config.max_context_tokens,
+            max_runtime_seconds=config.max_runtime_seconds,
+            runtime_metadata=config.runtime_metadata,
+        )
+        super().__init__(cfg, api_key)
+
+
+def create_provider(config: ProviderConfig, api_key: str = "") -> ProviderAdapter:
+    if config.provider == "lm_studio":
+        return LMStudioProvider(config, api_key=api_key)
+    if config.provider == "openai":
+        return OpenAIProvider(config, api_key=api_key)
+    if config.provider == "ollama":
+        return OllamaProvider(config, api_key=api_key)
+    raise ValueError(f"Unsupported provider: {config.provider!r}")
 
 
 def build_system_prompt(arm: str) -> str:
@@ -181,7 +314,7 @@ def _render_note_spelling(note: Any, convention: str) -> str | None:
 
 
 def serialize_recognition_result(rec: Any, convention: str = "INT") -> dict:
-    """ABCD-002: Complete, JSON-serializable serialization of RecognitionResult and ChordCandidate."""
+    """Complete, JSON-serializable serialization of RecognitionResult and ChordCandidate."""
     notes = list(getattr(rec, "notes", ()))
     actual_bass_midi = min(notes) if notes else None
     candidates_out = []
@@ -220,7 +353,7 @@ def serialize_recognition_result(rec: Any, convention: str = "INT") -> dict:
 
 
 def serialize_knowledge_result(res: Any) -> dict:
-    """ABCD-003: Complete, rights-enforced serialization of QueryResult, KnowledgeClaim, and KnowledgeSource."""
+    """Claim-level rights-enforced serialization preventing indirect leakage of unapproved sources."""
     status = str(getattr(res, "status", "GROUNDED" if getattr(res, "found", False) else "NO_EVIDENCE"))
     if status == "RESTRICTED_LOCAL":
         return {
@@ -232,13 +365,13 @@ def serialize_knowledge_result(res: Any) -> dict:
             "alternatives": [],
         }
 
+    def _is_approved_source(s: Any) -> bool:
+        if s is None or isinstance(s, str):
+            return False
+        return str(getattr(s, "rights_status", "unknown")) == "approved"
+
     def _ser_source(s: Any) -> dict | None:
-        if s is None:
-            return None
-        if isinstance(s, str):
-            return {"source_id": s}
-        rights = str(getattr(s, "rights_status", "unknown"))
-        if rights != "approved":
+        if not _is_approved_source(s):
             return None
         return {
             "source_id": getattr(s, "source_id", None),
@@ -246,44 +379,62 @@ def serialize_knowledge_result(res: Any) -> dict:
             "authors": list(getattr(s, "authors", ()) or ()),
             "url": getattr(s, "url", None),
             "locator": getattr(s, "locator", None),
-            "rights_status": rights,
+            "rights_status": "approved",
             "is_product_source": bool(getattr(s, "is_product_source", False)),
         }
 
-    raw_sources = getattr(res, "sources", None) or []
+    raw_sources = list(getattr(res, "sources", None) or [])
+    has_unapproved_source = any(not _is_approved_source(s) for s in raw_sources)
     sources_out = [ser for s in raw_sources if (ser := _ser_source(s)) is not None]
 
-    raw_claims = getattr(res, "claims", None) or []
+    raw_claims = list(getattr(res, "claims", None) or [])
     claims_out = []
+    has_unapproved_claim = False
     for cl in raw_claims:
-        cit = _ser_source(getattr(cl, "citation", None))
+        cl_cit = getattr(cl, "citation", None)
+        cl_cits = list(getattr(cl, "citations", None) or [])
+        all_cl_sources = ([cl_cit] if cl_cit is not None else []) + cl_cits
+        if all_cl_sources and any(not _is_approved_source(s) for s in all_cl_sources):
+            has_unapproved_claim = True
+            continue
         claims_out.append({
             "claim_id": getattr(cl, "claim_id", None),
             "summary": getattr(cl, "summary", None),
             "kind": getattr(cl, "kind", None),
-            "citation": cit,
+            "citation": _ser_source(cl_cit),
             "verified": bool(getattr(cl, "verified", False)),
             "alternative_interpretations": list(getattr(cl, "alternative_interpretations", ()) or ()),
         })
 
-    # Never expose grounded claims if all underlying sources failed rights approval
-    if raw_sources and not sources_out:
+    # If all sources were unapproved, block completely
+    if (raw_sources and not sources_out) or (raw_claims and not claims_out and has_unapproved_claim):
         return {
             "found": False,
             "status": "RESTRICTED_LOCAL",
-            "explanation": "Underlying sources are not rights-approved for tool release.",
+            "explanation": "Underlying sources/claims are not rights-approved for tool release.",
             "claims": [],
             "sources": [],
             "alternatives": [],
         }
 
+    # Mixed approved + unapproved: suppress raw explanation & alternatives to prevent indirect leakage
+    safe_explanation = (
+        "Mixed rights detected: only rights-approved claims are returned; combined explanation suppressed."
+        if (has_unapproved_source or has_unapproved_claim)
+        else getattr(res, "explanation", None)
+    )
+    safe_alternatives = (
+        [] if (has_unapproved_source or has_unapproved_claim)
+        else list(getattr(res, "alternatives", ()) or [])
+    )
+
     return {
         "found": bool(getattr(res, "found", False)),
         "status": status,
-        "explanation": getattr(res, "explanation", None),
+        "explanation": safe_explanation,
         "claims": claims_out,
         "sources": sources_out,
-        "alternatives": list(getattr(res, "alternatives", ()) or ()),
+        "alternatives": safe_alternatives,
     }
 
 
@@ -330,7 +481,8 @@ class ArmToolDispatcher:
 
 @dataclass
 class CostController:
-    """ABCD-005 & ABCD-006: Accurate OpenAI cost accounting (completion_tokens includes reasoning_tokens)."""
+    """Cloud API cost controller (used ONLY for external cloud providers; local providers have $0 API cost)."""
+    is_local: bool = True
     ceiling_usd: float = 6.0
     safety_reserve_usd: float = 0.50
     input_usd_per_1m: float = 0.75
@@ -339,23 +491,31 @@ class CostController:
     uncertain_reserved_usd: float = 0.0
     total_input_tokens: int = 0
     total_completion_tokens: int = 0
-    total_reasoning_tokens: int = 0  # Subset of completion_tokens; tracked for analysis only, NEVER double-billed!
+    total_reasoning_tokens: int = 0
+
+    def estimate_input_tokens(self, messages: list[dict], tools: list[dict]) -> int:
+        serialized = json.dumps({"messages": messages, "tools": tools}, ensure_ascii=False)
+        return math.ceil(len(serialized) / 3.0) + 512
 
     def estimate_cost(self, input_tokens: int, completion_tokens: int) -> float:
+        if self.is_local:
+            return 0.0
         return (input_tokens / 1_000_000.0) * self.input_usd_per_1m + (
             completion_tokens / 1_000_000.0
         ) * self.output_usd_per_1m
 
     def conservative_call_cost(self, messages: list[dict], tools: list[dict], max_completion_tokens: int) -> float:
-        serialized = json.dumps({"messages": messages, "tools": tools}, ensure_ascii=False)
-        est_input_tokens = math.ceil(len(serialized) / 3.0) + 512
-        return self.estimate_cost(est_input_tokens, max_completion_tokens)
+        if self.is_local:
+            return 0.0
+        return self.estimate_cost(self.estimate_input_tokens(messages, tools), max_completion_tokens)
 
     @property
     def committed_usd(self) -> float:
-        return self.billed_usd + self.uncertain_reserved_usd
+        return 0.0 if self.is_local else (self.billed_usd + self.uncertain_reserved_usd)
 
     def can_afford(self, messages: list[dict], tools: list[dict], max_completion_tokens: int) -> bool:
+        if self.is_local:
+            return True
         projected = self.committed_usd + self.conservative_call_cost(messages, tools, max_completion_tokens)
         return projected <= (self.ceiling_usd - self.safety_reserve_usd)
 
@@ -368,17 +528,8 @@ class CostController:
         return cost
 
     def reserve_uncertain(self, conservative_usd: float) -> None:
-        self.uncertain_reserved_usd += conservative_usd
-
-
-def default_openai_transport(payload: dict, api_key: str) -> dict:
-    req = urllib.request.Request(
-        "https://api.openai.com/v1/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        if not self.is_local:
+            self.uncertain_reserved_usd += conservative_usd
 
 
 def load_holdout_questions(path: Path) -> tuple[list[dict], str]:
@@ -414,7 +565,7 @@ def build_plan(questions: list[dict], repeats: int = 2) -> list[dict]:
 def build_run_manifest(
     *,
     run_mode: str,
-    model: str,
+    provider_config: ProviderConfig,
     questions_sha256: str,
     planned_count: int,
     repeats: int,
@@ -429,10 +580,13 @@ def build_run_manifest(
     skill_hashes = {rel.as_posix(): sha256_file(ROOT / rel) for rel in SKILL_FILES}
     tools_schemas = {arm: tool_schemas_for_arm(arm) for arm in ARMS}
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "run_mode": run_mode,
-        "provider": DEFAULT_PROVIDER,
-        "model": model,
+        "provider": provider_config.provider,
+        "is_local": provider_config.is_local,
+        "base_url": provider_config.base_url if provider_config.is_local else "https://api.openai.com/v1",
+        "model": provider_config.model,
+        "runtime_metadata": provider_config.runtime_metadata,
         "git_sha": git_sha,
         "git_dirty": git_dirty,
         "system_prompt_hashes": prompt_hashes,
@@ -445,26 +599,29 @@ def build_run_manifest(
         "planned_count": planned_count,
         "max_completion_tokens": max_completion_tokens,
         "max_tool_rounds": max_tool_rounds,
-        "ceiling_usd": ceiling_usd,
-        "safety_reserve_usd": safety_reserve_usd,
+        "max_context_tokens": provider_config.max_context_tokens,
+        "max_runtime_seconds": provider_config.max_runtime_seconds,
+        "ceiling_usd": 0.0 if provider_config.is_local else ceiling_usd,
+        "safety_reserve_usd": 0.0 if provider_config.is_local else safety_reserve_usd,
     }
 
 
 def _manifest_fingerprint_matches(existing: dict, expected: dict) -> list[str]:
     keys = (
-        "run_mode", "provider", "model", "system_prompt_hashes", "skill_hashes",
-        "tools_schema_sha256", "questions_sha256", "repeats", "planned_count",
-        "max_completion_tokens", "max_tool_rounds", "ceiling_usd",
+        "run_mode", "git_sha", "git_dirty", "provider", "model", "runtime_metadata",
+        "system_prompt_hashes", "skill_hashes", "tools_schema_sha256",
+        "questions_sha256", "key_sha256", "rubric_fields", "repeats",
+        "planned_count", "max_completion_tokens", "max_tool_rounds",
+        "max_context_tokens", "ceiling_usd",
     )
     return [k for k in keys if existing.get(k) != expected.get(k)]
 
 
 def export_blinded_review(records: list[dict], out_dir: Path) -> tuple[Path, Path, str]:
-    """ABCD-009 & ABCD-011: Cryptographically random blinding preserving existing human reviews."""
+    """Cryptographically random blinding preserving existing human reviews."""
     matrix_path = out_dir / "blinded_review_matrix.json"
     key_path = out_dir / "unblinding_key.json"
 
-    # Preserve existing human reviews & existing review_ids if re-exporting on resume
     existing_by_key: dict[tuple[str, str, int], dict] = {}
     existing_review_by_id: dict[str, dict] = {}
     if matrix_path.exists() and key_path.exists():
@@ -500,7 +657,6 @@ def export_blinded_review(records: list[dict], out_dir: Path) -> tuple[Path, Pat
                 "decision": "PENDING",
             }
 
-        # Strictly exclude arm, model, system_prompt, and tool-call metadata from blinded file
         blinded_entries.append({
             "review_id": review_id,
             "question_id": rec["question_id"],
@@ -536,25 +692,66 @@ def export_blinded_review(records: list[dict], out_dir: Path) -> tuple[Path, Pat
 
 
 def build_technical_comparison_summary(records: list[dict], planned_count: int) -> dict:
-    """ABCD-011: Paired denominators keeping missing/failed/incomplete cases visible."""
-    by_arm = {arm: {"completed": 0, "failed_or_incomplete": 0, "tool_calls": 0, "billed_usd": 0.0} for arm in ARMS}
+    """Real case-by-case paired comparison structures keeping missing/failed cases in denominators."""
+    by_arm = {arm: {"completed": 0, "failed_or_incomplete": 0, "tool_calls": 0, "billed_usd": 0.0, "total_latency_ms": 0.0} for arm in ARMS}
+    indexed: dict[tuple[str, int, str], dict] = {}
+    q_rep_keys: list[tuple[str, int]] = []
+    seen_qr = set()
+
     for r in records:
         arm = r["arm"]
+        indexed[(r["question_id"], int(r["repeat"]), arm)] = r
+        qr = (r["question_id"], int(r["repeat"]))
+        if qr not in seen_qr:
+            seen_qr.add(qr)
+            q_rep_keys.append(qr)
         if r.get("status") in {"COMPLETED", "DRY_RUN_SYNTHETIC"}:
             by_arm[arm]["completed"] += 1
         else:
             by_arm[arm]["failed_or_incomplete"] += 1
         by_arm[arm]["tool_calls"] += len(r.get("tool_calls", []))
         by_arm[arm]["billed_usd"] = round(by_arm[arm]["billed_usd"] + float(r.get("billed_cost_usd", 0.0)), 6)
+        by_arm[arm]["total_latency_ms"] = round(by_arm[arm]["total_latency_ms"] + float(r.get("latency_ms", 0.0)), 2)
+
     expected_per_arm = planned_count // len(ARMS)
     for arm in ARMS:
         present = by_arm[arm]["completed"] + by_arm[arm]["failed_or_incomplete"]
         by_arm[arm]["missing"] = max(0, expected_per_arm - present)
         by_arm[arm]["denominator"] = expected_per_arm
+
+    paired: dict[str, dict] = {}
+    for left, right in (("A", "B"), ("B", "C"), ("C", "D"), ("A", "D")):
+        pair_key = f"{left}->{right}"
+        cases = []
+        both_ok = 0
+        for qid, rep in q_rep_keys:
+            rl = indexed.get((qid, rep, left))
+            rr = indexed.get((qid, rep, right))
+            l_st = rl.get("status") if rl else "MISSING"
+            r_st = rr.get("status") if rr else "MISSING"
+            ok = l_st in {"COMPLETED", "DRY_RUN_SYNTHETIC"} and r_st in {"COMPLETED", "DRY_RUN_SYNTHETIC"}
+            if ok:
+                both_ok += 1
+            cases.append({
+                "question_id": qid,
+                "repeat": rep,
+                "left_status": l_st,
+                "right_status": r_st,
+                "both_completed": ok,
+                "tool_call_delta": (len(rr.get("tool_calls", [])) if rr else 0) - (len(rl.get("tool_calls", [])) if rl else 0),
+                "latency_delta_ms": round((float(rr.get("latency_ms", 0.0)) if rr else 0.0) - (float(rl.get("latency_ms", 0.0)) if rl else 0.0), 2),
+            })
+        paired[pair_key] = {
+            "denominator": expected_per_arm,
+            "both_completed": both_ok,
+            "incomplete_or_missing": max(0, expected_per_arm - both_ok),
+            "cases": cases,
+        }
+
     return {
         "planned_total": planned_count,
         "by_arm": by_arm,
-        "paired_comparisons": ["A->B", "B->C", "C->D", "A->D"],
+        "paired_comparisons": paired,
         "human_review_status": "PENDING",
     }
 
@@ -562,12 +759,12 @@ def build_technical_comparison_summary(records: list[dict], planned_count: int) 
 def _execute_live_case(
     item: dict,
     *,
-    model: str,
-    api_key: str,
+    provider_config: ProviderConfig,
     cost: CostController,
     max_completion_tokens: int,
     max_tool_rounds: int,
-    transport: Callable[[dict, str], dict],
+    transport_fn: Callable[[dict], dict],
+    run_start_monotonic: float,
 ) -> dict:
     arm = item["arm"]
     dispatcher = ArmToolDispatcher(arm)
@@ -580,26 +777,67 @@ def _execute_live_case(
     case_billed_usd = 0.0
     case_usage = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
     rounds = 0
+    case_start = monotonic()
 
     while True:
+        # Local runtime ceiling check
+        if provider_config.is_local and (monotonic() - run_start_monotonic) > provider_config.max_runtime_seconds:
+            return {
+                "question_id": item["question_id"],
+                "question": item["question"],
+                "arm": arm,
+                "repeat": item["repeat"],
+                "model": provider_config.model,
+                "status": "RUNTIME_LIMIT_EXCEEDED",
+                "is_dry_run_synthetic": False,
+                "answer": None,
+                "tool_calls": tool_log,
+                "usage": case_usage,
+                "billed_cost_usd": 0.0,
+                "latency_ms": round((monotonic() - case_start) * 1000.0, 2),
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            }
+
+        # Context size guard (applies to local & cloud)
+        est_in = cost.estimate_input_tokens(messages, tools)
+        if (est_in + max_completion_tokens) > provider_config.max_context_tokens:
+            return {
+                "question_id": item["question_id"],
+                "question": item["question"],
+                "arm": arm,
+                "repeat": item["repeat"],
+                "model": provider_config.model,
+                "status": "CONTEXT_EXCEEDED",
+                "is_dry_run_synthetic": False,
+                "answer": None,
+                "error": f"Estimated context {est_in + max_completion_tokens} exceeds max_context_tokens={provider_config.max_context_tokens}",
+                "tool_calls": tool_log,
+                "usage": case_usage,
+                "billed_cost_usd": round(case_billed_usd, 6),
+                "latency_ms": round((monotonic() - case_start) * 1000.0, 2),
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            }
+
+        # Cloud budget check
         if not cost.can_afford(messages, tools, max_completion_tokens):
             return {
                 "question_id": item["question_id"],
                 "question": item["question"],
                 "arm": arm,
                 "repeat": item["repeat"],
-                "model": model,
+                "model": provider_config.model,
                 "status": "BUDGET_EXHAUSTED",
                 "is_dry_run_synthetic": False,
                 "answer": None,
                 "tool_calls": tool_log,
                 "usage": case_usage,
                 "billed_cost_usd": round(case_billed_usd, 6),
+                "latency_ms": round((monotonic() - case_start) * 1000.0, 2),
                 "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             }
 
         payload: dict[str, Any] = {
-            "model": model,
+            "model": provider_config.model,
             "messages": messages,
             "max_completion_tokens": max_completion_tokens,
         }
@@ -608,16 +846,17 @@ def _execute_live_case(
 
         conservative_usd = cost.conservative_call_cost(messages, tools, max_completion_tokens)
         try:
-            body = transport(payload, api_key)
+            body = transport_fn(payload)
         except Exception as exc:
             cost.reserve_uncertain(conservative_usd)
+            status_err = "SERVER_UNREACHABLE" if provider_config.is_local else "NETWORK_UNCERTAIN_BILLING"
             return {
                 "question_id": item["question_id"],
                 "question": item["question"],
                 "arm": arm,
                 "repeat": item["repeat"],
-                "model": model,
-                "status": "NETWORK_UNCERTAIN_BILLING",
+                "model": provider_config.model,
+                "status": status_err,
                 "is_dry_run_synthetic": False,
                 "answer": None,
                 "error": str(exc),
@@ -625,6 +864,26 @@ def _execute_live_case(
                 "tool_calls": tool_log,
                 "usage": case_usage,
                 "billed_cost_usd": round(case_billed_usd, 6),
+                "latency_ms": round((monotonic() - case_start) * 1000.0, 2),
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            }
+
+        returned_model = body.get("model")
+        if returned_model and returned_model != provider_config.model:
+            return {
+                "question_id": item["question_id"],
+                "question": item["question"],
+                "arm": arm,
+                "repeat": item["repeat"],
+                "model": returned_model,
+                "status": "MODEL_MISMATCH",
+                "is_dry_run_synthetic": False,
+                "answer": None,
+                "error": f"Expected model {provider_config.model!r}, server returned {returned_model!r}",
+                "tool_calls": tool_log,
+                "usage": case_usage,
+                "billed_cost_usd": round(case_billed_usd, 6),
+                "latency_ms": round((monotonic() - case_start) * 1000.0, 2),
                 "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             }
 
@@ -645,7 +904,7 @@ def _execute_live_case(
                 "question": item["question"],
                 "arm": arm,
                 "repeat": item["repeat"],
-                "model": body.get("model", model),
+                "model": returned_model or provider_config.model,
                 "status": "ERROR",
                 "is_dry_run_synthetic": False,
                 "answer": None,
@@ -653,6 +912,7 @@ def _execute_live_case(
                 "tool_calls": tool_log,
                 "usage": case_usage,
                 "billed_cost_usd": round(case_billed_usd, 6),
+                "latency_ms": round((monotonic() - case_start) * 1000.0, 2),
                 "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             }
 
@@ -668,7 +928,7 @@ def _execute_live_case(
                     "question": item["question"],
                     "arm": arm,
                     "repeat": item["repeat"],
-                    "model": body.get("model", model),
+                    "model": returned_model or provider_config.model,
                     "status": "TOOL_LIMIT_EXCEEDED",
                     "finish_reason": finish_reason,
                     "is_dry_run_synthetic": False,
@@ -676,6 +936,7 @@ def _execute_live_case(
                     "tool_calls": tool_log,
                     "usage": case_usage,
                     "billed_cost_usd": round(case_billed_usd, 6),
+                    "latency_ms": round((monotonic() - case_start) * 1000.0, 2),
                     "timestamp_utc": datetime.now(timezone.utc).isoformat(),
                 }
             rounds += 1
@@ -723,7 +984,7 @@ def _execute_live_case(
             "question": item["question"],
             "arm": arm,
             "repeat": item["repeat"],
-            "model": body.get("model", model),
+            "model": returned_model or provider_config.model,
             "status": case_status,
             "finish_reason": finish_reason,
             "refusal": refusal,
@@ -732,6 +993,7 @@ def _execute_live_case(
             "tool_calls": tool_log,
             "usage": case_usage,
             "billed_cost_usd": round(case_billed_usd, 6),
+            "latency_ms": round((monotonic() - case_start) * 1000.0, 2),
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -741,16 +1003,37 @@ def run_pilot(
     out_dir: Path,
     *,
     dry_run: bool = True,
+    provider: str = DEFAULT_PROVIDER,
+    model: str | None = None,
+    base_url: str | None = None,
     repeats: int = 2,
     ceiling_usd: float = 6.0,
     safety_reserve_usd: float = 0.50,
     max_completion_tokens: int = 1200,
     max_tool_rounds: int = 6,
-    model: str = DEFAULT_MODEL,
+    max_context_tokens: int = 8192,
+    max_runtime_seconds: float = 3600.0,
+    runtime_metadata: dict[str, Any] | None = None,
     key_sha256: str | None = None,
+    expected_questions_sha256: str | None = None,
+    enforce_pilot_contract: bool = False,
     transport: Callable[[dict, str], dict] | None = None,
     api_key_override: str | None = None,
 ) -> dict:
+    resolved_model = model or (DEFAULT_LOCAL_MODEL if provider in {"lm_studio", "ollama"} else DEFAULT_CLOUD_MODEL)
+    resolved_url = base_url or (DEFAULT_LOCAL_BASE_URL if provider == "lm_studio" else ("http://127.0.0.1:11434/v1" if provider == "ollama" else "https://api.openai.com/v1"))
+    p_cfg = ProviderConfig(
+        provider=provider,
+        model=resolved_model,
+        base_url=resolved_url,
+        max_context_tokens=max_context_tokens,
+        max_runtime_seconds=max_runtime_seconds,
+        runtime_metadata=runtime_metadata or {},
+    )
+    # Validate loopback immediately for local providers (even in dry-run)
+    if p_cfg.is_local:
+        validate_loopback_url(p_cfg.base_url)
+
     out_dir.mkdir(parents=True, exist_ok=True)
     lock_path = out_dir / "runner.lock"
     try:
@@ -763,10 +1046,21 @@ def run_pilot(
     try:
         run_mode = "dry_run" if dry_run else "live"
         questions, q_sha = load_holdout_questions(questions_path)
+        if expected_questions_sha256 and q_sha != expected_questions_sha256:
+            return {
+                "status": "CONFIG_MISMATCH",
+                "reason": f"Holdout questions SHA-256 mismatch: expected {expected_questions_sha256}, got {q_sha}",
+            }
         plan = build_plan(questions, repeats=repeats)
+        if enforce_pilot_contract and (len(questions) != 12 or repeats != 2 or len(plan) != 96):
+            return {
+                "status": "CONFIG_MISMATCH",
+                "reason": f"Strict pilot contract requires 12 questions, 2 repeats, 96 planned cases; got {len(questions)}q/{repeats}r/{len(plan)}c.",
+            }
+
         expected_manifest = build_run_manifest(
             run_mode=run_mode,
-            model=model,
+            provider_config=p_cfg,
             questions_sha256=q_sha,
             planned_count=len(plan),
             repeats=repeats,
@@ -785,7 +1079,7 @@ def run_pilot(
                 return {
                     "status": "CONFIG_MISMATCH",
                     "mismatched_fields": mismatches,
-                    "reason": "Existing run_manifest.json does not match current configuration/mode.",
+                    "reason": "Existing run_manifest.json does not match current configuration/revision/mode.",
                 }
             run_id = existing_manifest["run_id"]
         else:
@@ -803,44 +1097,61 @@ def run_pilot(
                 try:
                     row = json.loads(line)
                 except json.JSONDecodeError as exc:
-                    return {
-                        "status": "ERROR",
-                        "reason": f"Corrupt JSONL line {idx} in {responses_path}: {exc}",
-                    }
+                    return {"status": "ERROR", "reason": f"Corrupt JSONL line {idx} in {responses_path}: {exc}"}
                 if not dry_run and row.get("is_dry_run_synthetic"):
-                    return {
-                        "status": "CONFIG_MISMATCH",
-                        "reason": f"Synthetic dry-run record found in live output directory at line {idx}.",
-                    }
+                    return {"status": "CONFIG_MISMATCH", "reason": f"Synthetic dry-run record found in live output directory at line {idx}."}
                 rkey = (row["question_id"], row["arm"], int(row["repeat"]))
                 if rkey in completed:
-                    return {
-                        "status": "ERROR",
-                        "reason": f"Duplicate record for {rkey} at line {idx}.",
-                    }
+                    return {"status": "ERROR", "reason": f"Duplicate record for {rkey} at line {idx}."}
                 completed[rkey] = row
 
-        api_key = api_key_override if api_key_override is not None else os.environ.get("OPENAI_API_KEY", "").strip()
-        if not dry_run and not api_key and transport is None:
+        api_key = api_key_override if api_key_override is not None else (
+            os.environ.get("LM_STUDIO_API_KEY", "").strip() if p_cfg.is_local else os.environ.get("OPENAI_API_KEY", "").strip()
+        )
+        if not dry_run and not p_cfg.is_local and not api_key and transport is None:
             return {
                 "status": "BLOCKED_NO_API_KEY",
                 "run_id": run_id,
-                "provider": DEFAULT_PROVIDER,
-                "model": model,
+                "provider": p_cfg.provider,
+                "model": p_cfg.model,
                 "planned": len(plan),
                 "completed": len(completed),
                 "questions_sha256": q_sha,
                 "reason": "OPENAI_API_KEY is not set; no provider/model substitution permitted.",
             }
 
-        cost = CostController(ceiling_usd=ceiling_usd, safety_reserve_usd=safety_reserve_usd)
+        provider_adapter = create_provider(p_cfg, api_key=api_key)
+        if not dry_run and transport is None and p_cfg.is_local:
+            try:
+                loaded_models = provider_adapter.list_models()
+            except Exception as exc:
+                return {
+                    "status": "SERVER_UNREACHABLE",
+                    "run_id": run_id,
+                    "provider": p_cfg.provider,
+                    "base_url": p_cfg.base_url,
+                    "model": p_cfg.model,
+                    "reason": f"Local server unreachable at {p_cfg.base_url}: {exc}",
+                }
+            if p_cfg.model not in loaded_models:
+                return {
+                    "status": "MODEL_NOT_LOADED",
+                    "run_id": run_id,
+                    "provider": p_cfg.provider,
+                    "model": p_cfg.model,
+                    "available_models": loaded_models,
+                    "reason": f"Configured model {p_cfg.model!r} is not loaded on {p_cfg.base_url}.",
+                }
+
+        transport_fn = (lambda p: transport(p, api_key)) if transport is not None else provider_adapter.chat_completions
+        cost = CostController(is_local=p_cfg.is_local, ceiling_usd=ceiling_usd, safety_reserve_usd=safety_reserve_usd)
         for row in completed.values():
             cost.billed_usd += float(row.get("billed_cost_usd", 0.0))
             cost.uncertain_reserved_usd += float(row.get("uncertain_reserved_usd", 0.0))
 
-        active_transport = transport or default_openai_transport
         records = list(completed.values())
         budget_stopped = False
+        run_start = monotonic()
 
         with responses_path.open("a", encoding="utf-8") as fh:
             for item in plan:
@@ -848,35 +1159,38 @@ def run_pilot(
                 if rkey in completed:
                     continue
                 if dry_run:
-                    est_usd = cost.estimate_cost(500, 200)
+                    est_usd = 0.0 if p_cfg.is_local else cost.estimate_cost(500, 200)
                     rec = {
                         "run_id": run_id,
                         "question_id": item["question_id"],
                         "question": item["question"],
                         "arm": item["arm"],
                         "repeat": item["repeat"],
-                        "model": model,
+                        "provider": p_cfg.provider,
+                        "model": p_cfg.model,
                         "allowed_tools": list(allowed_tools_for_arm(item["arm"])),
                         "status": "DRY_RUN_SYNTHETIC",
                         "is_dry_run_synthetic": True,
-                        "answer": f"[DRY_RUN_SYNTHETIC arm={item['arm']} q={item['question_id']} rep={item['repeat']}]",
+                        "answer": f"[DRY_RUN_SYNTHETIC provider={p_cfg.provider} arm={item['arm']} q={item['question_id']} rep={item['repeat']}]",
                         "tool_calls": [],
                         "billed_cost_usd": 0.0,
                         "planned_cost_estimate_usd": round(est_usd, 6),
+                        "latency_ms": 0.0,
                         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
                     }
                 else:
                     rec = _execute_live_case(
                         item,
-                        model=model,
-                        api_key=api_key,
+                        provider_config=p_cfg,
                         cost=cost,
                         max_completion_tokens=max_completion_tokens,
                         max_tool_rounds=max_tool_rounds,
-                        transport=active_transport,
+                        transport_fn=transport_fn,
+                        run_start_monotonic=run_start,
                     )
                     rec["run_id"] = run_id
-                    if rec["status"] == "BUDGET_EXHAUSTED":
+                    rec["provider"] = p_cfg.provider
+                    if rec["status"] in {"BUDGET_EXHAUSTED", "RUNTIME_LIMIT_EXCEEDED"}:
                         budget_stopped = True
                         fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
                         fh.flush()
@@ -894,7 +1208,7 @@ def run_pilot(
         if dry_run:
             run_status = "DRY_RUN_COMPLETE" if len(records) == len(plan) else "PARTIAL"
         elif budget_stopped:
-            run_status = "BUDGET_EXHAUSTED"
+            run_status = "BUDGET_EXHAUSTED" if not p_cfg.is_local else "RUNTIME_LIMIT_EXCEEDED"
         elif len(records) == len(plan) and all(r.get("status") == "COMPLETED" for r in records):
             run_status = "COMPLETED"
         elif any(r.get("status") == "COMPLETED" for r in records):
@@ -906,18 +1220,21 @@ def run_pilot(
             "status": run_status,
             "run_id": run_id,
             "run_mode": run_mode,
-            "provider": DEFAULT_PROVIDER,
-            "model": model,
+            "provider": p_cfg.provider,
+            "is_local": p_cfg.is_local,
+            "model": p_cfg.model,
             "questions_sha256": q_sha,
             "planned": len(plan),
             "recorded": len(records),
             "completed_clean": sum(1 for r in records if r.get("status") == "COMPLETED"),
+            "external_api_cost_usd": 0.0 if p_cfg.is_local else round(cost.billed_usd, 6),
             "billed_usd": round(cost.billed_usd, 6),
             "uncertain_reserved_usd": round(cost.uncertain_reserved_usd, 6),
-            "ceiling_usd": ceiling_usd,
+            "ceiling_usd": 0.0 if p_cfg.is_local else ceiling_usd,
             "total_input_tokens": cost.total_input_tokens,
             "total_completion_tokens": cost.total_completion_tokens,
             "total_reasoning_tokens_subset": cost.total_reasoning_tokens,
+            "elapsed_seconds": round(monotonic() - run_start, 3),
             "blinded_matrix": str(matrix_path),
             "unblinding_key": str(key_path),
             "unblinding_key_sha256": unblinding_sha,
@@ -931,20 +1248,54 @@ def run_pilot(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--questions", type=Path, required=True)
-    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--provider", choices=("lm_studio", "openai", "ollama"), default=DEFAULT_PROVIDER)
+    parser.add_argument("--base-url", default=None)
+    parser.add_argument("--model", default=None)
+    parser.add_argument("--check-server", action="store_true", help="Check local/cloud server reachability and list loaded models.")
+    parser.add_argument("--questions", type=Path)
+    parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--strict-pilot", action="store_true", help="Enforce exact 12 questions, 2 repeats, 96 planned responses.")
+    parser.add_argument("--expected-questions-sha256", default=None)
+    parser.add_argument("--key-sha256", default=None)
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--ceiling-usd", type=float, default=6.0)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--max-context-tokens", type=int, default=8192)
+    parser.add_argument("--max-runtime-seconds", type=float, default=3600.0)
     args = parser.parse_args()
+
+    if args.check_server:
+        cfg = ProviderConfig(
+            provider=args.provider,
+            model=args.model or (DEFAULT_LOCAL_MODEL if args.provider != "openai" else DEFAULT_CLOUD_MODEL),
+            base_url=args.base_url or (DEFAULT_LOCAL_BASE_URL if args.provider == "lm_studio" else ("http://127.0.0.1:11434/v1" if args.provider == "ollama" else "https://api.openai.com/v1")),
+        )
+        adapter = create_provider(cfg, api_key=os.environ.get("LM_STUDIO_API_KEY" if cfg.is_local else "OPENAI_API_KEY", ""))
+        try:
+            models = adapter.list_models()
+            print(json.dumps({"status": "ONLINE", "provider": cfg.provider, "base_url": cfg.base_url, "models": models}, indent=2))
+            return 0
+        except Exception as exc:
+            print(json.dumps({"status": "SERVER_UNREACHABLE", "provider": cfg.provider, "base_url": cfg.base_url, "error": str(exc)}, indent=2))
+            return 2
+
+    if not args.questions or not args.out_dir:
+        parser.error("--questions and --out-dir are required unless --check-server is used")
+
     summary = run_pilot(
         args.questions,
         args.out_dir,
         dry_run=args.dry_run,
+        provider=args.provider,
+        model=args.model,
+        base_url=args.base_url,
         repeats=args.repeats,
         ceiling_usd=args.ceiling_usd,
-        model=args.model,
+        max_context_tokens=args.max_context_tokens,
+        max_runtime_seconds=args.max_runtime_seconds,
+        key_sha256=args.key_sha256,
+        expected_questions_sha256=args.expected_questions_sha256,
+        enforce_pilot_contract=args.strict_pilot,
     )
     print(json.dumps(summary, indent=2))
     return 0 if summary["status"] in {"DRY_RUN_COMPLETE", "COMPLETED"} else 2
