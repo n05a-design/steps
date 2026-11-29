@@ -153,3 +153,28 @@ class MusicAuditFreshnessTest(unittest.TestCase):
                 self.assertEqual(tuple(report[key] for key in ("status", "time_status", "revision_status")), expected)
         with patch.object(freshness, "github_json", return_value=[]):
             self.assertEqual(freshness.check(36, now, revision)["status"], "NOT_RUN")
+
+
+class FrozenMutationCohortTest(unittest.TestCase):
+    def test_v21_cohort_loads_56_unique_sites_and_rejects_tampering(self):
+        from scripts import check_music_audit_mutations as mut
+
+        mutations, sha = mut.load_v21_cohort(mut.ROOT)
+        self.assertEqual(len(mutations), 56)
+        self.assertEqual(len({m.id for m in mutations}), 56)
+        self.assertTrue(all(m.span is not None and m.span != (-1, -1) for m in mutations))
+        self.assertEqual(len(sha), 64)
+
+        with TemporaryDirectory() as tmp:
+            bad_cohort = Path(tmp) / "cohort.json"
+            bad_cohort.write_text('{"tampered": true}\n', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                mut.load_v21_cohort(mut.ROOT, cohort_path=bad_cohort, sha_path=mut.ROOT / mut.V21_COHORT_SHA256_PATH)
+
+    def test_relocate_from_context_rejects_missing_or_ambiguous_context(self):
+        from scripts.check_music_audit_mutations import relocate_from_context
+
+        self.assertEqual(relocate_from_context("x = 1\n", "x = 1\n", [4, 5], "1"), (4, 5))
+        self.assertEqual(relocate_from_context("x = 1\nx = 1\n", "x = 1\n", [4, 5], "1"), (-1, -1))
+        self.assertEqual(relocate_from_context("x = 2\n", "x = 1\n", [4, 5], "1"), (-1, -1))
+        self.assertEqual(relocate_from_context("x = 1\n", "x = 1\n", [4, 5], "2"), (-1, -1))

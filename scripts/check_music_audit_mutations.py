@@ -6,6 +6,7 @@ from collections import Counter
 from copy import copy
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,8 @@ STATE = "tests.test_music_audit_stateful.KeyboardStateAudit."
 HARNESS = "tests.test_music_audit_harness.MusicAuditHarnessTest."
 SEMANTICS = "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses."
 V21_REVISION = "41acc91a11e56cb66291fbf2bb064654d44ab7b4"
+V21_COHORT_PATH = Path("tests/fixtures/mvve/mutation_cohort_v21.json")
+V21_COHORT_SHA256_PATH = Path("tests/fixtures/mvve/mutation_cohort_v21.sha256")
 
 
 @dataclass(frozen=True)
@@ -195,6 +198,52 @@ def relocate(mutation, source, current):
     return replace(mutation, span=(-1, -1))
 
 
+def relocate_from_context(current, context_text, relative_span, original):
+    """Locate a frozen mutation uniquely via its LF-normalized source context."""
+    current_bytes = current.replace("\r\n", "\n").encode("utf-8")
+    ctx_bytes = context_text.replace("\r\n", "\n").encode("utf-8")
+    rel_start, rel_end = relative_span
+    if not (0 <= rel_start < rel_end <= len(ctx_bytes)):
+        return (-1, -1)
+    if ctx_bytes[rel_start:rel_end].decode("utf-8") != original:
+        return (-1, -1)
+    first = current_bytes.find(ctx_bytes)
+    if first == -1 or current_bytes.find(ctx_bytes, first + 1) != -1:
+        return (-1, -1)
+    return (first + rel_start, first + rel_end)
+
+
+def load_v21_cohort(snapshot, cohort_path=None, sha_path=None):
+    """Load and SHA-256-verify the versioned v2.1 56-site mutation cohort."""
+    c_path = Path(cohort_path) if cohort_path else (snapshot / V21_COHORT_PATH)
+    s_path = Path(sha_path) if sha_path else (snapshot / V21_COHORT_SHA256_PATH)
+    raw_bytes = c_path.read_bytes().replace(b"\r\n", b"\n")
+    expected_line = s_path.read_text(encoding="utf-8").strip()
+    expected_sha = expected_line.split()[0] if expected_line else ""
+    actual_sha = hashlib.sha256(raw_bytes).hexdigest()
+    if not expected_sha or actual_sha != expected_sha:
+        raise ValueError(
+            f"Frozen mutation cohort SHA-256 mismatch: expected {expected_sha!r}, got {actual_sha!r}"
+        )
+    data = json.loads(raw_bytes.decode("utf-8"))
+    if data.get("source_revision") != V21_REVISION:
+        raise ValueError(f"Unexpected cohort source_revision: {data.get('source_revision')!r}")
+    entries = data.get("mutations")
+    if not isinstance(entries, list) or len(entries) != data.get("count") or len(entries) != 56:
+        raise ValueError(f"Expected 56 frozen mutations, got {len(entries) if isinstance(entries, list) else type(entries)}")
+    mutations = []
+    for entry in entries:
+        path = entry["path"]
+        if not isinstance(path, str) or ".." in Path(path).parts or Path(path).is_absolute():
+            raise ValueError(f"Invalid mutation path in cohort: {path!r}")
+        current = (snapshot / path).read_text(encoding="utf-8")
+        ctx = entry["source_context"]
+        span = relocate_from_context(current, ctx["text"], ctx["relative_span"], entry["original"])
+        witness = GENERATED_TARGETS.get(path, tuple(entry["witnesses"]))
+        mutations.append(Mutation(entry["id"], path, entry["original"], entry["replacement"], witness, span))
+    return mutations, actual_sha
+
+
 # Each error is classified from the actual traceback. Import and loader failures
 # remain visible even if a mutable source file appears on their stack.
 WITNESS_RUNNER = """
@@ -332,12 +381,22 @@ def main():
             (snapshot / directory).mkdir()
             for file in (ROOT / directory).glob("*.py"):
                 shutil.copyfile(file, snapshot / directory / file.name)
-        for source in ("knowledge/benchmark/cases.json", "knowledge/sources/registry.yaml", "pyproject.toml"):
+        for source in (
+            "knowledge/benchmark/cases.json",
+            "knowledge/sources/registry.yaml",
+            "pyproject.toml",
+            str(V21_COHORT_PATH),
+            str(V21_COHORT_SHA256_PATH),
+        ):
             target = snapshot / source
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / source, target)
         revision = V21_REVISION if args.replay_v21 else None
-        generated = list(generated_mutations(snapshot, 4 if revision else args.generated_per_module, revision))
+        cohort_sha256 = None
+        if args.replay_v21:
+            generated, cohort_sha256 = load_v21_cohort(snapshot)
+        else:
+            generated = list(generated_mutations(snapshot, args.generated_per_module, None))
         baselines = {}
         results = [run_mutation(snapshot, mutation, baselines) for mutation in (*MUTATIONS, *generated)]
     counts = Counter(row["status"] for row in results)
@@ -347,7 +406,8 @@ def main():
     ) else "PASS"
     curated_gate = "PASS" if curated_pass else "FAIL"
     gate = "PASS" if curated_pass and (not args.strict_generated or generated_status == "PASS") else "FAIL"
-    report = {"schema_version": 4, "reference_revision": revision, "planned": len(results), "counts": counts,
+    report = {"schema_version": 4, "reference_revision": revision, "reference_cohort_sha256": cohort_sha256,
+              "planned": len(results), "counts": counts,
               "results": results, "gate": gate, "curated_gate": curated_gate,
               "generated_mode": "strict" if args.strict_generated else "observe",
               "generated_status": generated_status, "generated_planned": len(generated),

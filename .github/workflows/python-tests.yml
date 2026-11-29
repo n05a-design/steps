@@ -96,7 +96,6 @@ jobs:
       - name: Require the frozen generated mutation gate
         if: github.event_name == 'workflow_dispatch' && inputs.strict_mutations
         run: |
-          git fetch --no-tags --depth=1 origin 41acc91a11e56cb66291fbf2bb064654d44ab7b4
           python -B scripts/check_music_audit_mutations.py --replay-v21 --strict-generated \
             --json-out "$RUNNER_TEMP/music-mutations.json"
       - name: Keep the continuous validation reports
