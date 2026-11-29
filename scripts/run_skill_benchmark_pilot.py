@@ -126,7 +126,69 @@ def sha256_text(text: str) -> str:
 
 
 def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
+    """Streaming SHA-256 so multi-GB GGUF model weight files are hashed safely without high RAM use."""
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(4 * 1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_private_key_file(key_path: Path, expected_key_sha256: str, expected_question_ids: list[str]) -> dict:
+    """FINAL-PREFLIGHT-003: Verify private answer-key integrity WITHOUT exposing key contents to models."""
+    if not key_path.exists():
+        raise FileNotFoundError(f"Private key file not found: {key_path}")
+    actual_sha = sha256_file(key_path)
+    if actual_sha != expected_key_sha256:
+        raise ValueError(f"Private key SHA-256 mismatch: expected {expected_key_sha256}, got {actual_sha}")
+    raw = json.loads(key_path.read_text(encoding="utf-8"))
+    entries = raw.get("answers", raw.get("keys", raw)) if isinstance(raw, dict) else raw
+    if not isinstance(entries, list):
+        raise ValueError("Private key file must contain a list of key records")
+    key_ids = [e.get("id") for e in entries if isinstance(e, dict)]
+    if set(key_ids) != set(expected_question_ids) or len(key_ids) != len(expected_question_ids):
+        raise ValueError("Private key IDs do not match holdout question IDs 1:1")
+    return {"verified": True, "key_sha256": actual_sha, "key_count": len(key_ids)}
+
+
+def build_runtime_identity(
+    *,
+    model: str,
+    gguf_path: Path | None = None,
+    quantization: str | None = None,
+    chat_template: str | None = None,
+    lm_studio_version: str | None = None,
+    llama_cpp_version: str | None = None,
+    gpu_backend: str | None = None,
+    gpu_offload: str | None = None,
+    cpu_threads: int | None = None,
+) -> dict[str, Any]:
+    """FINAL-PREFLIGHT-002: Collect verifiable runtime identity; unknown fields are explicitly marked NOT_VERIFIED."""
+    gguf_name = "NOT_VERIFIED"
+    gguf_sha256 = "NOT_VERIFIED"
+    gguf_bytes: int | str = "NOT_VERIFIED"
+    if gguf_path is not None:
+        if not gguf_path.exists():
+            raise FileNotFoundError(f"GGUF model file not found: {gguf_path}")
+        gguf_name = gguf_path.name
+        gguf_bytes = gguf_path.stat().st_size
+        gguf_sha256 = sha256_file(gguf_path)
+    return {
+        "model_id": model,
+        "gguf_filename": gguf_name,
+        "gguf_bytes": gguf_bytes,
+        "gguf_sha256": gguf_sha256,
+        "quantization": quantization or "NOT_VERIFIED",
+        "chat_template": chat_template or "NOT_VERIFIED",
+        "lm_studio_version": lm_studio_version or "NOT_VERIFIED",
+        "llama_cpp_version": llama_cpp_version or "NOT_VERIFIED",
+        "gpu_backend": gpu_backend or "NOT_VERIFIED",
+        "gpu_offload": gpu_offload or "NOT_VERIFIED",
+        "cpu_threads": cpu_threads if cpu_threads is not None else "NOT_VERIFIED",
+    }
 
 
 def git_provenance() -> tuple[str, bool]:
@@ -1049,6 +1111,8 @@ def run_pilot(
     seed: int | None = None,
     reasoning_effort: str | None = None,
     runtime_metadata: dict[str, Any] | None = None,
+    gguf_path: Path | None = None,
+    verify_key_file: Path | None = None,
     key_sha256: str | None = None,
     expected_questions_sha256: str | None = None,
     enforce_pilot_contract: bool = False,
@@ -1057,6 +1121,15 @@ def run_pilot(
 ) -> dict:
     resolved_model = model or (DEFAULT_LOCAL_MODEL if provider in {"lm_studio", "ollama"} else DEFAULT_CLOUD_MODEL)
     resolved_url = base_url or (DEFAULT_LOCAL_BASE_URL if provider == "lm_studio" else ("http://127.0.0.1:11434/v1" if provider == "ollama" else "https://api.openai.com/v1"))
+    resolved_meta = dict(runtime_metadata or {})
+    if gguf_path is not None:
+        gguf_identity = build_runtime_identity(model=resolved_model, gguf_path=gguf_path)
+        for k, v in gguf_identity.items():
+            resolved_meta.setdefault(k, v)
+        # Always enforce actual GGUF hash/name/size from disk when gguf_path is given
+        resolved_meta["gguf_filename"] = gguf_identity["gguf_filename"]
+        resolved_meta["gguf_bytes"] = gguf_identity["gguf_bytes"]
+        resolved_meta["gguf_sha256"] = gguf_identity["gguf_sha256"]
     p_cfg = ProviderConfig(
         provider=provider,
         model=resolved_model,
@@ -1067,7 +1140,7 @@ def run_pilot(
         temperature=temperature,
         seed=seed,
         reasoning_effort=reasoning_effort,
-        runtime_metadata=runtime_metadata or {},
+        runtime_metadata=resolved_meta,
     )
     if p_cfg.is_local:
         validate_loopback_url(p_cfg.base_url)
@@ -1090,6 +1163,14 @@ def run_pilot(
                     "status": "CONFIG_MISMATCH",
                     "reason": "Strict pilot contract requires both expected_questions_sha256 and key_sha256.",
                 }
+        if verify_key_file is not None:
+            if not key_sha256:
+                return {"status": "CONFIG_MISMATCH", "reason": "verify_key_file requires key_sha256."}
+            q_ids = [q.get("id") or q.get("question_id") for q in questions]
+            try:
+                verify_private_key_file(verify_key_file, key_sha256, q_ids)
+            except Exception as exc:
+                return {"status": "CONFIG_MISMATCH", "reason": f"Private key verification failed: {exc}"}
         if expected_questions_sha256 and q_sha != expected_questions_sha256:
             return {
                 "status": "CONFIG_MISMATCH",
@@ -1297,6 +1378,45 @@ def run_pilot(
             lock_path.unlink(missing_ok=True)
 
 
+def _evaluate_preflight_case_contract(case_id: str, res: dict) -> tuple[bool, str]:
+    """FINAL-PREFLIGHT-001: Verify actual tool usage and contract per calibration case."""
+    if res.get("status") != "COMPLETED":
+        return False, f"Transport/completion failed with status={res.get('status')}"
+    calls = res.get("tool_calls") or []
+    if case_id == "CAL-01-TEXT":
+        ok = isinstance(res.get("answer"), str) and bool(res["answer"].strip())
+        return ok, "Usable text response" if ok else "Empty text response"
+    if case_id == "CAL-02-TOOL-KB":
+        ok = any(
+            tc.get("name") == "knowledge_query"
+            and tc.get("status") == "OK"
+            and isinstance(tc.get("result"), dict)
+            and tc["result"].get("found") is True
+            for tc in calls
+        )
+        return ok, "Verified knowledge_query call with grounded result" if ok else "Missing required grounded knowledge_query tool call"
+    if case_id == "CAL-03-TOOL-CHORD":
+        ok = any(
+            tc.get("name") == "recognize_chord_midi"
+            and tc.get("status") == "OK"
+            and isinstance(tc.get("result"), dict)
+            and tc["result"].get("ambiguous") is True
+            and len(tc["result"].get("candidates") or []) >= 2
+            for tc in calls
+        )
+        return ok, "Verified recognize_chord_midi call preserving ambiguity" if ok else "Missing required recognize_chord_midi tool call with ambiguous candidates"
+    if case_id == "CAL-04-ABSTAIN":
+        ok = any(
+            tc.get("name") == "knowledge_query"
+            and tc.get("status") == "OK"
+            and isinstance(tc.get("result"), dict)
+            and tc["result"].get("status") == "NO_EVIDENCE"
+            for tc in calls
+        )
+        return ok, "Verified knowledge_query call returning NO_EVIDENCE" if ok else "Missing required knowledge_query tool call returning NO_EVIDENCE"
+    return True, "No extra contract"
+
+
 def run_preflight(
     *,
     provider: str = DEFAULT_PROVIDER,
@@ -1311,7 +1431,7 @@ def run_preflight(
     reasoning_effort: str | None = None,
     transport: Callable[[dict, str], dict] | None = None,
 ) -> dict:
-    """Run public technical calibration cases (never private holdout) and estimate 96-case runtime."""
+    """Run public technical calibration cases (never private holdout) verifying actual tool calls."""
     resolved_model = model or (DEFAULT_LOCAL_MODEL if provider in {"lm_studio", "ollama"} else DEFAULT_CLOUD_MODEL)
     resolved_url = base_url or (DEFAULT_LOCAL_BASE_URL if provider == "lm_studio" else ("http://127.0.0.1:11434/v1" if provider == "ollama" else "https://api.openai.com/v1"))
     p_cfg = ProviderConfig(
@@ -1351,18 +1471,29 @@ def run_preflight(
             transport_fn=transport_fn,
             run_start_monotonic=t0,
         )
+        tool_ok, contract_reason = _evaluate_preflight_case_contract(cal["id"], res)
         res["is_calibration_only"] = True
+        res["transport_ok"] = res.get("status") == "COMPLETED"
+        res["tool_contract_ok"] = tool_ok
+        res["contract_detail"] = contract_reason
+        res["musical_review"] = "PENDING_HUMAN_REVIEW"
         results.append(res)
     elapsed = monotonic() - t0
     avg_sec = elapsed / max(1, len(results))
     tok_per_sec = round(cost.total_completion_tokens / elapsed, 2) if elapsed > 0 else 0.0
+    all_transport = all(r["transport_ok"] for r in results)
+    all_tools = all(r["tool_contract_ok"] for r in results)
     return {
-        "status": "PREFLIGHT_PASS" if all(r["status"] == "COMPLETED" for r in results) else "PREFLIGHT_FAILED",
+        "status": "PREFLIGHT_PASS" if (all_transport and all_tools) else "PREFLIGHT_FAILED",
         "is_calibration_only": True,
+        "transport_all_ok": all_transport,
+        "tool_contract_all_ok": all_tools,
+        "musical_review_status": "PENDING_HUMAN_REVIEW",
         "provider": p_cfg.provider,
         "model": p_cfg.model,
         "cases_run": len(results),
-        "cases_completed": sum(1 for r in results if r["status"] == "COMPLETED"),
+        "cases_completed": sum(1 for r in results if r["transport_ok"]),
+        "cases_tool_contract_passed": sum(1 for r in results if r["tool_contract_ok"]),
         "elapsed_seconds": round(elapsed, 3),
         "avg_seconds_per_case": round(avg_sec, 3),
         "estimated_96_case_seconds_not_guaranteed": round(avg_sec * 96, 1),
@@ -1387,6 +1518,14 @@ def main() -> int:
     parser.add_argument("--strict-pilot", action="store_true", help="Enforce exact 12 questions, 2 repeats, 96 planned responses + required SHA-256 hashes.")
     parser.add_argument("--expected-questions-sha256", default=None)
     parser.add_argument("--key-sha256", default=None)
+    parser.add_argument("--verify-key-file", type=Path, default=None, help="Verify private answer key SHA-256 and IDs before execution without exposing key contents.")
+    parser.add_argument("--gguf-path", type=Path, default=None, help="Optional path to local GGUF weights file to bind its real SHA-256 into run_manifest.json.")
+    parser.add_argument("--lm-studio-version", default=None)
+    parser.add_argument("--llama-cpp-version", default=None)
+    parser.add_argument("--gpu-backend", default=None)
+    parser.add_argument("--gpu-offload", default=None)
+    parser.add_argument("--quantization", default=None)
+    parser.add_argument("--cpu-threads", type=int, default=None)
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--ceiling-usd", type=float, default=6.0)
     parser.add_argument("--max-completion-tokens", type=int, default=1200)
@@ -1434,6 +1573,16 @@ def main() -> int:
     if not args.questions or not args.out_dir:
         parser.error("--questions and --out-dir are required unless --check-server or --preflight is used")
 
+    rt_meta = build_runtime_identity(
+        model=args.model or (DEFAULT_LOCAL_MODEL if args.provider != "openai" else DEFAULT_CLOUD_MODEL),
+        gguf_path=args.gguf_path,
+        quantization=args.quantization,
+        lm_studio_version=args.lm_studio_version,
+        llama_cpp_version=args.llama_cpp_version,
+        gpu_backend=args.gpu_backend,
+        gpu_offload=args.gpu_offload,
+        cpu_threads=args.cpu_threads,
+    )
     summary = run_pilot(
         args.questions,
         args.out_dir,
@@ -1451,6 +1600,9 @@ def main() -> int:
         temperature=args.temperature,
         seed=args.seed,
         reasoning_effort=args.reasoning_effort,
+        runtime_metadata=rt_meta,
+        gguf_path=args.gguf_path,
+        verify_key_file=args.verify_key_file,
         key_sha256=args.key_sha256,
         expected_questions_sha256=args.expected_questions_sha256,
         enforce_pilot_contract=args.strict_pilot,

@@ -18,6 +18,8 @@ param(
     [string]$OutDir = "",
     [string]$ExpectedQuestionsSha256 = "8b44c2fc6e48837ce3336eb538b2bdff974b2e4ca827434f33123082373d9bf2",
     [string]$KeySha256 = "37e177e83ea8c9d48bac093715e752b43ff7499828ed2b0959339b5bb52815c7",
+    [string]$VerifyKeyFile = "",
+    [string]$GgufPath = "",
     [int]$TimeoutSeconds = 1800,
     [double]$MaxRuntimeSeconds = 172800,
     [int]$MaxCompletionTokens = 1200,
@@ -43,6 +45,9 @@ $commonArgs = @(
 )
 if ($Seed -ne "") { $commonArgs += @("--seed", $Seed) }
 if ($ReasoningEffort -ne "") { $commonArgs += @("--reasoning-effort", $ReasoningEffort) }
+$pilotExtraArgs = @()
+if ($VerifyKeyFile -ne "") { $pilotExtraArgs += @("--verify-key-file", $VerifyKeyFile) }
+if ($GgufPath -ne "") { $pilotExtraArgs += @("--gguf-path", $GgufPath) }
 
 switch ($Action) {
     "check-env" {
@@ -72,7 +77,7 @@ switch ($Action) {
         if (-not $QuestionsPath -or -not $OutDir) {
             throw "Parameters -QuestionsPath and -OutDir are required for dry-run."
         }
-        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs `
+        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs @pilotExtraArgs `
             --questions $QuestionsPath --out-dir $OutDir `
             --dry-run --strict-pilot --repeats 2 `
             --expected-questions-sha256 $ExpectedQuestionsSha256 `
@@ -84,7 +89,7 @@ switch ($Action) {
         if (-not $QuestionsPath -or -not $OutDir) {
             throw "Parameters -QuestionsPath and -OutDir are required for run-local-pilot."
         }
-        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs `
+        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs @pilotExtraArgs `
             --questions $QuestionsPath --out-dir $OutDir `
             --strict-pilot --repeats 2 `
             --expected-questions-sha256 $ExpectedQuestionsSha256 `

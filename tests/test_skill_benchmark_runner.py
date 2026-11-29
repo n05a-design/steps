@@ -426,16 +426,78 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             self.assertEqual(s_rt["recorded"], 0)
             self.assertEqual((rt_dir / "responses.jsonl").read_text(encoding="utf-8").strip(), "")
 
-        # 5) Public calibration preflight (is_calibration_only=True)
-        pf = runner.run_preflight(
+        # 5) FINAL-PREFLIGHT-001: Public calibration preflight MUST FAIL if model skips required tool calls!
+        pf_no_tools = runner.run_preflight(
             provider="lm_studio",
             model="qwen/qwen3.8-27b",
-            transport=lambda p, k: _stop_response("cal ok", model="qwen/qwen3.8-27b"),
+            transport=lambda p, k: _stop_response("plain text without calling tools", model="qwen/qwen3.8-27b"),
         )
-        self.assertEqual(pf["status"], "PREFLIGHT_PASS")
-        self.assertTrue(pf["is_calibration_only"])
-        self.assertEqual(pf["cases_run"], 4)
-        self.assertIn("estimated_96_case_seconds_not_guaranteed", pf)
+        self.assertEqual(pf_no_tools["status"], "PREFLIGHT_FAILED")
+        self.assertTrue(pf_no_tools["transport_all_ok"])
+        self.assertFalse(pf_no_tools["tool_contract_all_ok"])
+        self.assertEqual(pf_no_tools["cases_tool_contract_passed"], 1)  # Only CAL-01-TEXT passes without tools
+
+        # 6) FINAL-PREFLIGHT-001: Public calibration preflight PASSES when all required tools are actually called
+        def preflight_tool_transport(payload: dict, api_key: str) -> dict:
+            user_text = payload["messages"][1]["content"]
+            tool_replies = [m for m in payload["messages"] if m.get("role") == "tool"]
+            if not tool_replies:
+                if "ii-V-I" in user_text:
+                    return _tool_call_response("pf1", "knowledge_query", json.dumps({"query": "ii-V-I", "convention": "INT"}), model="qwen/qwen3.8-27b")
+                if "[48, 52, 55, 57]" in user_text:
+                    return _tool_call_response("pf2", "recognize_chord_midi", json.dumps({"midi_notes": [48, 52, 55, 57]}), model="qwen/qwen3.8-27b")
+                if "nonexistent_quantum_harmony_xyz" in user_text:
+                    return _tool_call_response("pf3", "knowledge_query", json.dumps({"query": "nonexistent_quantum_harmony_xyz"}), model="qwen/qwen3.8-27b")
+            return _stop_response("Verified response using tool output", model="qwen/qwen3.8-27b")
+
+        pf_ok = runner.run_preflight(
+            provider="lm_studio",
+            model="qwen/qwen3.8-27b",
+            transport=preflight_tool_transport,
+        )
+        self.assertEqual(pf_ok["status"], "PREFLIGHT_PASS")
+        self.assertTrue(pf_ok["is_calibration_only"])
+        self.assertTrue(pf_ok["tool_contract_all_ok"])
+        self.assertEqual(pf_ok["cases_tool_contract_passed"], 4)
+        self.assertEqual(pf_ok["musical_review_status"], "PENDING_HUMAN_REVIEW")
+        self.assertIn("estimated_96_case_seconds_not_guaranteed", pf_ok)
+
+        # 7) FINAL-PREFLIGHT-002 & 003: GGUF SHA-256 weight-swap detection & private key verification
+        with TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            q12 = _make_questions(tmp_path, n=12)
+            q12_sha = runner.sha256_file(q12)
+            k12 = tmp_path / "private_key.json"
+            k12.write_text(json.dumps([{"id": f"HQ-{i:02d}", "criteria": ["secret"]} for i in range(1, 13)]), encoding="utf-8")
+            k12_sha = runner.sha256_file(k12)
+            fake_gguf = tmp_path / "qwen3.8-27b.gguf"
+            fake_gguf.write_bytes(b"GGUF-WEIGHTS-V1")
+
+            out_dir = tmp_path / "gguf_run"
+            s1 = runner.run_pilot(
+                q12, out_dir, dry_run=True, enforce_pilot_contract=True,
+                expected_questions_sha256=q12_sha, key_sha256=k12_sha,
+                verify_key_file=k12, gguf_path=fake_gguf,
+            )
+            self.assertEqual(s1["status"], "DRY_RUN_COMPLETE")
+            # Swapping GGUF weights under same filename MUST trigger CONFIG_MISMATCH!
+            fake_gguf.write_bytes(b"GGUF-WEIGHTS-V2-MODIFIED")
+            s2 = runner.run_pilot(
+                q12, out_dir, dry_run=True, enforce_pilot_contract=True,
+                expected_questions_sha256=q12_sha, key_sha256=k12_sha,
+                verify_key_file=k12, gguf_path=fake_gguf,
+            )
+            self.assertEqual(s2["status"], "CONFIG_MISMATCH")
+            self.assertIn("runtime_metadata", s2["mismatched_fields"])
+
+            # Tampered private key file MUST trigger CONFIG_MISMATCH!
+            k12.write_text(json.dumps([{"id": "WRONG", "criteria": []}]), encoding="utf-8")
+            s3 = runner.run_pilot(
+                q12, tmp_path / "bad_key_run", dry_run=True, enforce_pilot_contract=True,
+                expected_questions_sha256=q12_sha, key_sha256=k12_sha,
+                verify_key_file=k12,
+            )
+            self.assertEqual(s3["status"], "CONFIG_MISMATCH")
 
 
 if __name__ == "__main__":
