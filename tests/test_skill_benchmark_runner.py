@@ -558,11 +558,51 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             for idx, entry in enumerate(mat["entries"]):
                 entry["independent_human_review"]["status"] = "REVIEWED"
                 entry["independent_human_review"]["reviewer"] = "Musician A"
-                entry["independent_human_review"]["rubric"]["musical_correctness"] = 3 + (idx % 2)
+                entry["independent_human_review"]["decision"] = "PASS"
+                for f in runner.RUBRIC_FIELDS:
+                    entry["independent_human_review"]["rubric"][f] = False if f == "unsupported_claims_detected" else (3 + (idx % 2))
             m_path.write_text(json.dumps(mat, indent=2), encoding="utf-8")
             scored = runner.score_blinded_reviews(rev_dir)
             self.assertTrue(scored["human_evaluation_complete"])
-            self.assertEqual(scored["paired_human_comparisons"]["A->D"]["both_human_reviewed"], 1)
+            self.assertEqual(scored["paired_human_comparisons"]["A->D"]["both_human_reviewed_valid"], 1)
+
+            # GAP-002 negative tests: incomplete rubric -> not complete; dry-run dir -> ValueError; tampered key -> ValueError
+            mat["entries"][0]["independent_human_review"]["rubric"]["musical_correctness"] = 99  # out of 0..5 range
+            m_path.write_text(json.dumps(mat, indent=2), encoding="utf-8")
+            scored_bad = runner.score_blinded_reviews(rev_dir)
+            self.assertFalse(scored_bad["human_evaluation_complete"])
+            self.assertTrue(scored_bad["validation_errors"])
+
+            with self.assertRaises(ValueError):
+                runner.score_blinded_reviews(gguf_dir)  # dry-run excluded
+
+            ub_path = rev_dir / "unblinding_key.json"
+            ub_path.write_text(ub_path.read_text(encoding="utf-8") + " ", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                runner.score_blinded_reviews(rev_dir)  # tampered unblinding key SHA-256
+
+    def test_gap_001_native_two_process_stale_lock_race(self):
+        import subprocess, sys
+        with TemporaryDirectory() as tmp:
+            lock_path = Path(tmp) / "runner.lock"
+            # Seed a dead-PID stale lock
+            lock_path.write_text(json.dumps({"pid": 99999999, "token": "dead", "created_utc": "2026-01-01T00:00:00Z"}), encoding="utf-8")
+            worker_code = (
+                "import json, sys, time; from pathlib import Path; "
+                "sys.path.insert(0, '.'); from scripts import run_skill_benchmark_pilot as r; "
+                "lp = Path(sys.argv[1]); ok, stale, msg, tok = r._acquire_runner_lock(lp); "
+                "print(json.dumps({'ok': ok, 'stale': stale})); sys.stdout.flush(); "
+                "time.sleep(0.6) if ok else None; "
+                "r._release_runner_lock(lp, tok) if ok else None"
+            )
+            p1 = subprocess.Popen([sys.executable, "-B", "-c", worker_code, str(lock_path)], stdout=subprocess.PIPE, text=True)
+            p2 = subprocess.Popen([sys.executable, "-B", "-c", worker_code, str(lock_path)], stdout=subprocess.PIPE, text=True)
+            out1, _ = p1.communicate(timeout=10)
+            out2, _ = p2.communicate(timeout=10)
+            r1, r2 = json.loads(out1.strip()), json.loads(out2.strip())
+            # Exactly ONE of the two concurrent processes must win the lock while the other is rejected!
+            self.assertEqual(int(r1["ok"]) + int(r2["ok"]), 1)
+            self.assertFalse(lock_path.exists())
 
 
 if __name__ == "__main__":

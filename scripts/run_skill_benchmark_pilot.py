@@ -44,6 +44,7 @@ if str(ROOT) not in sys.path:
 
 from src.steps.keyboard.recognition import recognize_chord
 from src.steps.knowledge import KnowledgeAdapter
+from src.steps.storage.project_io import _lock_owner_is_running, _project_lock_update
 
 DEFAULT_PROVIDER = "lm_studio"
 DEFAULT_LOCAL_BASE_URL = "http://127.0.0.1:1234/v1"
@@ -191,56 +192,52 @@ def sha256_file(path: Path) -> str:
 
 
 def _is_pid_alive(pid: int) -> bool:
-    """FINAL-005: Cross-platform live PID check for stale lock recovery."""
-    if pid <= 0:
-        return False
-    if os.name == "nt":
-        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-        STILL_ACTIVE = 259
-        handle = ctypes.windll.kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
-        if not handle:
-            return False
-        try:
-            exit_code = ctypes.c_ulong()
-            if ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
-                return exit_code.value == STILL_ACTIVE
-            return False
-        finally:
-            ctypes.windll.kernel32.CloseHandle(handle)
+    """GAP-001: Reuse canonical hardened PID check from src/steps/storage/project_io.py.
+
+    Treats Windows access errors (anything other than ERROR_INVALID_PARAMETER=87)
+    as potentially active so an inaccessible process is never treated as dead.
+    """
+    return _lock_owner_is_running(pid)
+
+
+def _acquire_runner_lock(lock_path: Path) -> tuple[bool, bool, str, str]:
+    """GAP-001: Race-free exclusive lock acquisition serialized via persistent sidecar guard."""
+    guard_path = lock_path.parent / f"{lock_path.name}.guard"
+    token = secrets.token_hex(12)
+    lock_payload = json.dumps({
+        "pid": os.getpid(),
+        "token": token,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+    }).encode("utf-8")
     try:
-        os.kill(pid, 0)
-        return True
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-
-
-def _acquire_runner_lock(lock_path: Path) -> tuple[bool, bool, str]:
-    """Acquire exclusive runner.lock; recover stale lock ONLY if owning PID is confirmed dead."""
-    lock_payload = json.dumps({"pid": os.getpid(), "created_utc": datetime.now(timezone.utc).isoformat()}).encode("utf-8")
-    for attempt in range(2):
-        try:
-            fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, lock_payload)
-            os.close(fd)
-            return True, attempt > 0, "acquired"
-        except FileExistsError:
-            try:
-                raw = lock_path.read_text(encoding="utf-8").strip()
-                if raw.startswith("{"):
-                    owner_pid = int(json.loads(raw).get("pid", -1))
-                elif raw.startswith("pid="):
-                    owner_pid = int(raw.split("=", 1)[1].strip())
-                else:
+        with _project_lock_update(guard_path):
+            stale_recovered = False
+            if lock_path.exists():
+                try:
+                    raw = lock_path.read_text(encoding="utf-8").strip()
+                    owner_pid = int(json.loads(raw).get("pid", -1)) if raw.startswith("{") else -1
+                except Exception:
                     owner_pid = -1
-            except Exception:
-                owner_pid = -1
-            if owner_pid > 0 and _is_pid_alive(owner_pid):
-                return False, False, f"Active runner lock held by live PID {owner_pid}: {lock_path}"
-            # Owning PID is dead -> remove stale lock and retry once
-            lock_path.unlink(missing_ok=True)
-    return False, False, f"Failed to acquire runner lock: {lock_path}"
+                if owner_pid > 0 and _is_pid_alive(owner_pid):
+                    return False, False, f"Active runner lock held by live PID {owner_pid}: {lock_path}", ""
+                stale_recovered = True
+            atomic_write_bytes(lock_path, lock_payload)
+            return True, stale_recovered, "acquired", token
+    except Exception as exc:
+        return False, False, f"Runner lock contention or error: {exc}", ""
+
+
+def _release_runner_lock(lock_path: Path, token: str) -> None:
+    """Release runner.lock ONLY if the current owner's token still matches (serialized via guard)."""
+    guard_path = lock_path.parent / f"{lock_path.name}.guard"
+    try:
+        with _project_lock_update(guard_path):
+            if lock_path.exists():
+                raw = lock_path.read_text(encoding="utf-8").strip()
+                if raw.startswith("{") and json.loads(raw).get("token") == token:
+                    lock_path.unlink(missing_ok=True)
+    except Exception:
+        pass
 
 
 def classify_lifecycle_state(status: str) -> str:
@@ -284,8 +281,9 @@ def build_runtime_identity(
     gpu_backend: str | None = None,
     gpu_offload: str | None = None,
     cpu_threads: int | None = None,
+    manual_model_weight_verification: str | None = None,
 ) -> dict[str, Any]:
-    """FINAL-002: Distinguish automatically verified disk/server facts from manually documented settings."""
+    """GAP-003 / FINAL-002: Explicitly separate disk-verified GGUF hashes from manual LM Studio binding."""
     shards: list[dict[str, Any]] = []
     combined_hasher = hashlib.sha256()
     for gp in sorted(gguf_paths or [], key=lambda p: p.name):
@@ -310,6 +308,7 @@ def build_runtime_identity(
         "gpu_backend": gpu_backend or "NOT_VERIFIED",
         "gpu_offload": gpu_offload or "NOT_VERIFIED",
         "cpu_threads": cpu_threads if cpu_threads is not None else "NOT_VERIFIED",
+        "manual_server_to_gguf_verification": manual_model_weight_verification or "NOT_VERIFIED",
     }
     return {
         "model_id": model,
@@ -913,25 +912,90 @@ def export_blinded_review(records: list[dict], out_dir: Path) -> tuple[Path, Pat
     return matrix_path, key_path, sha256_bytes(key_bytes)
 
 
-def score_blinded_reviews(out_dir: Path) -> dict:
-    """FINAL-009: Unblind human rubric scores into case-by-case A->B, B->C, C->D, A->D comparisons."""
-    matrix = json.loads((out_dir / "blinded_review_matrix.json").read_text(encoding="utf-8"))
-    unblind = json.loads((out_dir / "unblinding_key.json").read_text(encoding="utf-8"))
-    manifest = json.loads((out_dir / "run_manifest.json").read_text(encoding="utf-8"))
+ALLOWED_RUBRIC_RANGE = (0, 5)
+ALLOWED_REVIEW_DECISIONS = {"PASS", "FAIL", "ABSTAIN", "NEEDS_DISCUSSION"}
 
-    key_by_id = {m["review_id"]: m for m in unblind.get("mapping", [])}
+
+def _validate_human_review_entry(review: dict) -> tuple[bool, list[str]]:
+    """GAP-002: Validate all mandatory human review fields and rubric score bounds."""
+    errors: list[str] = []
+    if review.get("status") != "REVIEWED":
+        return False, ["not_reviewed"]
+    if not isinstance(review.get("reviewer"), str) or not review["reviewer"].strip():
+        errors.append("missing_reviewer")
+    if review.get("decision") not in ALLOWED_REVIEW_DECISIONS:
+        errors.append(f"invalid_decision:{review.get('decision')!r}")
+    rubric = review.get("rubric")
+    if not isinstance(rubric, dict):
+        return False, errors + ["missing_rubric"]
+    for field_name in RUBRIC_FIELDS:
+        val = rubric.get(field_name)
+        if field_name == "unsupported_claims_detected":
+            if not isinstance(val, bool) and not (type(val) is int and val >= 0):
+                errors.append(f"invalid_rubric_value:{field_name}={val!r}")
+        else:
+            if type(val) not in (int, float) or not (ALLOWED_RUBRIC_RANGE[0] <= val <= ALLOWED_RUBRIC_RANGE[1]):
+                errors.append(f"invalid_rubric_value:{field_name}={val!r}")
+    return len(errors) == 0, errors
+
+
+def score_blinded_reviews(out_dir: Path) -> dict:
+    """GAP-002 / FINAL-009: Strictly validate unblinding integrity, exclude synthetic dry-runs, and score human reviews."""
+    matrix = json.loads((out_dir / "blinded_review_matrix.json").read_text(encoding="utf-8"))
+    unblind_path = out_dir / "unblinding_key.json"
+    unblind_bytes = unblind_path.read_bytes()
+    unblind = json.loads(unblind_bytes.decode("utf-8"))
+    manifest = json.loads((out_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    summary_path = out_dir / "pilot_summary.json"
+    if summary_path.exists():
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        expected_ub_sha = summary.get("unblinding_key_sha256")
+        if expected_ub_sha and sha256_bytes(unblind_bytes) != expected_ub_sha:
+            raise ValueError("Unblinding key SHA-256 mismatch against pilot_summary.json")
+
+    if manifest.get("run_mode") == "dry_run":
+        raise ValueError("Synthetic dry-run outputs are excluded from real human musical review scoring")
+
+    mapping_rows = unblind.get("mapping", [])
+    key_by_id: dict[str, dict] = {}
+    for m in mapping_rows:
+        rid = m.get("review_id")
+        if not rid or rid in key_by_id:
+            raise ValueError(f"Duplicate or missing review_id in unblinding_key.json: {rid!r}")
+        key_by_id[rid] = m
+
+    seen_matrix_ids: set[str] = set()
     by_case_arm: dict[tuple[str, int, str], dict] = {}
+    validation_errors: dict[str, list[str]] = {}
     q_reps: list[tuple[str, int]] = []
-    seen = set()
+    seen_qr = set()
+
     for entry in matrix.get("entries", []):
-        meta = key_by_id.get(entry["review_id"])
+        if entry.get("is_dry_run_synthetic"):
+            raise ValueError(f"Synthetic dry-run entry {entry.get('review_id')!r} cannot be scored as human evaluation")
+        rid = entry.get("review_id")
+        if not rid or rid in seen_matrix_ids:
+            raise ValueError(f"Duplicate or missing review_id in blinded_review_matrix.json: {rid!r}")
+        seen_matrix_ids.add(rid)
+        meta = key_by_id.get(rid)
         if not meta:
-            continue
+            raise ValueError(f"Review ID {rid!r} missing from unblinding_key.json")
+        if entry.get("question_id") != meta.get("question_id") or int(entry.get("repeat", -1)) != int(meta.get("repeat", -2)):
+            raise ValueError(f"Review ID {rid!r} metadata mismatch against unblinding_key.json")
+
         qr = (meta["question_id"], int(meta["repeat"]))
-        if qr not in seen:
-            seen.add(qr)
+        if qr not in seen_qr:
+            seen_qr.add(qr)
             q_reps.append(qr)
-        by_case_arm[(meta["question_id"], int(meta["repeat"]), meta["arm"])] = entry
+        rev_ok, errs = _validate_human_review_entry(entry.get("independent_human_review") or {})
+        if not rev_ok and errs != ["not_reviewed"]:
+            validation_errors[rid] = errs
+        entry_copy = dict(entry)
+        entry_copy["_valid_complete_review"] = rev_ok
+        by_case_arm[(meta["question_id"], int(meta["repeat"]), meta["arm"])] = entry_copy
+
+    if seen_matrix_ids != set(key_by_id.keys()):
+        raise ValueError("Review ID sets in blinded_review_matrix.json and unblinding_key.json do not match 1:1")
 
     expected_per_arm = manifest.get("planned_count", 0) // len(ARMS)
     comparisons = {}
@@ -944,15 +1008,15 @@ def score_blinded_reviews(out_dir: Path) -> dict:
             er = by_case_arm.get((qid, rep, right))
             rl = (el or {}).get("independent_human_review") or {}
             rr = (er or {}).get("independent_human_review") or {}
-            l_rev = rl.get("status") == "REVIEWED"
-            r_rev = rr.get("status") == "REVIEWED"
+            l_rev = bool((el or {}).get("_valid_complete_review"))
+            r_rev = bool((er or {}).get("_valid_complete_review"))
             rubric_deltas: dict[str, float | None] = {}
             if l_rev and r_rev:
                 both_reviewed += 1
                 for f in RUBRIC_FIELDS:
                     vl = (rl.get("rubric") or {}).get(f)
                     vr = (rr.get("rubric") or {}).get(f)
-                    if isinstance(vl, (int, float)) and isinstance(vr, (int, float)):
+                    if type(vl) in (int, float) and type(vr) in (int, float):
                         rubric_deltas[f] = round(vr - vl, 4)
                     else:
                         rubric_deltas[f] = None
@@ -961,21 +1025,26 @@ def score_blinded_reviews(out_dir: Path) -> dict:
                 "repeat": rep,
                 "left_case_status": (el or {}).get("case_status", "MISSING"),
                 "right_case_status": (er or {}).get("case_status", "MISSING"),
-                "left_review_status": rl.get("status", "MISSING"),
-                "right_review_status": rr.get("status", "MISSING"),
+                "left_review_valid": l_rev,
+                "right_review_valid": r_rev,
                 "rubric_deltas": rubric_deltas,
             })
         comparisons[pkey] = {
             "denominator": expected_per_arm,
-            "both_human_reviewed": both_reviewed,
-            "unreviewed_or_missing": max(0, expected_per_arm - both_reviewed),
+            "both_human_reviewed_valid": both_reviewed,
+            "unreviewed_invalid_or_missing": max(0, expected_per_arm - both_reviewed),
             "cases": paired_cases,
         }
 
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "run_id": manifest.get("run_id"),
-        "human_evaluation_complete": all(c["unreviewed_or_missing"] == 0 for c in comparisons.values()) and expected_per_arm > 0,
+        "validation_errors": validation_errors,
+        "human_evaluation_complete": (
+            not validation_errors
+            and all(c["unreviewed_invalid_or_missing"] == 0 for c in comparisons.values())
+            and expected_per_arm > 0
+        ),
         "paired_human_comparisons": comparisons,
     }
     atomic_write_json(out_dir / "human_comparison_summary.json", report)
@@ -1253,7 +1322,7 @@ def run_pilot(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     lock_path = out_dir / "runner.lock"
-    locked, stale_recovered, lock_msg = _acquire_runner_lock(lock_path)
+    locked, stale_recovered, lock_msg, lock_token = _acquire_runner_lock(lock_path)
     if not locked:
         return {"status": "ERROR", "reason": lock_msg}
 
@@ -1486,8 +1555,7 @@ def run_pilot(
         atomic_write_json(out_dir / "pilot_summary.json", summary)
         return summary
     finally:
-        if lock_path.exists():
-            lock_path.unlink(missing_ok=True)
+        _release_runner_lock(lock_path, lock_token)
 
 
 def _evaluate_preflight_case_contract(case_id: str, res: dict) -> tuple[bool, str]:
@@ -1660,6 +1728,7 @@ def main() -> int:
     parser.add_argument("--quantization", default=None)
     parser.add_argument("--chat-template", default=None)
     parser.add_argument("--cpu-threads", type=int, default=None)
+    parser.add_argument("--manual-weight-verification", default=None, help="Explicit manual verification statement binding loaded LM Studio model to hashed GGUF file(s).")
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--ceiling-usd", type=float, default=6.0)
     parser.add_argument("--max-completion-tokens", type=int, default=1200)
@@ -1722,6 +1791,7 @@ def main() -> int:
         gpu_backend=args.gpu_backend,
         gpu_offload=args.gpu_offload,
         cpu_threads=args.cpu_threads,
+        manual_model_weight_verification=args.manual_weight_verification,
     )
     summary = run_pilot(
         args.questions,
