@@ -5,10 +5,10 @@ Der [MVVE-Auditstand vom 27.–28.11.2026](audit/2026-11-27/MVVE_V2.md) (integri
 
 Dieser Leitfaden beschreibt den Code im selben Checkout. Der Einstieg für
 Entwicklung ist die [Root-README](../README.md). Die [API-Referenz](theory/API.md)
-wird aus den exportierten Python-Objekten erzeugt. Der am 21.11.2026 geprüfte
-`main`-Stand ist Commit
-[`3a5db64b6131806c432b7b38dca60680c5a57d9b`](https://github.com/n05a-design/steps/commit/3a5db64b6131806c432b7b38dca60680c5a57d9b);
-der letzte Implementierungskommit ist
+wird aus den exportierten Python-Objekten erzeugt.
+Aktueller integrierter `main`-Stand (28.11.2026): Commit
+[`c00c7aaea3ec72ad908d24b30338d84d39105413`](https://github.com/n05a-design/steps/commit/c00c7aaea3ec72ad908d24b30338d84d39105413) (PR #272; verifizierter GitHub-Schedule-Lauf [#46260905902](https://github.com/n05a-design/steps/actions/runs/46260905902) am 29.11.2026 12:10 UTC mit `Continuous music validation` inkl. Weekly-Mutationsbeobachtung und `External music validation` bestanden, `check_music_audit_freshness.py` = `PASS`).
+Historischer `main`-Snapshot vom 21.11.2026: Commit
 [`3a5db64b6131806c432b7b38dca60680c5a57d9b`](https://github.com/n05a-design/steps/commit/3a5db64b6131806c432b7b38dca60680c5a57d9b),
 PR [#265](https://github.com/n05a-design/steps/pull/265).
 Die historische Produkt-Baseline bleibt [`b67294a5161b42d281be4afdea5bb74b7385a786`](https://github.com/n05a-design/steps/commit/b67294a5161b42d281be4afdea5bb74b7385a786).
@@ -58,6 +58,9 @@ und Veröffentlichung sind getrennte Statusangaben.
 | V6.6/V6.7 | Stände der Forschungsbibliothek |
 | 3.53.0 | Historischer Glide-Referenzstand (vor Übernahme von `glide_shell` `0.6.2`) |
 | `v1.0.2` / `0.6.2` | Produktiv übernommenes Glide-Release (`7dcd8dc04366f88943fa17827882cef4d81421b8`) mit [`glide_shell/`](../glide_shell/__init__.py) `0.6.2` (System `V1.86`, MPL-2.0) |
+| `schema_version 1.0.0` | Projektdatei-Schema (`CURRENT_SCHEMA_VERSION` in [project_io.py](../src/steps/storage/project_io.py)) |
+| `cohort schema 1` / `run_manifest 4` | MVVE-Mutationsreferenz [`mutation_cohort_v21.json`](../tests/fixtures/mvve/mutation_cohort_v21.json) (`schema_version: 1`) und KI-Benchmark-Manifest [`run_skill_benchmark_pilot.py`](../scripts/run_skill_benchmark_pilot.py) (`schema_version: 4`) |
+| `traceability 1` | Kanonisches Komponenten- und Schnittstellenregister [`COMPONENT_TRACEABILITY_REGISTRY.json`](engineering/COMPONENT_TRACEABILITY_REGISTRY.json) (automatisch geprüft durch `check_documentation_consistency.py --check`) |
 
 Am 24.11.2026 baut die produktive Desktop-Schicht (ausgehend von `main`-Basis `5b5708de6b5572f727a26d94c544158baa731794`) auf `glide_shell` `0.6.2` (`AppHost`, `modal_session`, `window_lifetime`, `window_geometry`, `system_appearance`, `custom_controls`, `desktop_adapter`, `text_fit`, portabler Designvertrag [`docs/design/GLIDE_DESIGN_CONTRACT.md`](design/GLIDE_DESIGN_CONTRACT.md)) auf; integriert sind 6 barrierefreie Themes (WCAG 2.2 AA $\ge 4{,}5:1$), responsive Dichte-Breakpoints, eine einklappbare Seitenleiste (Wide / 64px-Rail / Hidden) und ein Kompaktmodus. Auf macOS bestehen alle 900+ automatisierten Tests sowie alle 13/13 `glide_shell.selftest`-Checks.
 

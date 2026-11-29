@@ -38,7 +38,7 @@
 - **Targeted Benchmark & Frozen Mutation Cohort Regression Suite:**
   - `tests.test_skill_benchmark_runner` + `tests.test_music_audit_harness.FrozenMutationCohortTest`: **10/10 PASS** (0 skipped, 0 failed).
 - **Glide Shell `0.6.2` (`python -B -m glide_shell.selftest`):** **13/13 checks PASS**, 23/23 LF manifest files verified (`7dcd8dc04366`).
-- **GitHub Actions CI (PR #273):** Python Tests workflow `#46231840640` recorded **16 passed jobs, 1 trigger-skipped job** (`Continuous music validation`), merge state `CLEAN`. Calendar-triggered `schedule` runs on `main` remain **`NOT_RUN`**.
+- **GitHub Actions CI (PR #273 & Main Schedule):** PR #273 CI ist grün (`CLEAN`). Auf `main` (`c00c7aaea3ec72ad908d24b30338d84d39105413`) wurde der erste kalenderbasierte Schedule-Lauf [#46260905902](https://github.com/n05a-design/steps/actions/runs/46260905902) am **29.11.2026 um 12:10:46 UTC** erfolgreich ausgeführt (`Continuous music validation` inkl. Nightly-Validierung, zustandsbasierter Tests und sonntäglicher Weekly-Mutationsbeobachtung = `success`; `External music validation` = `success`). `scripts/check_music_audit_freshness.py --revision c00c7aa...` meldet **`status=PASS`, `time_status=PASS`, `revision_status=PASS`** (`age_hours=3.36`).
 - **Measured Performance (`registers/system_interfaces_and_perf_register.json`):**
   - `midi_vlq_roundtrip`: sub-millisecond · `recognize_chord([48,52,55,57])`: ~0.30 ms/call · `KnowledgeAdapter.query("ii-V-I")`: ~0.018 ms/call · `ProgressionSession()`: sub-millisecond.
 

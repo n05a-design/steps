@@ -360,11 +360,17 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_css_bundle",
+        "registered_bytes": 63332,
+        "registered_sha256": "32289d8747feddbc21cccedc6522f0f1ab2b18bf2a0c5d9a65356f8fdc9f5f29",
+        "prior_exact_local_match_2026_11_13": "Found in local Codex backup trees (63,332 bytes, exact register SHA-256) per STEPS_FABLE_5_2_ARCHIVNACHWEISE.md",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "historical_git_divergent_bytes": 63109,
+        "historical_git_divergent_sha256": "34f603614eae19caed79c0c752d7cc6a823707bc66c2fad4c72446dffea485fc",
+        "technical_provenance_2026_11_14": "Bandcamp player / CDN comparison documented in CSS_PROVENIENZ_2026-11-14.md",
+        "rights_and_permanent_archive_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -388,11 +394,17 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_css_bundle",
+        "registered_bytes": 63332,
+        "registered_sha256": "32289d8747feddbc21cccedc6522f0f1ab2b18bf2a0c5d9a65356f8fdc9f5f29",
+        "prior_exact_local_match_2026_11_13": "Found in local Codex backup trees (63,332 bytes, exact register SHA-256) per STEPS_FABLE_5_2_ARCHIVNACHWEISE.md",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "historical_git_divergent_bytes": 63109,
+        "historical_git_divergent_sha256": "34f603614eae19caed79c0c752d7cc6a823707bc66c2fad4c72446dffea485fc",
+        "technical_provenance_2026_11_14": "Bandcamp player / CDN comparison documented in CSS_PROVENIENZ_2026-11-14.md",
+        "rights_and_permanent_archive_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -416,11 +428,17 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_css_bundle",
+        "registered_bytes": 63332,
+        "registered_sha256": "32289d8747feddbc21cccedc6522f0f1ab2b18bf2a0c5d9a65356f8fdc9f5f29",
+        "prior_exact_local_match_2026_11_13": "Found in local Codex backup trees (63,332 bytes, exact register SHA-256) per STEPS_FABLE_5_2_ARCHIVNACHWEISE.md",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "historical_git_divergent_bytes": 63109,
+        "historical_git_divergent_sha256": "34f603614eae19caed79c0c752d7cc6a823707bc66c2fad4c72446dffea485fc",
+        "technical_provenance_2026_11_14": "Bandcamp player / CDN comparison documented in CSS_PROVENIENZ_2026-11-14.md",
+        "rights_and_permanent_archive_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -444,11 +462,17 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_css_bundle",
+        "registered_bytes": 63332,
+        "registered_sha256": "32289d8747feddbc21cccedc6522f0f1ab2b18bf2a0c5d9a65356f8fdc9f5f29",
+        "prior_exact_local_match_2026_11_13": "Found in local Codex backup trees (63,332 bytes, exact register SHA-256) per STEPS_FABLE_5_2_ARCHIVNACHWEISE.md",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "historical_git_divergent_bytes": 63109,
+        "historical_git_divergent_sha256": "34f603614eae19caed79c0c752d7cc6a823707bc66c2fad4c72446dffea485fc",
+        "technical_provenance_2026_11_14": "Bandcamp player / CDN comparison documented in CSS_PROVENIENZ_2026-11-14.md",
+        "rights_and_permanent_archive_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -472,11 +496,17 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_css_bundle",
+        "registered_bytes": 63332,
+        "registered_sha256": "32289d8747feddbc21cccedc6522f0f1ab2b18bf2a0c5d9a65356f8fdc9f5f29",
+        "prior_exact_local_match_2026_11_13": "Found in local Codex backup trees (63,332 bytes, exact register SHA-256) per STEPS_FABLE_5_2_ARCHIVNACHWEISE.md",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "historical_git_divergent_bytes": 63109,
+        "historical_git_divergent_sha256": "34f603614eae19caed79c0c752d7cc6a823707bc66c2fad4c72446dffea485fc",
+        "technical_provenance_2026_11_14": "Bandcamp player / CDN comparison documented in CSS_PROVENIENZ_2026-11-14.md",
+        "rights_and_permanent_archive_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -500,11 +530,17 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_css_bundle",
+        "registered_bytes": 63332,
+        "registered_sha256": "32289d8747feddbc21cccedc6522f0f1ab2b18bf2a0c5d9a65356f8fdc9f5f29",
+        "prior_exact_local_match_2026_11_13": "Found in local Codex backup trees (63,332 bytes, exact register SHA-256) per STEPS_FABLE_5_2_ARCHIVNACHWEISE.md",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "historical_git_divergent_bytes": 63109,
+        "historical_git_divergent_sha256": "34f603614eae19caed79c0c752d7cc6a823707bc66c2fad4c72446dffea485fc",
+        "technical_provenance_2026_11_14": "Bandcamp player / CDN comparison documented in CSS_PROVENIENZ_2026-11-14.md",
+        "rights_and_permanent_archive_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -526,11 +562,16 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_midi_package",
+        "registered_bytes": 0,
+        "registered_hash_placeholder": "PHYSICAL_MIDI_CORPUS_REVIEW",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "midi_files_in_historical_commit": 18,
+        "separate_readme_bytes": 1221,
+        "separate_readme_sha256_in_hist_commit": "9310d394969958035f660f0fa2f944b9197577bd57e2c9e262dfcf83c38cecb2",
+        "midi_provenance_content_and_rights_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -552,11 +593,16 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_midi_package",
+        "registered_bytes": 0,
+        "registered_hash_placeholder": "PHYSICAL_MIDI_CORPUS_REVIEW",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "midi_files_in_historical_commit": 10,
+        "separate_readme_bytes": 1072,
+        "separate_readme_sha256_in_hist_commit": "505bda9badf9f9e993ef800c1f7cb748e34f84c09cd684cfaf7c737b429718e2",
+        "midi_provenance_content_and_rights_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -578,11 +624,16 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_midi_package",
+        "registered_bytes": 0,
+        "registered_hash_placeholder": "PHYSICAL_MIDI_CORPUS_REVIEW",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "midi_files_in_historical_commit": 5,
+        "separate_readme_bytes": 1128,
+        "separate_readme_sha256_in_hist_commit": "3f3e49784c6829cb552a876ca855f59e17841ef6939d189b1a089a55080c433d",
+        "midi_provenance_content_and_rights_status": "OPEN_BLOCKED_EXTERNAL"
       }
     },
     {
@@ -604,11 +655,16 @@
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
       "status": "PENDING",
-      "local_repo_archive_hash_scan": {
-        "expected_sha256_in_case": null,
-        "archive_files_scanned": 350,
-        "exact_hash_matches_in_repo": [],
-        "missing_rights_clearance": true
+      "reconstructed_register_provenance": {
+        "category": "historical_midi_package",
+        "registered_bytes": 0,
+        "registered_hash_placeholder": "PHYSICAL_MIDI_CORPUS_REVIEW",
+        "historical_git_commit": "b42a990681ce5fd12c7756fb2ada962e01474521",
+        "historical_git_commit_accessible_locally": true,
+        "midi_files_in_historical_commit": 3,
+        "separate_readme_bytes": 1504,
+        "separate_readme_sha256_in_hist_commit": "fb4b73c952fed48e209595c1f8d314a600f20265e8a8646741be14c014e59e83",
+        "midi_provenance_content_and_rights_status": "OPEN_BLOCKED_EXTERNAL"
       }
     }
   ],
@@ -830,7 +886,7 @@
         "approval_status": "DRAFT_UNAPPROVED",
         "knowledge_type": "musical_convention",
         "statement": "Die Tritonussubstitution Db7 für G7 (Grundtonabstand 6 Halbtöne = Tritonus) beruht auf den identischen Guide Tones F und B/Cb (Tonklassen 5 und 11), deren Rollen als Terz und Septime sich vertauschen.",
-        "engine_verification": "G7 pcs=[2, 5, 7, 11] & Db7 pcs=[1, 5, 11] share guide-tone pcs {5, 11} (F and B/Cb)",
+        "engine_verification": "Full theoretical chord definitions via parse_chord(): G7 pitch classes=[2, 5, 7, 11] (G-B-D-F) and Db7 pitch classes=[1, 5, 8, 11] (Db-F-Ab-Cb); shared tritone guide-tone pitch classes={5, 11} (F and B/Cb). Note: a 5th-omitted shell voicing of Db7 (Db-F-Cb) uses pitch classes [1, 5, 11], distinct from the full 4-note theoretical chord [1, 5, 8, 11].",
         "source_basis": "Open Music Theory (Substitutions) / M04 Jazz CST",
         "work_needed": "Domain review sign-off & primary Jazz CST source locator"
       }

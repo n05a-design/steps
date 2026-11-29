@@ -27,7 +27,7 @@
         "Built 6 machine-readable registers + fixed FINAL-001..012"
       ],
       "tests_executed": [
-        "unittest discover (1082 run, 1080 pass, 2 skip, 0 fail)"
+        "unittest discover (1083 run, 1081 pass, 2 skip, 0 fail on a7bf1fb)"
       ],
       "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED_WITH_LIMITATIONS",
@@ -452,7 +452,7 @@
         "Implemented strict preflight args check, multi-shard GGUF hash, mandatory live key verification, per-record resume guard, stale lock PID check, cumulative metrics, model identity check, Latin-square order, atomic writes, human review scoring"
       ],
       "tests_executed": [
-        "tests/test_skill_benchmark_runner.py (10/10 PASS)"
+        "tests/test_skill_benchmark_runner.py (11/11 PASS)"
       ],
       "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "CORRECTED_AND_TESTED",
@@ -806,23 +806,25 @@
         "all"
       ],
       "source_references": [
-        "GitHub Actions #46231840640"
+        "GitHub Actions #46231840640",
+        "GitHub Actions Schedule #46260905902"
       ],
       "verification_method": "unittest_and_gh_cli",
       "evidence_ids": [
-        "EV-CI-01"
+        "EV-CI-01",
+        "EV-CI-SCHED-46260905902"
       ],
       "finding_ids": [],
       "implemented_changes": [
-        "Verified 1,082 tests executed: 1,080 passed, 2 skipped, 0 failed; PR #273 CI green"
+        "Verified 1,083 tests executed on a7bf1fb (1,081 passed, 2 skipped, 0 failed); PR #273 CI green; verified GitHub Actions calendar schedule run #46260905902 (2026-11-29T12:10:46Z, main c00c7aa) PASS with freshness check status=PASS"
       ],
       "tests_executed": [
-        "unittest discover + gh pr checks 273"
+        "unittest discover + gh pr checks 273 + gh run view 46260905902 + check_music_audit_freshness.py"
       ],
       "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
-      "status": "VERIFIED_WITH_LIMITATIONS",
-      "remaining_limitations": "Calendar-triggered Nightly/Weekly schedule on main remains NOT_RUN",
-      "external_dependency": "GitHub Actions schedule trigger",
+      "status": "VERIFIED",
+      "remaining_limitations": "None for CI/schedule execution; PR #273 remains Draft awaiting owner review",
+      "external_dependency": "Owner merge decision",
       "responsible_role": "CI Owner"
     },
     {
@@ -1046,6 +1048,7 @@
       "EV-SEC-01": "Pre-push git-blob scanner + GitHub Secret Scanning Guardrail",
       "EV-SHELL-01": "python -B -m glide_shell.selftest (13/13 PASS)",
       "EV-CI-01": "https://github.com/n05a-design/steps/actions/runs/46231840640",
+      "EV-CI-SCHED-46260905902": "https://github.com/n05a-design/steps/actions/runs/46260905902",
       "EV-REL-01": "scripts/verify_musical_release.py --report-only",
       "EV-FIND-01": "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md",
       "EV-MAT-30": "docs/audit/2026-11-29/registers/master_requirements_coverage_matrix.json",

@@ -45,6 +45,7 @@ powershell -ExecutionPolicy Bypass -File scripts/local_ai_benchmark.ps1 -Action 
   -QuestionsPath $q12 -VerifyKeyFile $k12 -GgufPaths $ggufs `
   -LmStudioVersion "0.4.29" -LlamaCppVersion "2.83.0" -GpuBackend "Vulkan" -GpuOffload "hybrid-vulkan" `
   -Quantization "Q4_K_M" -CpuThreads "16" -ArmOrder "latin_square" `
+  -ManualWeightVerification "Verified in LM Studio UI that loaded qwen/qwen3.8-27b points to hashed E:\llama\Qwen3.8-27B-Q4_K_M.gguf" `
   -TimeoutSeconds 1800 -MaxRuntimeSeconds 172800 -MaxContextTokens 8192 `
   -OutDir "$ev\pilot-live-qwen38-27b-96"
 
