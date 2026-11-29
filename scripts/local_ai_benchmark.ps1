@@ -27,6 +27,7 @@ param(
     [string]$Quantization = "Q4_K_M",
     [string]$ChatTemplate = "",
     [string]$CpuThreads = "",
+    [string]$ManualWeightVerification = "",
     [ValidateSet("latin_square", "fixed")]
     [string]$ArmOrder = "latin_square",
     [int]$TimeoutSeconds = 1800,
@@ -65,6 +66,7 @@ $pilotExtraArgs = @(
 if ($GpuOffload -ne "") { $pilotExtraArgs += @("--gpu-offload", $GpuOffload) }
 if ($ChatTemplate -ne "") { $pilotExtraArgs += @("--chat-template", $ChatTemplate) }
 if ($CpuThreads -ne "") { $pilotExtraArgs += @("--cpu-threads", $CpuThreads) }
+if ($ManualWeightVerification -ne "") { $pilotExtraArgs += @("--manual-weight-verification", $ManualWeightVerification) }
 if ($VerifyKeyFile -ne "") { $pilotExtraArgs += @("--verify-key-file", $VerifyKeyFile) }
 foreach ($gp in $GgufPaths) {
     if ($gp -ne "") { $pilotExtraArgs += @("--gguf-path", $gp) }
