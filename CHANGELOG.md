@@ -1,8 +1,12 @@
 # Änderungsprotokoll
 
-## Unreleased – 0.8.0-dev (2026-11-24)
+## Unreleased – 0.8.0-dev (2026-11-29)
 
 ### Hinzugefügt / Geändert
+- **Dauerhafte MVVE-Mutationsreferenz & providerunabhängige KI-Evaluations-Engine (2026-11-29, Draft-PR #273):**
+  - Eingefrorene, SHA-256-gebundene 56-Stellen-Mutationsreferenz (`tests/fixtures/mvve/mutation_cohort_v21.json`, `.sha256`, `README.md`) für reproduzierbare `--replay-v21`-Läufe ohne `git fetch 41acc91...` (inkl. `--current-witnesses`-Option und Schema-/ID-/Pfad-Validierung in `scripts/check_music_audit_mutations.py`).
+  - Providerunabhängige Local-&-Cloud-A/B/C/D-Evaluations-Engine (`scripts/run_skill_benchmark_pilot.py`, `scripts/local_ai_benchmark.ps1`, `tests/test_skill_benchmark_runner.py`): Loopback-gesicherter LM-Studio-Adapter ohne Proxy/Redirect/Cloud-Fallback (konfiguriert für `qwen/qwen3.8-27b`, 8.192 Kontext, 1.800 s Timeout), optionaler OpenAI-Adapter (\$6,00-Limit), echtes Function Calling (`knowledge_query`, `recognize_chord_midi`), Race-freie Projektsperre (`_project_lock_update`), atomare Nachweisdateien, ausbalancierte `latin_square`-Reihenfolge und strikte Validierung verblindeter Fachbewertungen.
+  - Sechs maschinenlesbare Audit-, Wissens-, Graph-, Skill-, Schnittstellen- und Soll-Ist-Register inkl. 13 `DRAFT_UNAPPROVED`-Claim-Kandidaten und `SRC-033`-Recherche unter [`docs/audit/2026-11-29/`](docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md) (empirische Modellläufe und 10 musikalische Release-Bereiche bleiben ausdrücklich `NOT_RUN` bzw. `BLOCKED`).
 - **Windows-Dateisperren und Musikprüfung.** STEPS prüft aktive Projektbesitzer mit einem Prozesshandle, ohne ein Windows-Konsolensignal auszulösen. Der SMF-VLQ-Codec prüft die Vier-Byte-Grenze in beide Richtungen. MVVE vergleicht weitere Akkorderweiterungen und ergänzt generierte Mutationen, Parser-Eigenschaften und transponierte Exportfälle. [Nachweise](docs/audit/2026-11-28/MVVE_V21.md)
 - **MVVE-Musikprüfung.** Unabhängige Referenzfälle für Tonhöhen, Akkorde, Skalen, Harmonisierung, Bassrollen und exakte Akkorderkennung. Die bestehende Zufallsprüfung meldet Infrastrukturfehler und speichert reproduzierbare Fälle. Technische PR-, Zeitplan- und Release-Prüfungen wurden erweitert. [Nachweise und offene Freigaben](docs/audit/2026-11-27/MVVE_V2.md)
 - **Keyboard, Skalen und Übungen.** Alterierte und erweiterte Basstöne erhalten ihre musikalische Rolle ohne widersprüchliche klassische Bezifferung. Skalen und Übungsdefinitionen prüfen ihre Werte beim Erstellen. Bei einer leeren Antwort zeigen Übungen mit Sollregister auch die fehlenden konkreten Töne.
