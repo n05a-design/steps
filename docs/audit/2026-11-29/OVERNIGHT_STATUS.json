@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "branch": "codex/steps-overnight-readiness",
+  "reference_commit": "7972f1357f63bda05cd91f8aa8eaa8f2171e37e8",
+  "checkpoint_commit": "3c24a3a5d8fa6175aab5c5cf509c7bd8b0b1e207",
+  "decisions": {
+    "storage": "NOT_VERIFIED",
+    "privacy": "PRIVACY_BLOCKED",
+    "runtime_logging": "PENDING_RUNTIME_VERIFICATION",
+    "model_identity": "NOT_VERIFIED",
+    "historical_public": "HISTORICAL_PUBLIC_CALIBRATION_PASS",
+    "current_public": "NOT_RUN",
+    "infrastructure": "BENCHMARK_INFRASTRUCTURE_READY",
+    "final_configuration": "NOT_FROZEN",
+    "private_pilot": "NOT_READY"
+  },
+  "packages": [
+    {
+      "id": "REF",
+      "package": "Benchmark reference",
+      "initial_state": "Historical clean revision and public evidence",
+      "work": "Reused Git anchors and canonical prompt/skill/schema fingerprints",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+        "docs/audit/2026-11-29/OVERNIGHT_READINESS.md",
+        "docs/audit/2026-11-29/OVERNIGHT_STATUS.json"
+      ],
+      "function": "Explicit per-arm fingerprint ledger",
+      "verification": "4 historical evidence hashes verified; canonical prompt and schema hashes recomputed",
+      "status": "COMPLETED_VERIFIED",
+      "remaining": "Replacement runtime excluded",
+      "revision": "7972f1357f63bda05cd91f8aa8eaa8f2171e37e8"
+    },
+    {
+      "id": "P0-PRIV",
+      "package": "Privacy and local logs",
+      "initial_state": "Historical public trace and saved redaction settings",
+      "work": "Inspected ACLs, six derived dry-run stores, logging settings, process and sync state",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+        "docs/audit/2026-11-29/OVERNIGHT_READINESS.md",
+        "docs/audit/2026-11-29/OVERNIGHT_STATUS.json"
+      ],
+      "function": "Restricted run root verified and privacy handoff documented",
+      "verification": "Read-only inspection using public markers",
+      "status": "BLOCKED_PRIVACY",
+      "remaining": "Input/derived artifact ACLs and PENDING_RUNTIME_VERIFICATION",
+      "revision": "this evidence commit"
+    },
+    {
+      "id": "P0-ARMB",
+      "package": "Supplemental arm B",
+      "initial_state": "Answer recovered from public trace",
+      "work": "Classified export issue and checked separate canonical report",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+        "docs/audit/2026-11-29/OVERNIGHT_READINESS.md",
+        "docs/audit/2026-11-29/OVERNIGHT_STATUS.json"
+      ],
+      "function": "Failure provenance documented",
+      "verification": "Raw hashes and recovered stop/token stats verified",
+      "status": "COMPLETED_VERIFIED",
+      "remaining": "Precise original write exception not present in available evidence",
+      "revision": "3c24a3a"
+    },
+    {
+      "id": "P0-EXEC",
+      "package": "Canonical execution preparation",
+      "initial_state": "Existing strict runner and helper",
+      "work": "Updated PowerShell actions, identity, resume, review and storage commands",
+      "files": [
+        "scripts/run_skill_benchmark_pilot.py",
+        "scripts/local_ai_benchmark.ps1",
+        "tests/test_skill_benchmark_runner.py",
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+        "docs/audit/2026-11-29/OVERNIGHT_READINESS.md",
+        "docs/audit/2026-11-29/OVERNIGHT_STATUS.json"
+      ],
+      "function": "Absolute helper invocation and correct child exit code",
+      "verification": "Native PowerShell 5.1 forwarding, offline server exit 2, Markdown command syntax",
+      "status": "COMPLETED_VERIFIED",
+      "remaining": "Current preflight and private run NOT_RUN",
+      "revision": "2accb21 plus this evidence commit"
+    },
+    {
+      "id": "P1-RESUME",
+      "package": "Long-run robustness",
+      "initial_state": "Atomic exports and resumable journal existed",
+      "work": "Pause on local transport or model failure, make journal durability and export failures visible",
+      "files": [
+        "scripts/run_skill_benchmark_pilot.py",
+        "scripts/local_ai_benchmark.ps1",
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "function": "Fsync, JSONL line boundary checks, exit 130, explicit export and timeout diagnostics",
+      "verification": "10 runner tests including mocked timeout, mismatched identity, locked export and no duplicate generation",
+      "status": "COMPLETED_VERIFIED",
+      "remaining": "Storage loss during initial write can still prevent recovery; native long run not exercised",
+      "revision": "2accb21, 643dba6"
+    },
+    {
+      "id": "P1-PERF",
+      "package": "Performance and prompt overhead",
+      "initial_state": "Four public cases, arm B and cap probes",
+      "work": "Recomputed historic aggregates and projections using all public evidence",
+      "files": [
+        "scripts/summarize_skill_benchmark_performance.py",
+        "docs/audit/2026-11-29/evidence/local-qwen38/performance-summary.json",
+        "docs/audit/2026-11-29/SKILL_AND_PROVENANCE_CANDIDATES.md"
+      ],
+      "function": "Read-only performance summarizer and elapsed dispatch metric",
+      "verification": "Reproduced 4 case metrics, 10 runtime requests and 79 host samples",
+      "status": "COMPLETED_VERIFIED",
+      "remaining": "Historical GPU, tool elapsed, component tokenization and exact runtime joins unavailable",
+      "revision": "8fd8391, 643dba6"
+    },
+    {
+      "id": "P1-REVIEW",
+      "package": "Rubric and statistics",
+      "initial_state": "Canonical 11-field rubric and blinded pairing",
+      "work": "Prepared diagnostic crosswalk, technical versus musical labels, six contrasts and question-cluster analysis",
+      "files": [
+        "docs/audit/2026-11-29/BENCHMARK_REVIEW_PROTOCOL.md"
+      ],
+      "function": "Supplemental review protocol",
+      "verification": "Canonical scorer covered by synthetic runner tests",
+      "status": "COMPLETED_PENDING_HUMAN_REVIEW",
+      "remaining": "Private scoring NOT_RUN",
+      "revision": "e0caff9"
+    },
+    {
+      "id": "P1-SOURCE",
+      "package": "CAL-02 provenance",
+      "initial_state": "Three approved claims with shared locator",
+      "work": "Compared source catalog, serializer and historical final response",
+      "files": [
+        "docs/audit/2026-11-29/SKILL_AND_PROVENANCE_CANDIDATES.md"
+      ],
+      "function": "Claim-level structured provenance candidate and public regression probe",
+      "verification": "Direct public dispatcher query returned the expected claim",
+      "status": "PREPARED_PENDING_MODEL",
+      "remaining": "Causal and efficacy tests NOT_RUN; no publication",
+      "revision": "e0caff9"
+    },
+    {
+      "id": "P2-KNOW",
+      "package": "Knowledge candidate refinements",
+      "initial_state": "13 existing draft claims",
+      "work": "Added examples, counterexamples and scoped statements",
+      "files": [
+        "docs/audit/2026-11-29/registers/open_27_cases_and_13_adapter_causes.json"
+      ],
+      "function": "13 draft refinements",
+      "verification": "13 approval gates, deterministic examples on pitch, chords, scale and PPQ",
+      "status": "COMPLETED_PENDING_HUMAN_REVIEW",
+      "remaining": "Style musicology, exact 130 BPM evidence and rights sign-off open",
+      "revision": "4339c5a"
+    },
+    {
+      "id": "P2-GRAPH",
+      "package": "Historical graph definitions",
+      "initial_state": "Six existing proposals",
+      "work": "Added review examples to two proposals; retained remaining cases and all restrictions",
+      "files": [
+        "knowledge/relations/NODE_DEFINITION_PROPOSALS.json"
+      ],
+      "function": "Register-matched pitch example and onset/accent counterexample",
+      "verification": "Graph audit unit tests and preservation flags",
+      "status": "COMPLETED_PENDING_HUMAN_REVIEW",
+      "remaining": "Historical definition and production guards still false",
+      "revision": "4339c5a"
+    },
+    {
+      "id": "P2-PUBLIC",
+      "package": "Independent public music theory catalog",
+      "initial_state": "Four canonical calibrations and existing public knowledge cases",
+      "work": "Added 15 independently written draft probes",
+      "files": [
+        "docs/audit/2026-11-29/PUBLIC_MUSIC_THEORY_CASES.json"
+      ],
+      "function": "Public cases with expected facts, alternatives, failure rules and optional tool arguments",
+      "verification": "Unique IDs, no exact calibration prompt duplicates, three direct tool probes, deterministic examples",
+      "status": "COMPLETED_PENDING_HUMAN_REVIEW",
+      "remaining": "Public model runs and independent review NOT_RUN",
+      "revision": "e0caff9"
+    },
+    {
+      "id": "P2-SKILL",
+      "package": "Second-generation skill candidates",
+      "initial_state": "Historical public errors and verbose inline skills",
+      "work": "Drafted compact instructions for notation, chord roles, provenance, ambiguity, tool behavior and pedagogy",
+      "files": [
+        "docs/audit/2026-11-29/SKILL_AND_PROVENANCE_CANDIDATES.md"
+      ],
+      "function": "Separately reviewable skill and schema candidates",
+      "verification": "Reference system prompts recomputed; no candidate generated model answers",
+      "status": "PREPARED_PENDING_MODEL",
+      "remaining": "Efficacy tests NOT_RUN",
+      "revision": "e0caff9"
+    },
+    {
+      "id": "P3-MODELS",
+      "package": "Two-model comparison",
+      "initial_state": "Provider and model identity binding existed",
+      "work": "Prepared two-model x A/B/C/D with separate results and runtime attestation",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+        "docs/audit/2026-11-29/OVERNIGHT_READINESS.md",
+        "docs/audit/2026-11-29/OVERNIGHT_STATUS.json"
+      ],
+      "function": "Model comparison design",
+      "verification": "Manifest mismatch coverage via existing synthetic tests",
+      "status": "PREPARED_PENDING_MODEL",
+      "remaining": "9B installation and measurements not authorized; MTP NOT_RUN",
+      "revision": "this evidence commit"
+    },
+    {
+      "id": "P3-TRACE",
+      "package": "TRACE-001 to TRACE-004",
+      "initial_state": "Four open maintenance findings",
+      "work": "Added reverse AST diff, complete flag classification, native argument recording, and commit validation",
+      "files": [
+        "scripts/check_documentation_consistency.py",
+        "docs/engineering/COMPONENT_TRACEABILITY_REGISTRY.json",
+        "tests/test_documentation_consistency.py"
+      ],
+      "function": "All four trace checks",
+      "verification": "8 documentation tests including actual powershell.exe invocation",
+      "status": "COMPLETED_VERIFIED",
+      "remaining": "Actual PowerShell test is Windows-only",
+      "revision": "e102252"
+    },
+    {
+      "id": "P3-HUMAN",
+      "package": "Owner and specialist reviews",
+      "initial_state": "27 PENDING and 10 release areas BLOCKED",
+      "work": "Linked each pending group to decisions and evidence plus relevant release areas",
+      "files": [
+        "docs/audit/2026-11-29/FACHABNAHME_KLAVIERSPIELER_PAKET.md"
+      ],
+      "function": "Owner decision worksheet in existing packet",
+      "verification": "Validated 27 register cases and links",
+      "status": "COMPLETED_PENDING_HUMAN_REVIEW",
+      "remaining": "Musical, DAW, rights and owner decisions open",
+      "revision": "e0caff9"
+    },
+    {
+      "id": "EXT-STORAGE",
+      "package": "Replacement storage and model",
+      "initial_state": "Prior installation damaged; replacement transfer underway",
+      "work": "Checked file presence and volume status using metadata only",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+        "docs/audit/2026-11-29/OVERNIGHT_READINESS.md",
+        "docs/audit/2026-11-29/OVERNIGHT_STATUS.json"
+      ],
+      "function": "Recorded concrete storage dependency",
+      "verification": "F: Healthy / OK, main model .part, no listener on port 1234",
+      "status": "BLOCKED_STORAGE",
+      "remaining": "Storage decision, backup, sequential file verification and loaded model binding open",
+      "revision": "this evidence commit"
+    },
+    {
+      "id": "EXT-PILOT",
+      "package": "Private empirical run",
+      "initial_state": "Historical public pass; current model unavailable",
+      "work": "Prepared exact future commands only",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+        "docs/audit/2026-11-29/OVERNIGHT_READINESS.md",
+        "docs/audit/2026-11-29/OVERNIGHT_STATUS.json"
+      ],
+      "function": "Launch, interrupt, resume, blind and score runbook",
+      "verification": "No private key/question use, generation or scoring in this assignment",
+      "status": "NOT_RUN",
+      "remaining": "Requires verified storage, privacy, weights, public pass, frozen config and authorization",
+      "revision": "this evidence commit"
+    }
+  ]
+}
