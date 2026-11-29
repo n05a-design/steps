@@ -1,0 +1,1633 @@
+{
+  "schema_version": 1,
+  "cohort_id": "mvve-v2.1-generated-56",
+  "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+  "generator_version": "mvve-v2.1-ast-sampler-limit4",
+  "count": 56,
+  "mutations": [
+    {
+      "id": "AST-interval-21-21-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/interval.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        689,
+        690
+      ],
+      "source_lines": [
+        21,
+        21
+      ],
+      "source_context": {
+        "text": "class ChromaticInterval(IntEnum):\n    \"\"\"Standard chromatic intervals in semitones within the octave.\"\"\"\n    PERFECT_UNISON = 0\n    MINOR_SECOND = 1\n    MAJOR_SECOND = 2\n",
+        "relative_span": [
+          126,
+          127
+        ]
+      },
+      "source_sha256": "ff71a97798da23c6467d4272a379ed00d3ad193ab4e6f5f22399fe1440127ed0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_theory_core.TestTheoryCoreIntervals",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_compound_intervals_and_written_unison"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-interval-97-30-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/interval.py",
+      "original": "1",
+      "replacement": "2",
+      "source_span": [
+        3433,
+        3434
+      ],
+      "source_lines": [
+        97,
+        97
+      ],
+      "source_context": {
+        "text": "    def octaves(self) -> int:\n        \"\"\"Returns the number of whole octaves spanned.\"\"\"\n        return (self.number - 1) // 7\n\n    @property\n",
+        "relative_span": [
+          119,
+          120
+        ]
+      },
+      "source_sha256": "ff71a97798da23c6467d4272a379ed00d3ad193ab4e6f5f22399fe1440127ed0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_theory_core.TestTheoryCoreIntervals",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_compound_intervals_and_written_unison"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-interval-129-17-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/interval.py",
+      "original": "self.quality == 'd'",
+      "replacement": "(self.quality != 'd')",
+      "source_span": [
+        4522,
+        4541
+      ],
+      "source_lines": [
+        129,
+        129
+      ],
+      "source_context": {
+        "text": "            elif self.quality == 'A':\n                delta = 1\n            elif self.quality == 'd':\n                delta = -2\n            elif self.quality == 'dd':\n",
+        "relative_span": [
+          81,
+          100
+        ]
+      },
+      "source_sha256": "ff71a97798da23c6467d4272a379ed00d3ad193ab4e6f5f22399fe1440127ed0",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_theory_core.TestTheoryCoreIntervals",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_compound_intervals_and_written_unison"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-interval-229-22-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/interval.py",
+      "original": "1",
+      "replacement": "2",
+      "source_span": [
+        8233,
+        8234
+      ],
+      "source_lines": [
+        229,
+        229
+      ],
+      "source_context": {
+        "text": "    simple_num = (number - 1) % 7 + 1\n    octaves = (number - 1) // 7\n    base_semitones = {1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11}\n    base = octaves * 12 + base_semitones[simple_num]\n    delta = semi_diff - base\n",
+        "relative_span": [
+          92,
+          93
+        ]
+      },
+      "source_sha256": "ff71a97798da23c6467d4272a379ed00d3ad193ab4e6f5f22399fe1440127ed0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_theory_core.TestTheoryCoreIntervals",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_compound_intervals_and_written_unison"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-chord-29-24-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/chord.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        1130,
+        1131
+      ],
+      "source_lines": [
+        29,
+        29
+      ],
+      "source_context": {
+        "text": "    '': {\n        'aliases': ['', 'maj', 'M'],\n        'theoretical': (0, 4, 7),\n        'voiced': (0, 4, 7),\n        'category': 'TRIAD'\n",
+        "relative_span": [
+          71,
+          72
+        ]
+      },
+      "source_sha256": "5c0bfa0b508f9910c7ef5b1802710067f56850fb0f122124320c8de2a563776a",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_reference_profiles_exercise_the_product",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_export_voicing_preserves_major_third_and_perfect_fifth_where_required"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-chord-98-25-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/chord.py",
+      "original": "7",
+      "replacement": "8",
+      "source_span": [
+        2841,
+        2842
+      ],
+      "source_lines": [
+        98,
+        98
+      ],
+      "source_context": {
+        "text": "        'aliases': ['7', 'dom7'],\n        'theoretical': (0, 4, 7, 10),\n        'voiced': (0, 4, 7, 10),\n        'category': 'SEVENTH'\n    },\n",
+        "relative_span": [
+          97,
+          98
+        ]
+      },
+      "source_sha256": "5c0bfa0b508f9910c7ef5b1802710067f56850fb0f122124320c8de2a563776a",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_reference_profiles_exercise_the_product",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_export_voicing_preserves_major_third_and_perfect_fifth_where_required"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-chord-160-22-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/chord.py",
+      "original": "4",
+      "replacement": "5",
+      "source_span": [
+        4615,
+        4616
+      ],
+      "source_lines": [
+        160,
+        160
+      ],
+      "source_context": {
+        "text": "        'aliases': ['maj9', '^9', 'M9', 'Δ9'],\n        'theoretical': (0, 4, 7, 11, 14),\n        'voiced': (0, 4, 11, 14),  # Omits 5th\n        'category': 'EXTENDED'\n    },\n",
+        "relative_span": [
+          112,
+          113
+        ]
+      },
+      "source_sha256": "5c0bfa0b508f9910c7ef5b1802710067f56850fb0f122124320c8de2a563776a",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_reference_profiles_exercise_the_product",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_export_voicing_preserves_major_third_and_perfect_fifth_where_required"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-chord-213-30-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/chord.py",
+      "original": "7",
+      "replacement": "8",
+      "source_span": [
+        6303,
+        6304
+      ],
+      "source_lines": [
+        213,
+        213
+      ],
+      "source_context": {
+        "text": "    'm11': {\n        'aliases': ['m11', 'min11', '-11'],\n        'theoretical': (0, 3, 7, 10, 14, 17),\n        'voiced': (0, 3, 10, 14, 17),\n        'category': 'EXTENDED'\n",
+        "relative_span": [
+          87,
+          88
+        ]
+      },
+      "source_sha256": "5c0bfa0b508f9910c7ef5b1802710067f56850fb0f122124320c8de2a563776a",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_reference_profiles_exercise_the_product",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_export_voicing_preserves_major_third_and_perfect_fifth_where_required"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-scale-61-19-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/scale.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        1795,
+        1796
+      ],
+      "source_lines": [
+        61,
+        61
+      ],
+      "source_context": {
+        "text": "        name=\"ionian\",\n        aliases=(\"ionian\", \"major\", \"dur\", \"major_scale\", \"dur_skala\"),\n        intervals=(0, 2, 4, 5, 7, 9, 11),\n        category=ModeCategory.DIATONIC_MAJOR,\n        characteristic_intervals=(4, 11),  # Major 3rd and Major 7th\n",
+        "relative_span": [
+          114,
+          115
+        ]
+      },
+      "source_sha256": "18eebd367799c957bf14f6bdd637a4a59151a0da6abc4825b061a74dc8da9097",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_reference_profiles_exercise_the_product",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_mixolydian_profile_highlights_dominant_guide_tones"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-scale-103-34-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/scale.py",
+      "original": "4",
+      "replacement": "5",
+      "source_span": [
+        3809,
+        3810
+      ],
+      "source_lines": [
+        103,
+        103
+      ],
+      "source_context": {
+        "text": "        intervals=(0, 2, 4, 5, 7, 9, 10),\n        category=ModeCategory.DIATONIC_MAJOR,\n        characteristic_intervals=(4, 10),  # Major 3rd with Minor 7th (b7)\n        avoid_notes=(5,),  # 4th is avoid note against major 3rd\n        triad_qualities=(\"\", \"m\", \"dim\", \"\", \"m\", \"m\", \"\"),\n",
+        "relative_span": [
+          122,
+          123
+        ]
+      },
+      "source_sha256": "18eebd367799c957bf14f6bdd637a4a59151a0da6abc4825b061a74dc8da9097",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_reference_profiles_exercise_the_product",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_mixolydian_profile_highlights_dominant_guide_tones"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-scale-155-28-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/scale.py",
+      "original": "7",
+      "replacement": "8",
+      "source_span": [
+        6232,
+        6233
+      ],
+      "source_lines": [
+        155,
+        155
+      ],
+      "source_context": {
+        "text": "        name=\"major_pentatonic\",\n        aliases=(\"major_pentatonic\", \"dur_pentatonik\", \"pentatonic_major\"),\n        intervals=(0, 2, 4, 7, 9),\n        category=ModeCategory.PENTATONIC,\n        characteristic_intervals=(4, 9),\n",
+        "relative_span": [
+          137,
+          138
+        ]
+      },
+      "source_sha256": "18eebd367799c957bf14f6bdd637a4a59151a0da6abc4825b061a74dc8da9097",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_reference_profiles_exercise_the_product",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_mixolydian_profile_highlights_dominant_guide_tones"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-scale-207-28-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/scale.py",
+      "original": "5",
+      "replacement": "6",
+      "source_span": [
+        8071,
+        8072
+      ],
+      "source_lines": [
+        207,
+        207
+      ],
+      "source_context": {
+        "text": "        name=\"diminished_whole_half\",\n        aliases=(\"diminished_whole_half\", \"ganzton_halfton\", \"whole_half_diminished\"),\n        intervals=(0, 2, 3, 5, 6, 8, 9, 11),\n        category=ModeCategory.SYMMETRIC,\n        characteristic_intervals=(2, 3, 6, 9, 11),\n",
+        "relative_span": [
+          153,
+          154
+        ]
+      },
+      "source_sha256": "18eebd367799c957bf14f6bdd637a4a59151a0da6abc4825b061a74dc8da9097",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_reference_profiles_exercise_the_product",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_mixolydian_profile_highlights_dominant_guide_tones"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-pitch-27-20-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/pitch.py",
+      "original": "69",
+      "replacement": "70",
+      "source_span": [
+        725,
+        727
+      ],
+      "source_lines": [
+        27,
+        27
+      ],
+      "source_context": {
+        "text": "# Standard frequency reference for A4\nA4_STANDARD_FREQ: float = 440.0\nA4_MIDI_NOTE: int = 69\nMIDDLE_C_MIDI_NOTE: int = 60\n\n",
+        "relative_span": [
+          90,
+          92
+        ]
+      },
+      "source_sha256": "fa446febb2db1f3b80c42bf44812c42fa53e003d920a5bcb3aaa30d6cd2db5c1",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_notation_contract",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_note_spelling_distinguishes_double_and_triple_alteration"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-pitch-123-52-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/pitch.py",
+      "original": "2",
+      "replacement": "3",
+      "source_span": [
+        3140,
+        3141
+      ],
+      "source_lines": [
+        123,
+        123
+      ],
+      "source_context": {
+        "text": "                f\"Invalid diatonic step: '{self.step}'. Must be one of {DIATONIC_STEPS}.\"\n            )\n        if type(self.alteration) is not int or not -2 <= self.alteration <= 2:\n            raise InvalidAlterationError(\n                f\"Alteration must be an integer between -2 and +2, got {self.alteration}.\"\n",
+        "relative_span": [
+          156,
+          157
+        ]
+      },
+      "source_sha256": "fa446febb2db1f3b80c42bf44812c42fa53e003d920a5bcb3aaa30d6cd2db5c1",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_notation_contract",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_note_spelling_distinguishes_double_and_triple_alteration"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-pitch-220-12-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/pitch.py",
+      "original": "4",
+      "replacement": "5",
+      "source_span": [
+        7656,
+        7657
+      ],
+      "source_lines": [
+        220,
+        220
+      ],
+      "source_context": {
+        "text": "            2: ('D', 0),\n            3: ('E', -1) if self.alteration <= 0 else ('D', 1),\n            4: ('E', 0),\n            5: ('F', 0),\n            6: ('F', 1) if self.alteration >= 0 else ('G', -1),\n",
+        "relative_span": [
+          101,
+          102
+        ]
+      },
+      "source_sha256": "fa446febb2db1f3b80c42bf44812c42fa53e003d920a5bcb3aaa30d6cd2db5c1",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_notation_contract",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_note_spelling_distinguishes_double_and_triple_alteration"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-pitch-268-17-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/pitch.py",
+      "original": "self.alteration == -1",
+      "replacement": "(self.alteration != -1)",
+      "source_span": [
+        9482,
+        9503
+      ],
+      "source_lines": [
+        268,
+        268
+      ],
+      "source_context": {
+        "text": "            if self.alteration == 0:\n                base_str = 'H'\n            elif self.alteration == -1:\n                base_str = 'B'\n            elif self.alteration == -2:\n",
+        "relative_span": [
+          85,
+          106
+        ]
+      },
+      "source_sha256": "fa446febb2db1f3b80c42bf44812c42fa53e003d920a5bcb3aaa30d6cd2db5c1",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_notation_contract",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_note_spelling_distinguishes_double_and_triple_alteration"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-inversion-71-35-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/inversion.py",
+      "original": "len(pcs) == 4",
+      "replacement": "(len(pcs) != 4)",
+      "source_span": [
+        2265,
+        2278
+      ],
+      "source_lines": [
+        71,
+        71
+      ],
+      "source_context": {
+        "text": "    \"\"\"\n    # Complete four-tone recipes take precedence over partial matches.\n    if is_seventh is not False and len(pcs) == 4:\n        for root in sorted(pcs):\n            if {(p - root) % 12 for p in pcs} in _SEVENTH_RECIPES:\n",
+        "relative_span": [
+          114,
+          127
+        ]
+      },
+      "source_sha256": "0aee00f1d8b1d00e4d83687721d9da52f6a70b6c6d1265eeecbb3f9772a9c390",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_chord_inversion",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_full_diminished_seventh_keeps_seventh_figures_without_root_hint"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-inversion-85-13-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/inversion.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        2777,
+        2778
+      ],
+      "source_lines": [
+        85,
+        85
+      ],
+      "source_context": {
+        "text": "            {0, 3, 6},  # Diminished\n            {0, 4, 8},  # Augmented\n            {0, 2, 7},  # Sus2\n            {0, 5, 7},  # Sus4\n        ):\n",
+        "relative_span": [
+          86,
+          87
+        ]
+      },
+      "source_sha256": "0aee00f1d8b1d00e4d83687721d9da52f6a70b6c6d1265eeecbb3f9772a9c390",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_chord_inversion",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_full_diminished_seventh_keeps_seventh_figures_without_root_hint"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-inversion-126-26-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/inversion.py",
+      "original": "12",
+      "replacement": "13",
+      "source_span": [
+        4395,
+        4397
+      ],
+      "source_lines": [
+        126,
+        126
+      ],
+      "source_context": {
+        "text": "    pcs = {n % 12 for n in midi_list}\n    bass_note = min(midi_list)\n    bass_pc = bass_note % 12\n\n    if root_pitch_class is None:\n",
+        "relative_span": [
+          95,
+          97
+        ]
+      },
+      "source_sha256": "0aee00f1d8b1d00e4d83687721d9da52f6a70b6c6d1265eeecbb3f9772a9c390",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_chord_inversion",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_full_diminished_seventh_keeps_seventh_figures_without_root_hint"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-inversion-181-12-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/theory/inversion.py",
+      "original": "dist == 2",
+      "replacement": "(dist != 2)",
+      "source_span": [
+        6820,
+        6829
+      ],
+      "source_lines": [
+        181,
+        181
+      ],
+      "source_context": {
+        "text": "        relative = {(pc - root_pc) % 12 for pc in pcs}\n        suspension = (\n            dist == 2 and relative == {0, 2, 7}\n            or dist == 5 and relative in ({0, 5, 7}, {0, 5, 7, 10})\n        )\n",
+        "relative_span": [
+          90,
+          99
+        ]
+      },
+      "source_sha256": "0aee00f1d8b1d00e4d83687721d9da52f6a70b6c6d1265eeecbb3f9772a9c390",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_chord_inversion",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_full_diminished_seventh_keeps_seventh_figures_without_root_hint"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-recognition-32-10-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/recognition.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        1380,
+        1381
+      ],
+      "source_lines": [
+        32,
+        32
+      ],
+      "source_context": {
+        "text": "# Context-free default spelling per pitch class (same table as beginner_voicing).\n_DEFAULT_SPELLINGS: tuple[tuple[str, int], ...] = (\n    (\"C\", 0), (\"C\", 1), (\"D\", 0), (\"E\", -1), (\"E\", 0), (\"F\", 0),\n    (\"F\", 1), (\"G\", 0), (\"A\", -1), (\"A\", 0), (\"B\", -1), (\"B\", 0),\n)\n",
+        "relative_span": [
+          144,
+          145
+        ]
+      },
+      "source_sha256": "d3c10564c225eff804633354d5ec04dfd44feebe3ed12e562a3bd53906baeb7b",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_mvve_regressions.MusicalAuditRegressions.test_recognition_preserves_exact_candidates_under_doubling_and_translation",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_recognition_best_supported_keeps_exact_first_and_actual_bass"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-recognition-102-31-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/recognition.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        3898,
+        3899
+      ],
+      "source_lines": [
+        102,
+        102
+      ],
+      "source_context": {
+        "text": "    def best_supported(self) -> Optional[ChordCandidate]:\n        \"\"\"First candidate in deterministic order; *not* a claim of the single correct reading.\"\"\"\n        return self.candidates[0] if self.candidates else None\n\n\n",
+        "relative_span": [
+          188,
+          189
+        ]
+      },
+      "source_sha256": "d3c10564c225eff804633354d5ec04dfd44feebe3ed12e562a3bd53906baeb7b",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_mvve_regressions.MusicalAuditRegressions.test_recognition_preserves_exact_candidates_under_doubling_and_translation",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_recognition_best_supported_keeps_exact_first_and_actual_bass"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-recognition-152-21-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/recognition.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        6019,
+        6020
+      ],
+      "source_lines": [
+        152,
+        152
+      ],
+      "source_context": {
+        "text": "\n    played_set = set(pcs)\n    bass_pc = played[0] % 12\n    doubled = len(played) > len(pcs)\n    key_pcs = {int(s.pitch_class) for s in key.spellings} if key is not None else None\n",
+        "relative_span": [
+          48,
+          49
+        ]
+      },
+      "source_sha256": "d3c10564c225eff804633354d5ec04dfd44feebe3ed12e562a3bd53906baeb7b",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_mvve_regressions.MusicalAuditRegressions.test_recognition_preserves_exact_candidates_under_doubling_and_translation",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_recognition_best_supported_keeps_exact_first_and_actual_bass"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-recognition-188-54-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/recognition.py",
+      "original": "1",
+      "replacement": "2",
+      "source_span": [
+        7776,
+        7777
+      ],
+      "source_lines": [
+        188,
+        188
+      ],
+      "source_context": {
+        "text": "                continue\n            order = (\n                0 if kind is CandidateKind.EXACT else 1 if kind is CandidateKind.STANDARD_VOICING else 2,\n                0 if root_pc == bass_pc else 1,\n                _CATEGORY_ORDER.get(template[\"category\"], 9),\n",
+        "relative_span": [
+          101,
+          102
+        ]
+      },
+      "source_sha256": "d3c10564c225eff804633354d5ec04dfd44feebe3ed12e562a3bd53906baeb7b",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_mvve_regressions.MusicalAuditRegressions.test_recognition_preserves_exact_candidates_under_doubling_and_translation",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_recognition_best_supported_keeps_exact_first_and_actual_bass"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-practice-55-19-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/practice.py",
+      "original": "1",
+      "replacement": "2",
+      "source_span": [
+        2365,
+        2366
+      ],
+      "source_lines": [
+        55,
+        55
+      ],
+      "source_context": {
+        "text": "    review_status: ReviewStatus = \"AI_DRAFT_UNREVIEWED\"\n    publishable: bool = False\n    version: int = 1\n\n    def __post_init__(self) -> None:\n",
+        "relative_span": [
+          105,
+          106
+        ]
+      },
+      "source_sha256": "654a85fe8492fa0234e4e452cebf980dc8bd5cb1fd8d46235d45a4ea1aaa9924",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_combinations.MusicalCombinationAudit.test_practice_register_bass_and_publication_boundary",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_practice_pilot_contract_starts_at_v1"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-practice-81-32-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/practice.py",
+      "original": "self.review_status == \"AI_DRAFT_UNREVIEWED\"",
+      "replacement": "(self.review_status != 'AI_DRAFT_UNREVIEWED')",
+      "source_span": [
+        4160,
+        4203
+      ],
+      "source_lines": [
+        81,
+        81
+      ],
+      "source_context": {
+        "text": "        if type(self.publishable) is not bool:\n            raise ValueError(\"Publishable must be a boolean.\")\n        if self.publishable and self.review_status == \"AI_DRAFT_UNREVIEWED\":\n            raise ValueError(\"Unreviewed exercises cannot be publishable.\")\n\n",
+        "relative_span": [
+          142,
+          185
+        ]
+      },
+      "source_sha256": "654a85fe8492fa0234e4e452cebf980dc8bd5cb1fd8d46235d45a4ea1aaa9924",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_music_audit_combinations.MusicalCombinationAudit.test_practice_register_bass_and_publication_boundary",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_practice_pilot_contract_starts_at_v1"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-practice-117-22-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/practice.py",
+      "original": "12",
+      "replacement": "13",
+      "source_span": [
+        5546,
+        5548
+      ],
+      "source_lines": [
+        117,
+        117
+      ],
+      "source_context": {
+        "text": "def evaluate(exercise: Exercise, played: Iterable[int]) -> PracticeFeedback:\n    notes = sorted_unique_notes(played)\n    played_pcs = {n % 12 for n in notes}\n    if not notes:\n        missing_pitches = (tuple(sorted(set(exercise.expected_pitches)))\n",
+        "relative_span": [
+          139,
+          141
+        ]
+      },
+      "source_sha256": "654a85fe8492fa0234e4e452cebf980dc8bd5cb1fd8d46235d45a4ea1aaa9924",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_combinations.MusicalCombinationAudit.test_practice_register_bass_and_publication_boundary",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_practice_pilot_contract_starts_at_v1"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-practice-180-62-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/practice.py",
+      "original": "60",
+      "replacement": "61",
+      "source_span": [
+        8704,
+        8706
+      ],
+      "source_lines": [
+        180,
+        180
+      ],
+      "source_context": {
+        "text": "        Exercise(\n            \"pilot.find_c4\", \"notes\", \"practice.objective.find_note\", \"practice.task.find_c4\", 1,\n            EvaluationPolicy.EXACT_PITCHES, expected_pitches=(60,),\n            hint_keys=(\"practice.hint.middle_c\",), knowledge_refs=(\"M01\", \"M02\"),\n        ),\n",
+        "relative_span": [
+          178,
+          180
+        ]
+      },
+      "source_sha256": "654a85fe8492fa0234e4e452cebf980dc8bd5cb1fd8d46235d45a4ea1aaa9924",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_combinations.MusicalCombinationAudit.test_practice_register_bass_and_publication_boundary",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_practice_pilot_contract_starts_at_v1"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-voice_motion-64-58-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/voice_motion.py",
+      "original": "motion.semitones == 0",
+      "replacement": "(motion.semitones != 0)",
+      "source_span": [
+        2161,
+        2182
+      ],
+      "source_lines": [
+        64,
+        64
+      ],
+      "source_context": {
+        "text": "    def stationary_voices(self) -> tuple[VoiceMotion, ...]:\n        \"\"\"Register-paired voices with no movement, distinct from shared pitches.\"\"\"\n        return tuple(motion for motion in self.motions if motion.semitones == 0)\n\n\n",
+        "relative_span": [
+          203,
+          224
+        ]
+      },
+      "source_sha256": "91f5e71dcbc3965b20ccf013db30d8c5a5955902ea677980f62a817626f557dc",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_mvve_regressions.MusicalAuditRegressions.test_shared_pitch_can_move_between_paired_voices",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_two_voices_report_semitone_whole_tone_and_similar_outer_motion"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-voice_motion-71-15-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/voice_motion.py",
+      "original": "1",
+      "replacement": "2",
+      "source_span": [
+        2317,
+        2318
+      ],
+      "source_lines": [
+        71,
+        71
+      ],
+      "source_context": {
+        "text": "    if size == 0:\n        return MotionKind.HELD\n    if size == 1:\n        return MotionKind.SEMITONE\n    if size == 2:\n",
+        "relative_span": [
+          64,
+          65
+        ]
+      },
+      "source_sha256": "91f5e71dcbc3965b20ccf013db30d8c5a5955902ea677980f62a817626f557dc",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_mvve_regressions.MusicalAuditRegressions.test_shared_pitch_can_move_between_paired_voices",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_two_voices_report_semitone_whole_tone_and_similar_outer_motion"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-voice_motion-87-25-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/voice_motion.py",
+      "original": "len(a) == len(b)",
+      "replacement": "(len(a) != len(b))",
+      "source_span": [
+        2853,
+        2869
+      ],
+      "source_lines": [
+        87,
+        87
+      ],
+      "source_context": {
+        "text": "        {n % 12 for n in removed} & {n % 12 for n in added}\n    ))\n    paired = bool(a) and len(a) == len(b)\n    motions: list[VoiceMotion] = []\n    total = None\n",
+        "relative_span": [
+          92,
+          108
+        ]
+      },
+      "source_sha256": "91f5e71dcbc3965b20ccf013db30d8c5a5955902ea677980f62a817626f557dc",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_mvve_regressions.MusicalAuditRegressions.test_shared_pitch_can_move_between_paired_voices",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_two_voices_report_semitone_whole_tone_and_similar_outer_motion"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-voice_motion-97-11-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/keyboard/voice_motion.py",
+      "original": "len(a) >= 2",
+      "replacement": "(len(a) > 2)",
+      "source_span": [
+        3319,
+        3330
+      ],
+      "source_lines": [
+        97,
+        97
+      ],
+      "source_context": {
+        "text": "            motions.append(VoiceMotion(voice, x, y, step, direction, _kind(step)))\n        total = absolute_semitone_distance(list(a), list(b))\n        if len(a) >= 2:\n            outer = classify_voice_motion(a[0], b[0], a[-1], b[-1]).value\n    return VoicingComparison(a, b, paired, tuple(motions), held, moved_common, added, removed, total, outer)\n",
+        "relative_span": [
+          155,
+          166
+        ]
+      },
+      "source_sha256": "91f5e71dcbc3965b20ccf013db30d8c5a5955902ea677980f62a817626f557dc",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_mvve_regressions.MusicalAuditRegressions.test_shared_pitch_can_move_between_paired_voices",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_two_voices_report_semitone_whole_tone_and_similar_outer_motion"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-live-38-16-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/ports/live.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        1358,
+        1359
+      ],
+      "source_lines": [
+        38,
+        38
+      ],
+      "source_context": {
+        "text": "class LiveNoteEvent:\n    kind: LiveEventKind\n    note: int = 0\n    velocity: int = 0\n    channel: int = 0\n",
+        "relative_span": [
+          61,
+          62
+        ]
+      },
+      "source_sha256": "2076fc954c9bf7b2eb09c4b2036c33bc642006e1765df61b51ec3144ce8c3d47",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_stateful.KeyboardStateAudit",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_virtual_input_defaults_and_close_are_repeatable"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-live-53-53-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/ports/live.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        2143,
+        2144
+      ],
+      "source_lines": [
+        53,
+        53
+      ],
+      "source_context": {
+        "text": "\n\ndef normalize_midi_message(status: int, data1: int = 0, data2: int = 0) -> Optional[LiveNoteEvent]:\n    \"\"\"Map one MIDI 1.0 channel-voice message to a live event, or None if irrelevant.\"\"\"\n    for value in (status, data1, data2):\n",
+        "relative_span": [
+          55,
+          56
+        ]
+      },
+      "source_sha256": "2076fc954c9bf7b2eb09c4b2036c33bc642006e1765df61b51ec3144ce8c3d47",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_stateful.KeyboardStateAudit",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_virtual_input_defaults_and_close_are_repeatable"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-live-63-24-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/ports/live.py",
+      "original": "kind == 0x90",
+      "replacement": "(kind != 144)",
+      "source_span": [
+        2735,
+        2747
+      ],
+      "source_lines": [
+        63,
+        63
+      ],
+      "source_context": {
+        "text": "    if kind == 0x90 and data2 > 0:\n        return LiveNoteEvent(LiveEventKind.NOTE_ON, data1, data2, channel)\n    if kind == 0x80 or (kind == 0x90 and data2 == 0):\n        return LiveNoteEvent(LiveEventKind.NOTE_OFF, data1, 0, channel)\n    if kind == 0xB0 and data1 == 64:\n",
+        "relative_span": [
+          134,
+          146
+        ]
+      },
+      "source_sha256": "2076fc954c9bf7b2eb09c4b2036c33bc642006e1765df61b51ec3144ce8c3d47",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_music_audit_stateful.KeyboardStateAudit",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_virtual_input_defaults_and_close_are_repeatable"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-live-109-61-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/ports/live.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        4445,
+        4446
+      ],
+      "source_lines": [
+        109,
+        109
+      ],
+      "source_context": {
+        "text": "            callback(LiveNoteEvent(LiveEventKind.ALL_NOTES_OFF))\n\n    def feed(self, status: int, data1: int = 0, data2: int = 0) -> None:\n        event = normalize_midi_message(status, data1, data2)\n        if event is not None and self._callback is not None:\n",
+        "relative_span": [
+          127,
+          128
+        ]
+      },
+      "source_sha256": "2076fc954c9bf7b2eb09c4b2036c33bc642006e1765df61b51ec3144ce8c3d47",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_stateful.KeyboardStateAudit",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_virtual_input_defaults_and_close_are_repeatable"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-smf_parser-76-19-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/midi/smf_parser.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        2297,
+        2298
+      ],
+      "source_lines": [
+        76,
+        76
+      ],
+      "source_context": {
+        "text": "    def total_ticks(self) -> int:\n        if not self.events:\n            return 0\n        return self.events[-1].abs_tick\n\n",
+        "relative_span": [
+          81,
+          82
+        ]
+      },
+      "source_sha256": "be6ef27a0da6e340cd612e432160a789722a98f866794be87a2b65a11f0d9da0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_midi_export_service",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_empty_smf_track_duration_starts_at_zero",
+        "tests.test_music_audit_stateful.SMFTrackAudit"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-smf_parser-139-46-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/midi/smf_parser.py",
+      "original": "4",
+      "replacement": "5",
+      "source_span": [
+        4863,
+        4864
+      ],
+      "source_lines": [
+        139,
+        139
+      ],
+      "source_context": {
+        "text": "            raise MidiParseError(f\"Invalid MIDI header magic: expected b'MThd', got {data[:4]!r}\")\n\n        header_len = struct.unpack(\">I\", data[4:8])[0]\n        if header_len < 6:\n            raise MidiParseError(f\"Invalid MThd chunk length: {header_len} (must be >= 6)\")\n",
+        "relative_span": [
+          146,
+          147
+        ]
+      },
+      "source_sha256": "be6ef27a0da6e340cd612e432160a789722a98f866794be87a2b65a11f0d9da0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_midi_export_service",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_empty_smf_track_duration_starts_at_zero",
+        "tests.test_music_audit_stateful.SMFTrackAudit"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-smf_parser-166-73-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/midi/smf_parser.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        6184,
+        6185
+      ],
+      "source_lines": [
+        166,
+        166
+      ],
+      "source_context": {
+        "text": "\n            chunk_magic = data[offset:offset + 4]\n            chunk_len = struct.unpack(\">I\", data[offset + 4:offset + 8])[0]\n            offset += 8\n\n",
+        "relative_span": [
+          124,
+          125
+        ]
+      },
+      "source_sha256": "be6ef27a0da6e340cd612e432160a789722a98f866794be87a2b65a11f0d9da0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_midi_export_service",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_empty_smf_track_duration_starts_at_zero",
+        "tests.test_music_audit_stateful.SMFTrackAudit"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-smf_parser-287-27-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/midi/smf_parser.py",
+      "original": "2",
+      "replacement": "3",
+      "source_span": [
+        11091,
+        11092
+      ],
+      "source_lines": [
+        287,
+        287
+      ],
+      "source_context": {
+        "text": "                    if (d1 | d2) & 0x80:\n                        raise MidiParseError(f\"Invalid channel data at track offset {pos}\")\n                    pos += 2\n                    raw = struct.pack(\"BBB\", status, d1, d2)\n\n",
+        "relative_span": [
+          160,
+          161
+        ]
+      },
+      "source_sha256": "be6ef27a0da6e340cd612e432160a789722a98f866794be87a2b65a11f0d9da0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_midi_export_service",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_empty_smf_track_duration_starts_at_zero",
+        "tests.test_music_audit_stateful.SMFTrackAudit"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-vlq-17-37-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/midi/vlq.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        537,
+        538
+      ],
+      "source_lines": [
+        17,
+        17
+      ],
+      "source_context": {
+        "text": "def encode_vlq(value: int) -> bytes:\n    \"\"\"Encode an SMF value representable in one to four VLQ bytes.\"\"\"\n    if type(value) is not int or not 0 <= value <= MAX_VLQ_VALUE:\n        raise ValueError(f\"VLQ value must be an integer in 0..{MAX_VLQ_VALUE}, got {value}\")\n    if value == 0:\n",
+        "relative_span": [
+          144,
+          145
+        ]
+      },
+      "source_sha256": "91d668e32feae6059618df45493cb670a00a11e2ba9bec50880140304c756c8a",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_midi_export_service.TestVLQEncodingDecoding"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-vlq-24-14-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/midi/vlq.py",
+      "original": "7",
+      "replacement": "8",
+      "source_span": [
+        773,
+        774
+      ],
+      "source_lines": [
+        24,
+        24
+      ],
+      "source_context": {
+        "text": "    buffer = bytearray()\n    buffer.append(value & 0x7F)\n    value >>= 7\n\n    while value > 0:\n",
+        "relative_span": [
+          71,
+          72
+        ]
+      },
+      "source_sha256": "91d668e32feae6059618df45493cb670a00a11e2ba9bec50880140304c756c8a",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_midi_export_service.TestVLQEncodingDecoding"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-vlq-28-18-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/midi/vlq.py",
+      "original": "7",
+      "replacement": "8",
+      "source_span": [
+        860,
+        861
+      ],
+      "source_lines": [
+        28,
+        28
+      ],
+      "source_context": {
+        "text": "    while value > 0:\n        buffer.append((value & 0x7F) | 0x80)\n        value >>= 7\n\n    buffer.reverse()\n",
+        "relative_span": [
+          84,
+          85
+        ]
+      },
+      "source_sha256": "91d668e32feae6059618df45493cb670a00a11e2ba9bec50880140304c756c8a",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_midi_export_service.TestVLQEncodingDecoding"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-vlq-43-38-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/midi/vlq.py",
+      "original": "4",
+      "replacement": "5",
+      "source_span": [
+        1287,
+        1288
+      ],
+      "source_lines": [
+        43,
+        43
+      ],
+      "source_context": {
+        "text": "\n    value = 0\n    for pos in range(offset, offset + 4):\n        if pos >= len(data):\n            raise ValueError(\"Truncated VLQ sequence\")\n",
+        "relative_span": [
+          53,
+          54
+        ]
+      },
+      "source_sha256": "91d668e32feae6059618df45493cb670a00a11e2ba9bec50880140304c756c8a",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_midi_export_service.TestVLQEncodingDecoding"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-audit_randomized_music-27-40-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "scripts/audit_randomized_music.py",
+      "original": "1",
+      "replacement": "2",
+      "source_span": [
+        801,
+        802
+      ],
+      "source_lines": [
+        27,
+        27
+      ],
+      "source_context": {
+        "text": "from uuid import uuid4\n\nROOT = Path(__file__).resolve().parents[1]\nsys.path.insert(0, str(ROOT))\n\n",
+        "relative_span": [
+          64,
+          65
+        ]
+      },
+      "source_sha256": "cf77f1a5d10f04267f1c80ebc6ccd99f7261d732aab573b73854ca0344b3f986",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_generator_failure_preserves_progress_and_other_areas",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_audit_checkout_and_generated_musical_domains"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-audit_randomized_music-84-25-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "scripts/audit_randomized_music.py",
+      "original": "12",
+      "replacement": "13",
+      "source_span": [
+        2824,
+        2826
+      ],
+      "source_lines": [
+        84,
+        84
+      ],
+      "source_context": {
+        "text": "def inversion_trial(rng, _adapter, _directory):\n    quality = rng.choice(tuple(SEVENTHS))\n    root = rng.randrange(12)\n    inversion = rng.randrange(4)\n    pitches = [(root + interval) % 12 for interval in SEVENTHS[quality]]\n",
+        "relative_span": [
+          115,
+          117
+        ]
+      },
+      "source_sha256": "cf77f1a5d10f04267f1c80ebc6ccd99f7261d732aab573b73854ca0344b3f986",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_generator_failure_preserves_progress_and_other_areas",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_audit_checkout_and_generated_musical_domains"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-audit_randomized_music-159-63-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "scripts/audit_randomized_music.py",
+      "original": "0",
+      "replacement": "1",
+      "source_span": [
+        6592,
+        6593
+      ],
+      "source_lines": [
+        159,
+        159
+      ],
+      "source_context": {
+        "text": "\n    expected = min(movement_cost(source, notes) for notes in product(*windows)\n                   if notes[0] < notes[1] < notes[2] and notes[0] % 12 == bass\n                   and {note % 12 for note in notes} == target)\n\n",
+        "relative_span": [
+          143,
+          144
+        ]
+      },
+      "source_sha256": "cf77f1a5d10f04267f1c80ebc6ccd99f7261d732aab573b73854ca0344b3f986",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_generator_failure_preserves_progress_and_other_areas",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_audit_checkout_and_generated_musical_domains"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-audit_randomized_music-386-107-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "scripts/audit_randomized_music.py",
+      "original": "3",
+      "replacement": "4",
+      "source_span": [
+        19148,
+        19149
+      ],
+      "source_lines": [
+        386,
+        386
+      ],
+      "source_context": {
+        "text": "            combined[\"failures\"].extend(report[\"failures\"])\n        gates = {report[\"gate\"] for report in reports}\n        combined.update(workers=workers, started_at=started_at, elapsed_seconds=round(monotonic() - start, 3),\n                        gate=\"ERROR\" if combined[\"not_run_areas\"] or \"ERROR\" in gates\n                        else \"FAIL\" if \"FAIL\" in gates else \"PASS\")\n",
+        "relative_span": [
+          222,
+          223
+        ]
+      },
+      "source_sha256": "cf77f1a5d10f04267f1c80ebc6ccd99f7261d732aab573b73854ca0344b3f986",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_harness.MusicAuditHarnessTest.test_generator_failure_preserves_progress_and_other_areas",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_audit_checkout_and_generated_musical_domains"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-verify_musical_release-15-40-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "scripts/verify_musical_release.py",
+      "original": "1",
+      "replacement": "2",
+      "source_span": [
+        347,
+        348
+      ],
+      "source_lines": [
+        15,
+        15
+      ],
+      "source_context": {
+        "text": "from urllib.parse import urlsplit\n\nROOT = Path(__file__).resolve().parents[1]\nsys.path.insert(0, str(ROOT))\n\n",
+        "relative_span": [
+          75,
+          76
+        ]
+      },
+      "source_sha256": "14c9cd4f314f5790abe62127d44c53db91a79aee470726ac24deb1c13485bedb",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_musical_release",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_release_defaults_point_to_the_project"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-verify_musical_release-158-37-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "scripts/verify_musical_release.py",
+      "original": "source.keys() == {\"url\", \"locator\", \"supports\"}",
+      "replacement": "(source.keys() != {'url', 'locator', 'supports'})",
+      "source_span": [
+        6559,
+        6606
+      ],
+      "source_lines": [
+        158,
+        158
+      ],
+      "source_context": {
+        "text": "    sources = entry[\"sources\"]\n    return isinstance(sources, list) and bool(sources) and all(\n        isinstance(source, dict) and source.keys() == {\"url\", \"locator\", \"supports\"}\n        and https_url(source[\"url\"]) and reviewed_text(source[\"locator\"])\n        and reviewed_text(source[\"supports\"]) for source in sources\n",
+        "relative_span": [
+          132,
+          179
+        ]
+      },
+      "source_sha256": "14c9cd4f314f5790abe62127d44c53db91a79aee470726ac24deb1c13485bedb",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_musical_release",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_release_defaults_point_to_the_project"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-verify_musical_release-200-11-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "scripts/verify_musical_release.py",
+      "original": "author[\"id\"] == pr[\"user\"][\"id\"]",
+      "replacement": "(author['id'] != pr['user']['id'])",
+      "source_span": [
+        8257,
+        8289
+      ],
+      "source_lines": [
+        200,
+        200
+      ],
+      "source_context": {
+        "text": "        or not (pr[\"head\"][\"sha\"] == revision or (pr[\"merged\"] is True and pr[\"merge_commit_sha\"] == revision))\n        or author[\"type\"] != \"User\" or author[\"id\"] not in pilot.REVIEWERS\n        or author[\"id\"] == pr[\"user\"][\"id\"]\n        or comment[\"author_association\"] not in {\"OWNER\", \"MEMBER\", \"COLLABORATOR\"}\n        or comment[\"created_at\"] != comment[\"updated_at\"]\n",
+        "relative_span": [
+          198,
+          230
+        ]
+      },
+      "source_sha256": "14c9cd4f314f5790abe62127d44c53db91a79aee470726ac24deb1c13485bedb",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_musical_release",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_release_defaults_point_to_the_project"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-verify_musical_release-256-68-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "scripts/verify_musical_release.py",
+      "original": "area == \"harmony-coach\"",
+      "replacement": "(area != 'harmony-coach')",
+      "source_span": [
+        11159,
+        11182
+      ],
+      "source_lines": [
+        256,
+        256
+      ],
+      "source_context": {
+        "text": "        if ident not in accepted:\n            blockers.append(f\"{ident}: independent musical review pending\")\n        elif not reviewed_criteria(criteria, accepted[ident], coach=area == \"harmony-coach\"):\n            blockers.append(f\"{ident}: independent musical review incomplete or rejected\")\n    return {\"status\": \"BLOCKED\" if blockers else \"READY\", \"blockers\": blockers,\n",
+        "relative_span": [
+          178,
+          201
+        ]
+      },
+      "source_sha256": "14c9cd4f314f5790abe62127d44c53db91a79aee470726ac24deb1c13485bedb",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_musical_release",
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_release_defaults_point_to_the_project"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-reviewed-21-29-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/progression/reviewed.py",
+      "original": "2",
+      "replacement": "3",
+      "source_span": [
+        699,
+        700
+      ],
+      "source_lines": [
+        21,
+        21
+      ],
+      "source_context": {
+        "text": "CATALOG = DIRECTORY / \"reviewed_progressions.json\"\nAPPROVALS = DIRECTORY / \"reviewed_progression_approvals.json\"\nREGISTRY = DIRECTORY.parents[2] / \"knowledge/sources/registry.yaml\"\nNOTATION = \"PILOT-NOTATION-001\"\nREQUIRED_CLAIMS = {\n",
+        "relative_span": [
+          142,
+          143
+        ]
+      },
+      "source_sha256": "862136cb7d7131a32172cc509261435b47cd3c4853d423b0c3af9fe87a1617b0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_synthetic_source_requires_rights_and_exact_identity",
+        "tests.test_music_audit_semantics.PublicationBoundaryWitnesses"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-reviewed-177-11-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/progression/reviewed.py",
+      "original": "len(path) < 2",
+      "replacement": "(len(path) <= 2)",
+      "source_span": [
+        6863,
+        6876
+      ],
+      "source_lines": [
+        177,
+        177
+      ],
+      "source_context": {
+        "text": "                raise PublicationError(f\"{ident}: voice path chord index is outside the example.\")\n            path.append((index, _text(point[\"note\"], f\"{ident}.voice_path.note\")))\n        if len(path) < 2 or any(right[0] != left[0] + 1 for left, right in zip(path, path[1:])):\n            raise PublicationError(f\"{ident}: voice path must span successive chords.\")\n    fingerprint = _sha256({\"format\": 1, \"example\": owner, \"claim\": raw, \"sources\": records})\n",
+        "relative_span": [
+          193,
+          206
+        ]
+      },
+      "source_sha256": "862136cb7d7131a32172cc509261435b47cd3c4853d423b0c3af9fe87a1617b0",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_synthetic_source_requires_rights_and_exact_identity",
+        "tests.test_music_audit_semantics.PublicationBoundaryWitnesses"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-reviewed-190-72-INTEGER",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/progression/reviewed.py",
+      "original": "2",
+      "replacement": "3",
+      "source_span": [
+        7566,
+        7567
+      ],
+      "source_lines": [
+        190,
+        190
+      ],
+      "source_context": {
+        "text": "        sources = _sources(registry_path)\n    examples = {}\n    document = _read(CATALOG if catalog_path is None else catalog_path, 2, \"notation\", \"examples\")\n    notation = _claim(document[\"notation\"], {\"applies_to\": list(REQUIRED_CLAIMS)}, sources)\n    if notation.claim_id != NOTATION or notation.kind != \"convention\":\n",
+        "relative_span": [
+          132,
+          133
+        ]
+      },
+      "source_sha256": "862136cb7d7131a32172cc509261435b47cd3c4853d423b0c3af9fe87a1617b0",
+      "operator": "INTEGER",
+      "witnesses": [
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_synthetic_source_requires_rights_and_exact_identity",
+        "tests.test_music_audit_semantics.PublicationBoundaryWitnesses"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    },
+    {
+      "id": "AST-reviewed-241-7-RELATION",
+      "source_revision": "41acc91a11e56cb66291fbf2bb064654d44ab7b4",
+      "path": "src/steps/progression/reviewed.py",
+      "original": "parsed > datetime.now(timezone.utc).date()",
+      "replacement": "(parsed >= datetime.now(timezone.utc).date())",
+      "source_span": [
+        10320,
+        10362
+      ],
+      "source_lines": [
+        241,
+        241
+      ],
+      "source_context": {
+        "text": "    if parsed.isoformat() != reviewed_on:\n        raise PublicationError(f\"{ident}: expected a review date in YYYY-MM-DD format.\")\n    if parsed > datetime.now(timezone.utc).date():\n        raise PublicationError(f\"{ident}: review date cannot be in the future.\")\n    evidence = _text(record[\"evidence_url\"], f\"{ident}.evidence_url\")\n",
+        "relative_span": [
+          138,
+          180
+        ]
+      },
+      "source_sha256": "862136cb7d7131a32172cc509261435b47cd3c4853d423b0c3af9fe87a1617b0",
+      "operator": "RELATION",
+      "witnesses": [
+        "tests.test_music_audit_semantics.MusicAuditSemanticWitnesses.test_synthetic_source_requires_rights_and_exact_identity",
+        "tests.test_music_audit_semantics.PublicationBoundaryWitnesses"
+      ],
+      "generator_version": "mvve-v2.1-ast-sampler-limit4"
+    }
+  ]
+}

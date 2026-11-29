@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "purpose": "Blinded case-level evaluation template for A/B/C/D pilot responses. Reviewer cannot see which arm produced a response until unblinding.",
+  "unblinding_mapping_stored_separately": true,
+  "entries": [
+    {
+      "review_item_id": "PILOT-001",
+      "question_id": "HOLDOUT-Q01",
+      "blinded_arm_id": "ARM-X1",
+      "repeat": 1,
+      "model_response_ref": "private-evidence/pilot-runs/PILOT-001.json",
+      "automated_pre_score": {
+        "status": "NOT_RUN",
+        "is_human_acceptance": false,
+        "notes": ""
+      },
+      "independent_human_review": {
+        "reviewer_name": null,
+        "reviewer_qualification": null,
+        "status": "PENDING",
+        "rubric": {
+          "musical_correctness": null,
+          "completeness": null,
+          "notation_int_de": null,
+          "register_and_harmony": null,
+          "voice_leading": null,
+          "style_context": null,
+          "source_validity": null,
+          "didactic_clarity": null,
+          "ambiguity_handling": null,
+          "appropriate_uncertainty": null,
+          "unsupported_claims_detected": null
+        },
+        "decision": "PENDING",
+        "rationale": ""
+      }
+    }
+  ]
+}

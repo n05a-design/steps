@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "total_skills": 6,
+  "skills": [
+    {
+      "path": ".agents/skills/glide-shell/SKILL.md",
+      "bytes": 915,
+      "lines": 21,
+      "est_tokens_div3_5": 260,
+      "included_in_benchmark_arms_BCD": false,
+      "references_links": [],
+      "runtime_conflict_notes": "No unreachable local file directives in benchmark arms."
+    },
+    {
+      "path": ".agents/skills/steps-knowledge-curation/SKILL.md",
+      "bytes": 6376,
+      "lines": 122,
+      "est_tokens_div3_5": 1822,
+      "included_in_benchmark_arms_BCD": false,
+      "references_links": [
+        {
+          "ref": "references/rights_policy.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/music_taxonomy.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/work_instructions_protocol.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/canonical_doc_hierarchy.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        }
+      ],
+      "runtime_conflict_notes": "Skill references local `references/*.md` files which are NOT accessible to isolated A/B/C/D benchmark arms; mitigated explicitly via ARM_RUNTIME_NOTICES in build_system_prompt() without altering canonical productive skill files."
+    },
+    {
+      "path": ".claude/skills/glide-shell/SKILL.md",
+      "bytes": 915,
+      "lines": 21,
+      "est_tokens_div3_5": 260,
+      "included_in_benchmark_arms_BCD": false,
+      "references_links": [],
+      "runtime_conflict_notes": "No unreachable local file directives in benchmark arms."
+    },
+    {
+      "path": "SKILL.md",
+      "bytes": 957,
+      "lines": 12,
+      "est_tokens_div3_5": 271,
+      "included_in_benchmark_arms_BCD": false,
+      "references_links": [],
+      "runtime_conflict_notes": "No unreachable local file directives in benchmark arms."
+    },
+    {
+      "path": "skills/music-harmony-coach/2026-11-10 – music-harmony-coach/SKILL.md",
+      "bytes": 4965,
+      "lines": 67,
+      "est_tokens_div3_5": 1402,
+      "included_in_benchmark_arms_BCD": true,
+      "references_links": [
+        {
+          "ref": "references/harmonic-analysis.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/chord-progressions.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/voice-leading.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/music-theory.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/music-theory.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/harmonic-analysis.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/chord-progressions.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/voice-leading.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/sources.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        },
+        {
+          "ref": "references/ingestion-guide.md",
+          "exists_on_disk": true,
+          "reachable_in_benchmark_arms_ABCD": false
+        }
+      ],
+      "runtime_conflict_notes": "Skill references local `references/*.md` files which are NOT accessible to isolated A/B/C/D benchmark arms; mitigated explicitly via ARM_RUNTIME_NOTICES in build_system_prompt() without altering canonical productive skill files."
+    },
+    {
+      "path": "skills/steps-knowledge/SKILL.md",
+      "bytes": 3439,
+      "lines": 65,
+      "est_tokens_div3_5": 972,
+      "included_in_benchmark_arms_BCD": true,
+      "references_links": [],
+      "runtime_conflict_notes": "No unreachable local file directives in benchmark arms."
+    }
+  ],
+  "provenance": {
+    "inventory_baseline_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+    "implementation_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "tested_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "full_suite_result": {
+      "executed": 1083,
+      "passed": 1081,
+      "skipped": 2,
+      "failed": 0,
+      "seconds": 176.29
+    }
+  }
+}

@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "interfaces_count": 12,
+  "interfaces": [
+    {
+      "id": "IF-01",
+      "pair": "Theory <-> Keyboard",
+      "modules": [
+        "src/steps/theory/",
+        "src/steps/keyboard/"
+      ],
+      "inputs": "MIDI ints, Pitch/NoteSpelling, Convention (INT/DE)",
+      "outputs": "ChordToneRole, Voicing notes, Spelling",
+      "tests": [
+        "tests/test_theory_core.py",
+        "tests/test_keyboard_engine.py"
+      ],
+      "limits": "6 preliminary chord conventions open for human review",
+      "callers": [
+        "app/ui/",
+        "src/steps/keyboard/chord_tones.py"
+      ],
+      "contract_entrypoint": "NoteSpelling / ChordDefinition / interval APIs",
+      "error_states": [
+        "ValueError on invalid MIDI/notation",
+        "Ambiguous B without convention"
+      ]
+    },
+    {
+      "id": "IF-02",
+      "pair": "Keyboard <-> Recognition",
+      "modules": [
+        "src/steps/keyboard/input.py",
+        "src/steps/keyboard/recognition.py"
+      ],
+      "inputs": "Active MIDI note set (sorted ints)",
+      "outputs": "RecognitionResult(notes, pitch_classes, status, candidates)",
+      "tests": [
+        "tests/test_mvve_regressions.py",
+        "tests/test_music_audit_stateful.py"
+      ],
+      "limits": "Sus2/Sus4 root prioritization open (AST-inversion-85-13-INTEGER)",
+      "callers": [
+        "app/controllers/",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "recognize_chord(notes: Sequence[int]) -> RecognitionResult",
+      "error_states": [
+        "EMPTY / UNKNOWN status on <2 pitch classes"
+      ]
+    },
+    {
+      "id": "IF-03",
+      "pair": "Recognition <-> Voicing",
+      "modules": [
+        "src/steps/keyboard/recognition.py",
+        "src/steps/keyboard/voicing.py"
+      ],
+      "inputs": "ChordCandidate / ChordDefinition",
+      "outputs": "Playable MIDI voicings, voice motion analysis",
+      "tests": [
+        "tests/test_keyboard_engine.py",
+        "tests/test_music_audit_combinations.py"
+      ],
+      "limits": "Physical playability (KB-M12-PLAYABILITY) requires pianist review",
+      "callers": [
+        "app/ui/",
+        "tests/test_keyboard_engine.py"
+      ],
+      "contract_entrypoint": "ChordCandidate.symbol(convention) -> voicing generator",
+      "error_states": [
+        "Missing roles / octave clamp boundaries"
+      ]
+    },
+    {
+      "id": "IF-04",
+      "pair": "ProgressionSession <-> Keyboard",
+      "modules": [
+        "src/steps/progression/session.py",
+        "src/steps/keyboard/"
+      ],
+      "inputs": "User chord insertions, key changes, undo/redo, transposition",
+      "outputs": "Updated progression state, functional analysis",
+      "tests": [
+        "tests/test_keyboard_engine.py",
+        "tests/test_notation_contract.py"
+      ],
+      "limits": "Musical integration area blocked pending MVVE21-J05/J05b",
+      "callers": [
+        "app/controllers/"
+      ],
+      "contract_entrypoint": "ProgressionSession.add_chord / transpose / undo / redo",
+      "error_states": [
+        "IndexError/ValueError on invalid undo/chord index"
+      ]
+    },
+    {
+      "id": "IF-05",
+      "pair": "Practice <-> Musical Evaluation",
+      "modules": [
+        "src/steps/keyboard/practice.py"
+      ],
+      "inputs": "Exercise definition, played MIDI notes",
+      "outputs": "Exact/register/missing/extra feedback",
+      "tests": [
+        "tests/test_music_audit_combinations.py",
+        "tests/test_mvve_regressions.py"
+      ],
+      "limits": "Pedagogical sign-off on 6 pilot exercises open (MVVE21-J04)",
+      "callers": [
+        "app/ui/",
+        "tests/test_music_audit_combinations.py"
+      ],
+      "contract_entrypoint": "Practice exercise evaluator (exact/register/missing/extra)",
+      "error_states": [
+        "Wrong octave / missing notes / extra notes"
+      ]
+    },
+    {
+      "id": "IF-06",
+      "pair": "MIDI Import <-> Processing <-> Export",
+      "modules": [
+        "src/steps/midi/smf_parser.py",
+        "src/steps/midi/vlq.py",
+        "src/steps/midi/"
+      ],
+      "inputs": "SMF binary bytes / ProgressionSession",
+      "outputs": "Parsed tracks/events or exported .mid bytes",
+      "tests": [
+        "tests/test_midi_export_service.py",
+        "tests/test_music_audit_stateful.py"
+      ],
+      "limits": "Technically READY; manual import check in 2 independent DAWs open",
+      "callers": [
+        "app/controllers/",
+        "scripts/audit_randomized_music.py"
+      ],
+      "contract_entrypoint": "parse_smf(bytes) / encode_vlq / decode_vlq / export_midi",
+      "error_states": [
+        "SMFParseError on truncated header, high-bit data, non-final EOT"
+      ]
+    },
+    {
+      "id": "IF-07",
+      "pair": "Storage <-> Project Management",
+      "modules": [
+        "src/steps/storage/project_io.py",
+        "app/"
+      ],
+      "inputs": "Project state JSON + file path",
+      "outputs": "Atomic file write + owner-token lock + backup",
+      "tests": [
+        "tests/test_storage_recovery_io.py",
+        "tests/test_desktop_project_workflow.py"
+      ],
+      "limits": "Concurrent write lock protected; sequential stale-session conflict versioning remains documented architectural decision",
+      "callers": [
+        "app/ui/main_window.py",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "save_project(Project, Path) / load_project(Path) -> ProjectLoadResult",
+      "error_states": [
+        "CorruptedProjectError",
+        "LockCollisionError",
+        "UnsupportedSchemaVersionError",
+        "StorageSecurityError"
+      ]
+    },
+    {
+      "id": "IF-08",
+      "pair": "KnowledgeAdapter <-> Knowledge Base",
+      "modules": [
+        "src/steps/knowledge/",
+        "knowledge/concepts/progressions/REVIEWED_PROGRESSIONS.md",
+        "knowledge/sources/registry.yaml"
+      ],
+      "inputs": "query string, optional convention (INT/DE)",
+      "outputs": "QueryResult(found, status, claims, explanation, sources, alternatives)",
+      "tests": [
+        "scripts/evaluate_knowledge_adapter.py",
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "limits": "25/25 runtime PASS, 13 coverage_pending awaiting human claim approval",
+      "callers": [
+        "app/knowledge.py",
+        "scripts/evaluate_knowledge_adapter.py",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "KnowledgeAdapter.query(query, convention=None) -> QueryResult",
+      "error_states": [
+        "NO_EVIDENCE",
+        "AMBIGUOUS_REJECTION",
+        "RESTRICTED_LOCAL"
+      ]
+    },
+    {
+      "id": "IF-09",
+      "pair": "KnowledgeAdapter <-> Skills",
+      "modules": [
+        "skills/steps-knowledge/SKILL.md",
+        "src/steps/knowledge/"
+      ],
+      "inputs": "Groundedness, INT/DE notation, ambiguity & copyright rules",
+      "outputs": "Exact approved claims or safe NO_EVIDENCE / AMBIGUOUS_REJECTION",
+      "tests": [
+        "scripts/evaluate_knowledge_adapter.py"
+      ],
+      "limits": "Empirical skill effectiveness A/B/C/D NOT_RUN",
+      "callers": [
+        "Agent runtimes",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "skills/steps-knowledge/SKILL.md -> KnowledgeAdapter",
+      "error_states": [
+        "Unapproved claim abstention"
+      ]
+    },
+    {
+      "id": "IF-10",
+      "pair": "Skills <-> Available Benchmark Tools",
+      "modules": [
+        "skills/music-harmony-coach/.../SKILL.md",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "inputs": "System prompts + ARM_RUNTIME_NOTICES + ArmToolDispatcher",
+      "outputs": "Strict per-arm tool enforcement (A/B: none, C: KB, D: KB+chord)",
+      "tests": [
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "limits": "Harmony Coach references/ files unavailable in isolated arms; explicitly disclosed in ARM_RUNTIME_NOTICES",
+      "callers": [
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "ArmToolDispatcher.call(tool_name, arguments)",
+      "error_states": [
+        "PermissionError (forbidden tool in arm)",
+        "ValueError (invalid JSON/MIDI args)"
+      ]
+    },
+    {
+      "id": "IF-11",
+      "pair": "ProviderAdapter <-> Benchmark Runner",
+      "modules": [
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "inputs": "ProviderConfig (lm_studio/openai/ollama), messages, tool schemas",
+      "outputs": "Normalized responses, usage, atomic JSONL + manifest + blinded matrix",
+      "tests": [
+        "tests/test_skill_benchmark_runner.py"
+      ],
+      "limits": "Local server loopback-only (no-proxy/no-redirect); live Qwen3.8 27B awaiting download/server start",
+      "callers": [
+        "scripts/run_skill_benchmark_pilot.py",
+        "scripts/local_ai_benchmark.ps1"
+      ],
+      "contract_entrypoint": "ProviderAdapter.list_models() / chat_completions(payload)",
+      "error_states": [
+        "SERVER_UNREACHABLE",
+        "MODEL_NOT_LOADED",
+        "MODEL_MISMATCH",
+        "MODEL_IDENTITY_MISSING",
+        "CONTEXT_EXCEEDED",
+        "BUDGET_EXHAUSTED",
+        "RUNTIME_LIMIT_EXCEEDED",
+        "HTTPError (blocked redirect)"
+      ]
+    },
+    {
+      "id": "IF-12",
+      "pair": "STEPS <-> Glide Shell 0.6.2",
+      "modules": [
+        "app/",
+        "glide_shell/"
+      ],
+      "inputs": "AppHost, commands, shortcuts, modal sessions, 23 LF resources",
+      "outputs": "Desktop Tkinter lifecycle & verified manifest integrity",
+      "tests": [
+        "python -m glide_shell.selftest (13/13 PASS)"
+      ],
+      "limits": "Upstream Glide handoff receipt open; no Bento parallel implementation",
+      "callers": [
+        "app/"
+      ],
+      "contract_entrypoint": "glide_shell AppHost / CommandHistory / SHELL_MANIFEST.json",
+      "error_states": [
+        "Manifest hash mismatch / CRLF drift (tested by glide_shell.selftest)"
+      ]
+    }
+  ],
+  "performance_benchmarks": {
+    "conditions": {
+      "python": "3.14.7",
+      "os": "win32"
+    },
+    "midi_vlq_roundtrip_ms": 0.001,
+    "recognize_chord_c6_am7_ms": 0.311,
+    "recognize_chord_sus2_sus4_ms": 0.3434,
+    "knowledge_adapter_query_ii_v_i_ms": 0.0172,
+    "knowledge_adapter_query_no_evidence_ms": 0.0038,
+    "progression_session_init_ms": 0.0512,
+    "storage_save_project_ms_avg20": 9.1957,
+    "storage_load_project_ms_avg20": 0.5692
+  },
+  "provenance": {
+    "inventory_baseline_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+    "implementation_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "tested_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "full_suite_result": {
+      "executed": 1083,
+      "passed": 1081,
+      "skipped": 2,
+      "failed": 0,
+      "seconds": 176.29
+    }
+  }
+}

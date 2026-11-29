@@ -1,0 +1,41 @@
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 60.46.446.821 I slot print_timing: id  0 | task 2187 | prompt eval time =   14173.33 ms /   937 tokens (   15.13 ms per token,    66.11 tokens per second)
+60.46.446.828 I slot print_timing: id  0 | task 2187 |        eval time =  121359.88 ms /   291 tokens (  418.48 ms per token,     2.39 tokens per second)
+60.46.446.829 I slot print_timing: id  0 | task 2187 |       total time =  135533.21 ms /  1228 tokens
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 60.51.069.529 I slot print_timing: id  0 | task 2482 | prompt processing, n_tokens =    512, progress = 0.18, t =   4.46 s / 114.70 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 60.56.164.335 I slot print_timing: id  0 | task 2482 | prompt processing, n_tokens =   1024, progress = 0.35, t =   9.56 s / 107.13 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 61.01.815.288 I slot print_timing: id  0 | task 2482 | prompt processing, n_tokens =   1536, progress = 0.53, t =  15.21 s / 100.99 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 61.07.803.552 I slot print_timing: id  0 | task 2482 | prompt processing, n_tokens =   2048, progress = 0.71, t =  21.20 s / 96.61 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 61.14.151.078 I slot print_timing: id  0 | task 2482 | prompt processing, n_tokens =   2560, progress = 0.88, t =  27.55 s / 92.94 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 61.16.559.458 I slot print_timing: id  0 | task 2482 | prompt processing, n_tokens =   2636, progress = 0.91, t =  29.95 s / 88.00 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 61.19.452.188 I slot print_timing: id  0 | task 2482 | prompt processing, n_tokens =   2841, progress = 0.98, t =  32.85 s / 86.49 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 61.21.731.344 I slot print_timing: id  0 | task 2482 | prompt processing, n_tokens =   2892, progress = 1.00, t =  35.13 s / 82.33 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 62.11.770.607 I slot print_timing: id  0 | task 2482 | prompt eval time =   35958.38 ms /  2896 tokens (   12.42 ms per token,    80.54 tokens per second)
+62.11.770.613 I slot print_timing: id  0 | task 2482 |        eval time =   49206.49 ms /   121 tokens (  410.05 ms per token,     2.44 tokens per second)
+62.11.770.614 I slot print_timing: id  0 | task 2482 |       total time =   85164.87 ms /  3017 tokens
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 62.17.506.080 I slot print_timing: id  0 | task 2612 | prompt processing, n_tokens =    431, progress = 1.00, t =   5.71 s / 75.52 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 65.03.037.664 I slot print_timing: id  0 | task 2612 | prompt eval time =    7083.35 ms /   435 tokens (   16.28 ms per token,    61.41 tokens per second)
+65.03.037.670 I slot print_timing: id  0 | task 2612 |        eval time =  164155.23 ms /   392 tokens (  419.83 ms per token,     2.38 tokens per second)
+65.03.037.697 I slot print_timing: id  0 | task 2612 |       total time =  171238.57 ms /   827 tokens
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 65.40.498.325 I slot print_timing: id  0 | task 3007 | prompt eval time =    2396.83 ms /    38 tokens (   63.07 ms per token,    15.85 tokens per second)
+65.40.498.331 I slot print_timing: id  0 | task 3007 |        eval time =   34767.40 ms /    83 tokens (  423.99 ms per token,     2.36 tokens per second)
+65.40.498.333 I slot print_timing: id  0 | task 3007 |       total time =   37164.23 ms /   121 tokens
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 67.12.944.918 I slot print_timing: id  0 | task 3092 | prompt eval time =    3512.74 ms /   169 tokens (   20.79 ms per token,    48.11 tokens per second)
+67.12.944.923 I slot print_timing: id  0 | task 3092 |        eval time =   88908.18 ms /   212 tokens (  421.37 ms per token,     2.37 tokens per second)
+67.12.944.924 I slot print_timing: id  0 | task 3092 |       total time =   92420.93 ms /   381 tokens
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 67.36.807.492 I slot print_timing: id  0 | task 3306 | prompt processing, n_tokens =     73, progress = 0.95, t =   3.24 s / 22.54 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 67.40.208.654 I slot print_timing: id  0 | task 3306 | prompt eval time =    3891.27 ms /    77 tokens (   50.54 ms per token,    19.79 tokens per second)
+67.40.208.660 I slot print_timing: id  0 | task 3306 |        eval time =    2749.22 ms /     8 tokens (  392.75 ms per token,     2.55 tokens per second)
+67.40.208.661 I slot print_timing: id  0 | task 3306 |       total time =    6640.49 ms /    85 tokens
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 67.43.593.312 I slot print_timing: id  0 | task 3317 | prompt eval time =     610.39 ms /     4 tokens (  152.60 ms per token,     6.55 tokens per second)
+67.43.593.318 I slot print_timing: id  0 | task 3317 |        eval time =    2758.45 ms /     8 tokens (  394.06 ms per token,     2.54 tokens per second)
+67.43.593.319 I slot print_timing: id  0 | task 3317 |       total time =    3368.83 ms /    12 tokens
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 67.48.206.764 I slot print_timing: id  0 | task 3326 | prompt processing, n_tokens =    512, progress = 0.21, t =   4.51 s / 113.45 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 67.53.322.926 I slot print_timing: id  0 | task 3326 | prompt processing, n_tokens =   1024, progress = 0.43, t =   9.63 s / 106.35 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 67.58.993.322 I slot print_timing: id  0 | task 3326 | prompt processing, n_tokens =   1536, progress = 0.64, t =  15.30 s / 100.40 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 68.04.998.435 I slot print_timing: id  0 | task 3326 | prompt processing, n_tokens =   2048, progress = 0.85, t =  21.30 s / 96.13 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 68.07.361.034 I slot print_timing: id  0 | task 3326 | prompt processing, n_tokens =   2141, progress = 0.89, t =  23.67 s / 90.46 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 68.10.225.024 I slot print_timing: id  0 | task 3326 | prompt processing, n_tokens =   2366, progress = 0.99, t =  26.53 s / 89.18 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 68.12.945.248 I slot print_timing: id  0 | task 3326 | prompt processing, n_tokens =   2397, progress = 1.00, t =  29.25 s / 81.95 tokens per second
+[DEBUG] llama.cpp-win-x86_64-vulkan-avx2@2.83.0 (llama.cpp) qwen/qwen3.8-27b pid=28160 70.04.923.241 I slot print_timing: id  0 | task 3326 | prompt eval time =   29988.53 ms /  2401 tokens (   12.49 ms per token,    80.06 tokens per second)
+70.04.923.248 I slot print_timing: id  0 | task 3326 |        eval time =  111240.79 ms /   272 tokens (  410.48 ms per token,     2.44 tokens per second)
+70.04.923.249 I slot print_timing: id  0 | task 3326 |       total time =  141229.33 ms /  2673 tokens
