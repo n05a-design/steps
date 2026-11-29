@@ -420,3 +420,15 @@ die Standardintervalle unter Berücksichtigung des expliziten Basses.
 | `13` | `13`, `dom13` | `(0, 4, 7, 10, 14, 21)` | `(0, 4, 10, 14, 21)` |
 | `maj13` | `maj13`, `^13`, `M13` | `(0, 4, 7, 11, 14, 21)` | `(0, 4, 11, 14, 21)` |
 | `m11` | `m11`, `min11`, `-11` | `(0, 3, 7, 10, 14, 17)` | `(0, 3, 10, 14, 17)` |
+
+### Structured chord and scale inspection
+
+The headless API in src.steps.keyboard.harmony uses ChordDefinition and the
+existing keyboard tone roles. inspect_chord accepts a written chord and an
+optional MIDI realization. Its report identifies theoretical tones, the
+default realization, actual bass, missing roles and foreign notes. compare_chords
+compares pitch classes, spelling, chord extensions and shared MIDI pitches.
+chord_scale_fit compares theoretical tones with the supplied written scale.
+src.steps.theory.scale_analysis exposes scale_steps, compare_scales and
+rank_scale_fits. The latter compares pitch material and offers competing
+spellings or modes without interpreting a tonic.
