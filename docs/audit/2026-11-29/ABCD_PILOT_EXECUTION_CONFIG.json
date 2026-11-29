@@ -30,7 +30,9 @@
     "separate_human_and_automated_scores": true
   },
   "holdout_integrity_hashes": {
-    "v21-skill-holdout-questions.json": "f90adb24780de146fc539474ba27c5a1e2e8f752da2a863a73617bdea1c227ee",
-    "v21-skill-holdout-key.json": "857921d10e1215dc3890074965f9179c36a74c6782e0842422e7e22ab47caad2"
+    "v21-skill-holdout-questions.json (historical 8q)": "f90adb24780de146fc539474ba27c5a1e2e8f752da2a863a73617bdea1c227ee",
+    "v21-skill-holdout-key.json (historical 8q)": "857921d10e1215dc3890074965f9179c36a74c6782e0842422e7e22ab47caad2",
+    "v22-skill-holdout-12-questions.json (pilot 12q)": "8b44c2fc6e48837ce3336eb538b2bdff974b2e4ca827434f33123082373d9bf2",
+    "v22-skill-holdout-12-key.json (pilot 12q)": "37e177e83ea8c9d48bac093715e752b43ff7499828ed2b0959339b5bb52815c7"
   }
 }

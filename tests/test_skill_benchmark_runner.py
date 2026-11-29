@@ -1,3 +1,10 @@
+"""End-to-end API contract and regression tests for scripts/run_skill_benchmark_pilot.py.
+
+Covers all 22 contract points of ABCD-012 plus ABCD-002 (C6/Am7/C & Csus2/Gsus4)
+and ABCD-003 (KnowledgeSource.source_id & rights enforcement).
+All mock API responses are strictly synthetic technical test fixtures.
+"""
+
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,57 +13,284 @@ import unittest
 from scripts import run_skill_benchmark_pilot as runner
 
 
-class SkillBenchmarkRunnerTest(unittest.TestCase):
-    def test_arm_tool_isolation_and_read_only_tools(self):
-        for arm in ("A", "B"):
-            disp = runner.ArmToolDispatcher(arm)
-            with self.assertRaises(PermissionError):
-                disp.call("knowledge_query", {"query": "ii-V-I"})
-            with self.assertRaises(PermissionError):
-                disp.call("recognize_chord_midi", {"midi_notes": [48, 52, 55, 57]})
+def _make_questions(tmp: Path, n: int = 1) -> Path:
+    p = tmp / f"holdout_{n}.json"
+    p.write_text(
+        json.dumps([{"id": f"HQ-{i:02d}", "prompt": f"Test question {i}"} for i in range(1, n + 1)]),
+        encoding="utf-8",
+    )
+    return p
 
-        disp_c = runner.ArmToolDispatcher("C")
-        res_c = disp_c.call("knowledge_query", {"query": "ii-V-I", "convention": "INT"})
-        self.assertTrue(res_c["found"])
-        with self.assertRaises(PermissionError):
-            disp_c.call("recognize_chord_midi", {"midi_notes": [48, 52, 55, 57]})
 
-        disp_d = runner.ArmToolDispatcher("D")
-        res_d = disp_d.call("recognize_chord_midi", {"midi_notes": [48, 52, 55, 57]})
-        self.assertGreaterEqual(len(res_d["candidates"]), 2)
+def _stop_response(text: str, prompt_tokens: int = 100, completion_tokens: int = 50, reasoning_tokens: int = 20) -> dict:
+    return {
+        "model": runner.DEFAULT_MODEL,
+        "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
+        "usage": {
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "completion_tokens_details": {"reasoning_tokens": reasoning_tokens},
+        },
+    }
 
-    def test_cost_controller_enforces_ceiling_and_reserve(self):
-        cc = runner.CostController(ceiling_usd=6.0, safety_reserve_usd=0.5)
-        self.assertTrue(cc.can_afford(4000, 1500))
-        cc.spent_usd = 5.499
-        self.assertFalse(cc.can_afford(4000, 1500))
 
-    def test_dry_run_96_records_resume_and_blinding(self):
+def _tool_call_response(call_id: str, name: str, arguments: str, prompt_tokens: int = 120, completion_tokens: int = 40) -> dict:
+    return {
+        "model": runner.DEFAULT_MODEL,
+        "choices": [{
+            "finish_reason": "tool_calls",
+            "message": {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [{"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}],
+            },
+        }],
+        "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens},
+    }
+
+
+class SkillBenchmarkContractTest(unittest.TestCase):
+    # ABCD-002: ChordCandidate.symbol() & ambiguous C6/Am7/C and Csus2/Gsus4
+    def test_abcd_002_chord_serialization_c6_am7_and_sus2_sus4(self):
+        disp = runner.ArmToolDispatcher("D")
+        res_c6 = disp.call("recognize_chord_midi", {"midi_notes": [48, 52, 55, 57], "convention": "INT"})
+        # Must be strictly JSON-serializable (no bound method objects)
+        roundtrip = json.loads(json.dumps(res_c6))
+        symbols = [c["symbol"] for c in roundtrip["candidates"]]
+        self.assertIn("C6", symbols)
+        self.assertIn("Am7/C", symbols)
+        self.assertTrue(roundtrip["ambiguous"])
+        self.assertEqual(roundtrip["actual_bass_midi"], 48)
+        self.assertIn("bass_role", roundtrip["candidates"][0])
+        self.assertIn("figured_bass", roundtrip["candidates"][0])
+
+        res_sus = disp.call("recognize_chord_midi", {"midi_notes": [48, 50, 55], "convention": "INT"})
+        sus_symbols = [c["symbol"] for c in json.loads(json.dumps(res_sus))["candidates"]]
+        self.assertIn("Csus2", sus_symbols)
+        self.assertIn("Gsus4/C", sus_symbols)
+        self.assertTrue(res_sus["ambiguous"])
+
+    # ABCD-003: KnowledgeSource.source_id, claims, statuses & rights guard
+    def test_abcd_003_knowledge_serialization_and_rights_guard(self):
+        disp = runner.ArmToolDispatcher("C")
+        res = disp.call("knowledge_query", {"query": "ii-V-I", "convention": "INT"})
+        self.assertEqual(res["status"], "GROUNDED")
+        self.assertTrue(res["found"])
+        self.assertTrue(all(s["source_id"] is not None for s in res["sources"]))
+        self.assertTrue(all(s["rights_status"] == "approved" for s in res["sources"]))
+        self.assertTrue(len(res["claims"]) >= 1 and res["claims"][0]["claim_id"])
+
+        res_amb = disp.call("knowledge_query", {"query": "B"})
+        self.assertEqual(res_amb["status"], "AMBIGUOUS_REJECTION")
+        res_none = disp.call("knowledge_query", {"query": "nonexistent_topic_xyz"})
+        self.assertEqual(res_none["status"], "NO_EVIDENCE")
+
+        # Rights guard strips unapproved sources
+        class _FakeSource:
+            source_id = "UNAPPROVED-1"
+            title = "Restricted"
+            authors = ["X"]
+            url = None
+            locator = "p. 1"
+            rights_status = "restricted"
+            is_product_source = False
+
+        class _FakeResult:
+            found = True
+            status = "GROUNDED"
+            explanation = "Secret"
+            claims = []
+            sources = [_FakeSource()]
+            alternatives = ()
+
+        guarded = runner.serialize_knowledge_result(_FakeResult())
+        self.assertEqual(guarded["status"], "RESTRICTED_LOCAL")
+        self.assertFalse(guarded["found"])
+        self.assertEqual(guarded["sources"], [])
+
+    # ABCD-012 (points 1-9, 12, 15): Distinct arm payloads, tool schemas, real multi-round tool calls, reasoning billing
+    def test_abcd_012_distinct_arm_payloads_tool_loop_and_reasoning_billing(self):
+        captured_payloads = []
+        tool_call_counts = {}
+
+        def mock_transport(payload: dict, api_key: str) -> dict:
+            captured_payloads.append(json.loads(json.dumps(payload)))
+            sys_msg = payload["messages"][0]["content"]
+            tools = [t["function"]["name"] for t in payload.get("tools", [])]
+            has_tool_reply = any(m.get("role") == "tool" for m in payload["messages"])
+
+            # Arm D: perform 2 tool rounds (knowledge_query then recognize_chord_midi), then stop
+            if "recognize_chord_midi" in tools:
+                tool_replies = [m for m in payload["messages"] if m.get("role") == "tool"]
+                if len(tool_replies) == 0:
+                    return _tool_call_response("tc_1", "knowledge_query", json.dumps({"query": "ii-V-I", "convention": "INT"}))
+                if len(tool_replies) == 1:
+                    return _tool_call_response("tc_2", "recognize_chord_midi", json.dumps({"midi_notes": [48, 52, 55, 57]}))
+                # Verify tool results were actually serialized and returned to model
+                c_res = json.loads(tool_replies[0]["content"])
+                d_res = json.loads(tool_replies[1]["content"])
+                self.assertEqual(c_res["status"], "GROUNDED")
+                self.assertIn("C6", [c["symbol"] for c in d_res["candidates"]])
+                return _stop_response("Final Arm D answer", prompt_tokens=300, completion_tokens=100, reasoning_tokens=60)
+
+            # Arm C: 1 tool round (knowledge_query)
+            if "knowledge_query" in tools and not has_tool_reply:
+                return _tool_call_response("tc_c1", "knowledge_query", json.dumps({"query": "ii-V-I", "convention": "INT"}))
+
+            return _stop_response(f"Final answer tools={tools}", prompt_tokens=100, completion_tokens=100, reasoning_tokens=80)
+
         with TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            q_file = tmp_path / "holdout_12.json"
-            q_file.write_text(
-                json.dumps({"questions": [{"id": f"HQ-{i:02d}", "question": f"Q{i}"} for i in range(1, 13)]}),
-                encoding="utf-8",
+            q_file = _make_questions(tmp_path, n=1)
+            out_dir = tmp_path / "live_run"
+            summary = runner.run_pilot(
+                q_file, out_dir, dry_run=False, repeats=1, ceiling_usd=6.0,
+                transport=mock_transport, api_key_override="test-only-dummy",
             )
+            self.assertEqual(summary["status"], "COMPLETED")
+            self.assertEqual(summary["planned"], 4)
+            self.assertEqual(summary["completed_clean"], 4)
+
+            # Verify Arm A/B have NO tools, Arm C has ONLY knowledge_query, Arm D has both
+            first_calls = [p for p in captured_payloads if len(p["messages"]) == 2]
+            self.assertEqual(len(first_calls), 4)
+            self.assertNotIn("tools", first_calls[0])  # Arm A
+            self.assertNotIn("tools", first_calls[1])  # Arm B
+            self.assertNotEqual(first_calls[0]["messages"][0]["content"], first_calls[1]["messages"][0]["content"])
+            self.assertEqual([t["function"]["name"] for t in first_calls[2]["tools"]], ["knowledge_query"])
+            self.assertEqual([t["function"]["name"] for t in first_calls[3]["tools"]], ["knowledge_query", "recognize_chord_midi"])
+
+            # Verify ABCD-005: reasoning_tokens are NOT double-billed!
+            # Expected cost is purely from total_input_tokens and total_completion_tokens.
+            cc = runner.CostController()
+            expected_billed = round(cc.estimate_cost(summary["total_input_tokens"], summary["total_completion_tokens"]), 6)
+            self.assertAlmostEqual(summary["billed_usd"], expected_billed, places=6)
+            self.assertGreater(summary["total_reasoning_tokens_subset"], 0)
+
+    # ABCD-012 (points 10, 11, 13): Forbidden tool call, bad tool args, tool-round limit exceeded
+    def test_abcd_012_forbidden_tool_bad_args_and_tool_limit(self):
+        def bad_tool_transport(payload: dict, api_key: str) -> dict:
+            tools = [t["function"]["name"] for t in payload.get("tools", [])]
+            tool_replies = [m for m in payload["messages"] if m.get("role") == "tool"]
+            if tools == ["knowledge_query"] and len(tool_replies) == 0:
+                # Arm C tries to call forbidden recognize_chord_midi
+                return _tool_call_response("tc_forb", "recognize_chord_midi", json.dumps({"midi_notes": [60, 64, 67]}))
+            if "recognize_chord_midi" in tools:
+                if len(tool_replies) == 0:
+                    # Bad arguments (out of range MIDI note)
+                    return _tool_call_response("tc_bad", "recognize_chord_midi", json.dumps({"midi_notes": [999]}))
+                # Keep requesting tools forever to trigger TOOL_LIMIT_EXCEEDED
+                return _tool_call_response(f"tc_loop_{len(tool_replies)}", "knowledge_query", json.dumps({"query": "ii-V-I"}))
+            return _stop_response("ok")
+
+        with TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            q_file = _make_questions(tmp_path, n=1)
             out_dir = tmp_path / "out"
-            s1 = runner.run_pilot(q_file, out_dir, dry_run=True, repeats=2, ceiling_usd=6.0)
-            self.assertEqual(s1["status"], "DRY_RUN_COMPLETE")
-            self.assertEqual(s1["planned"], 96)
-            self.assertEqual(s1["recorded"], 96)
+            summary = runner.run_pilot(
+                q_file, out_dir, dry_run=False, repeats=1, max_tool_rounds=2,
+                transport=bad_tool_transport, api_key_override="test-only-dummy",
+            )
+            # Arm D hit TOOL_LIMIT_EXCEEDED -> overall run MUST NOT be COMPLETED!
+            self.assertEqual(summary["status"], "PARTIAL")
+            rows = [json.loads(l) for l in (out_dir / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
+            by_arm = {r["arm"]: r for r in rows}
+            self.assertEqual(by_arm["C"]["tool_calls"][0]["status"], "REJECTED")
+            self.assertEqual(by_arm["C"]["tool_calls"][0]["result"]["error_type"], "PermissionError")
+            self.assertEqual(by_arm["D"]["tool_calls"][0]["status"], "REJECTED")
+            self.assertEqual(by_arm["D"]["tool_calls"][0]["result"]["error_type"], "ValueError")
+            self.assertEqual(by_arm["D"]["status"], "TOOL_LIMIT_EXCEEDED")
 
-            # Resume must not duplicate records
-            s2 = runner.run_pilot(q_file, out_dir, dry_run=True, repeats=2, ceiling_usd=6.0)
-            self.assertEqual(s2["recorded"], 96)
-            lines = (out_dir / "responses.jsonl").read_text(encoding="utf-8").splitlines()
-            self.assertEqual(len(lines), 96)
+    # ABCD-012 (points 14, 19, 20, 21): Budget exhaustion mid-chain, finish_reason=length, network drop uncertain billing
+    def test_abcd_012_budget_length_and_network_uncertain_billing(self):
+        with TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            q_file = _make_questions(tmp_path, n=1)
 
-            # Blinded review matrix must not contain 'arm'
-            matrix = json.loads((out_dir / "blinded_review_matrix.json").read_text(encoding="utf-8"))
-            self.assertEqual(matrix["count"], 96)
-            self.assertTrue(all("arm" not in entry for entry in matrix["entries"]))
-            key = json.loads((out_dir / "unblinding_key.json").read_text(encoding="utf-8"))
-            self.assertEqual(key["count"], 96)
+            # 1) Budget exhaustion
+            s_budget = runner.run_pilot(
+                q_file, tmp_path / "b_out", dry_run=False, repeats=1,
+                ceiling_usd=0.504, safety_reserve_usd=0.50,
+                transport=lambda p, k: _stop_response("x"), api_key_override="dummy",
+            )
+            self.assertEqual(s_budget["status"], "BUDGET_EXHAUSTED")
+
+            # 2) finish_reason=length & network failure -> never COMPLETED
+            call_i = {"n": 0}
+            def flaky_transport(payload: dict, api_key: str) -> dict:
+                call_i["n"] += 1
+                if call_i["n"] == 1:
+                    return {"model": runner.DEFAULT_MODEL, "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": "cut off"}}], "usage": {"prompt_tokens": 50, "completion_tokens": 1200}}
+                if call_i["n"] == 2:
+                    raise TimeoutError("simulated socket drop")
+                return _stop_response("ok")
+
+            s_flaky = runner.run_pilot(
+                q_file, tmp_path / "f_out", dry_run=False, repeats=1,
+                transport=flaky_transport, api_key_override="dummy",
+            )
+            self.assertEqual(s_flaky["status"], "PARTIAL")
+            self.assertGreater(s_flaky["uncertain_reserved_usd"], 0.0)
+            rows = [json.loads(l) for l in (tmp_path / "f_out" / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(rows[0]["status"], "INCOMPLETE_LENGTH")
+            self.assertEqual(rows[1]["status"], "NETWORK_UNCERTAIN_BILLING")
+
+    # ABCD-012 (points 16, 17, 18, 22): Dry-run isolation, config mismatch, corrupt JSONL, blinding preserves human review
+    def test_abcd_012_dry_run_isolation_config_mismatch_corrupt_jsonl_and_blinding(self):
+        with TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            q_file = _make_questions(tmp_path, n=12)
+            dry_dir = tmp_path / "dry"
+
+            # Dry-run produces 96 synthetic records with $0.00 billed_usd
+            s_dry = runner.run_pilot(q_file, dry_dir, dry_run=True, repeats=2, ceiling_usd=6.0)
+            self.assertEqual(s_dry["status"], "DRY_RUN_COMPLETE")
+            self.assertEqual(s_dry["planned"], 96)
+            self.assertEqual(s_dry["billed_usd"], 0.0)
+
+            # Live run into same dry-run directory MUST fail with CONFIG_MISMATCH
+            s_mix = runner.run_pilot(
+                q_file, dry_dir, dry_run=False, repeats=2, ceiling_usd=6.0,
+                transport=lambda p, k: _stop_response("ok"), api_key_override="dummy",
+            )
+            self.assertEqual(s_mix["status"], "CONFIG_MISMATCH")
+
+            # Live run with different repeats into existing live dir -> CONFIG_MISMATCH
+            live_dir = tmp_path / "live"
+            q1 = _make_questions(tmp_path, n=1)
+            s_live = runner.run_pilot(
+                q1, live_dir, dry_run=False, repeats=1,
+                transport=lambda p, k: _stop_response("ok"), api_key_override="dummy",
+            )
+            self.assertEqual(s_live["status"], "COMPLETED")
+            s_mismatch = runner.run_pilot(
+                q1, live_dir, dry_run=False, repeats=2,
+                transport=lambda p, k: _stop_response("ok"), api_key_override="dummy",
+            )
+            self.assertEqual(s_mismatch["status"], "CONFIG_MISMATCH")
+
+            # Blinding: verify no 'arm' or 'tool_calls' in blinded matrix, and human review is preserved on re-export
+            m_path = live_dir / "blinded_review_matrix.json"
+            matrix = json.loads(m_path.read_text(encoding="utf-8"))
+            self.assertTrue(all("arm" not in e and "tool_calls" not in e for e in matrix["entries"]))
+            matrix["entries"][0]["independent_human_review"]["status"] = "REVIEWED"
+            matrix["entries"][0]["independent_human_review"]["reviewer"] = "Human Expert"
+            m_path.write_text(json.dumps(matrix, indent=2), encoding="utf-8")
+            rows = [json.loads(l) for l in (live_dir / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
+            runner.export_blinded_review(rows, live_dir)
+            matrix_after = json.loads(m_path.read_text(encoding="utf-8"))
+            reviewed = [e for e in matrix_after["entries"] if e["independent_human_review"]["status"] == "REVIEWED"]
+            self.assertEqual(len(reviewed), 1)
+            self.assertEqual(reviewed[0]["independent_human_review"]["reviewer"], "Human Expert")
+
+            # Corrupt JSONL line must fail with ERROR
+            with (live_dir / "responses.jsonl").open("a", encoding="utf-8") as fh:
+                fh.write("{corrupt json\n")
+            s_corrupt = runner.run_pilot(
+                q1, live_dir, dry_run=False, repeats=1,
+                transport=lambda p, k: _stop_response("ok"), api_key_override="dummy",
+            )
+            self.assertEqual(s_corrupt["status"], "ERROR")
 
 
 if __name__ == "__main__":
