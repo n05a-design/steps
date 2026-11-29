@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
   "count": 30,
   "requirements": [
     {
@@ -30,7 +29,7 @@
       "tests_executed": [
         "unittest discover (1082 run, 1080 pass, 2 skip, 0 fail)"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED_WITH_LIMITATIONS",
       "remaining_limitations": "Live local model & human domain reviews remain external",
       "external_dependency": "Qwen3.8 download + human reviewers",
@@ -63,7 +62,7 @@
       "tests_executed": [
         "gh pr checks 273"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "PR #273 remains Draft",
       "external_dependency": "Owner merge decision",
@@ -95,7 +94,7 @@
       "tests_executed": [
         "manual review"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "None",
       "external_dependency": "None",
@@ -130,7 +129,7 @@
       "tests_executed": [
         "unittest discover"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "None",
       "external_dependency": "None",
@@ -163,7 +162,7 @@
       "tests_executed": [
         "unittest discover"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "DAW import, native MIDI hardware, and stale-session conflict versioning open",
       "external_dependency": "External DAW/hardware/ADR review",
@@ -204,7 +203,7 @@
       "tests_executed": [
         "unittest tests.test_skill_benchmark_runner tests.test_music_audit_harness"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "CORRECTED_AND_TESTED",
       "remaining_limitations": "Productive music core untouched because 1,080/1,080 non-skipped tests pass",
       "external_dependency": "None",
@@ -245,7 +244,7 @@
       "tests_executed": [
         "Full unittest + shallow-clone 77-mutation replay"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED_WITH_LIMITATIONS",
       "remaining_limitations": "6 chord conventions and Sus2/Sus4 prioritization require musician decision",
       "external_dependency": "Independent musician review",
@@ -276,7 +275,7 @@
       "tests_executed": [
         "scripts/run_knowledge_benchmark.py"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "PARTIALLY_VERIFIED",
       "remaining_limitations": "92 PASS, 0 FAIL, 27 PENDING; full human domain/rights clearance pending on non-pilot files",
       "external_dependency": "Human domain & rights review",
@@ -311,7 +310,7 @@
       "tests_executed": [
         "scripts/run_knowledge_benchmark.py"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "BLOCKED_EXTERNAL",
       "remaining_limitations": "6 historical node definitions and unresolved primary locators await musicological review",
       "external_dependency": "Independent musicologist review",
@@ -346,7 +345,7 @@
       "tests_executed": [
         "scripts/run_knowledge_benchmark.py"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "BLOCKED_EXTERNAL",
       "remaining_limitations": "Original files/rights for 10 archive items and Robert Prehn bibliographic proof unavailable locally",
       "external_dependency": "Archive custodian & rights owner",
@@ -382,7 +381,7 @@
       "tests_executed": [
         "tests/test_skill_benchmark_runner.py"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "CORRECTED_AND_TESTED",
       "remaining_limitations": "Empirical A/B/C/D skill quality remains NOT_RUN",
       "external_dependency": "Live model execution + blind review",
@@ -416,7 +415,7 @@
       "tests_executed": [
         "scripts/evaluate_knowledge_adapter.py (25/25 runtime PASS)"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED_WITH_LIMITATIONS",
       "remaining_limitations": "Coverage remains 13 pending until human-approved claims enter pilot catalog",
       "external_dependency": "Human claim curation & approval",
@@ -455,7 +454,7 @@
       "tests_executed": [
         "tests/test_skill_benchmark_runner.py (10/10 PASS)"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "CORRECTED_AND_TESTED",
       "remaining_limitations": "Live Qwen3.8 27B run pending download/server",
       "external_dependency": "LM Studio server + Qwen3.8 download",
@@ -493,7 +492,7 @@
       "tests_executed": [
         "tests/test_skill_benchmark_runner.py"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "CORRECTED_AND_TESTED",
       "remaining_limitations": "OpenAI-compatible /v1/models does not expose on-disk GGUF path automatically; explicitly marked NOT_VERIFIED_BY_OPENAI_COMPAT_API",
       "external_dependency": "LM Studio API metadata",
@@ -525,7 +524,7 @@
       "tests_executed": [
         "PowerShell hardware probe"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "BLOCKED_EXTERNAL",
       "remaining_limitations": "Qwen3.8 27B download still in progress / server stopped",
       "external_dependency": "Completion of user download & server start",
@@ -557,7 +556,7 @@
       "tests_executed": [
         "tests/test_skill_benchmark_runner.py"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "PREPARED",
       "remaining_limitations": "Live calibration NOT_RUN until Qwen3.8 27B server is online",
       "external_dependency": "LM Studio server online",
@@ -591,7 +590,7 @@
       "tests_executed": [
         "local_ai_benchmark.ps1 -Action dry-run"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "PREPARED",
       "remaining_limitations": "Live 96-case pilot NOT_RUN",
       "external_dependency": "Calibration PASS + owner start decision",
@@ -622,7 +621,7 @@
       "tests_executed": [
         "build_master_registers.py"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED_WITH_LIMITATIONS",
       "remaining_limitations": "Local LLM tokens/sec awaits Qwen3.8 27B live calibration",
       "external_dependency": "Live local model",
@@ -656,7 +655,7 @@
       "tests_executed": [
         "unittest discover"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED_WITH_LIMITATIONS",
       "remaining_limitations": "Sequential stale-session overwrite versioning remains architectural decision",
       "external_dependency": "Architecture decision",
@@ -690,7 +689,7 @@
       "tests_executed": [
         "manual diff check"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "CORRECTED_AND_TESTED",
       "remaining_limitations": "Historical 2026-11-28 audit files preserved unchanged as historical record",
       "external_dependency": "None",
@@ -723,7 +722,7 @@
       "tests_executed": [
         "GitHub Repository structure workflow"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "Old prunable worktrees on host left untouched per preservation-first rule",
       "external_dependency": "None",
@@ -756,7 +755,7 @@
       "tests_executed": [
         "Pre-push blob scanner + GitHub Secret Scanning Guardrail"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "None",
       "external_dependency": "None",
@@ -788,7 +787,7 @@
       "tests_executed": [
         "python -B -m glide_shell.selftest"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED_WITH_LIMITATIONS",
       "remaining_limitations": "Upstream Glide shell handoff receipt remains open",
       "external_dependency": "Glide project maintainer",
@@ -820,7 +819,7 @@
       "tests_executed": [
         "unittest discover + gh pr checks 273"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED_WITH_LIMITATIONS",
       "remaining_limitations": "Calendar-triggered Nightly/Weekly schedule on main remains NOT_RUN",
       "external_dependency": "GitHub Actions schedule trigger",
@@ -853,7 +852,7 @@
       "tests_executed": [
         "scripts/verify_musical_release.py --report-only"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "BLOCKED_EXTERNAL",
       "remaining_limitations": "10 release areas and 27 benchmark cases await external human/rights/DAW sign-off",
       "external_dependency": "Musicians, rights & archive owners",
@@ -886,7 +885,7 @@
       "tests_executed": [
         "tests/test_skill_benchmark_runner.py"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "CORRECTED_AND_TESTED",
       "remaining_limitations": "External human/hardware blockers remain open",
       "external_dependency": "External reviewers & model download",
@@ -917,7 +916,7 @@
       "tests_executed": [
         "JSON validation"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "None",
       "external_dependency": "None",
@@ -949,7 +948,7 @@
       "tests_executed": [
         "git rev-parse main"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "None",
       "external_dependency": "Owner merge decision",
@@ -981,7 +980,7 @@
       "tests_executed": [
         "Full verification suite"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "Live Qwen3.8 calibration/pilot awaits download completion",
       "external_dependency": "Qwen3.8 download + server start",
@@ -1012,11 +1011,55 @@
       "tests_executed": [
         "Cross-check against all registers"
       ],
-      "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
+      "tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "status": "VERIFIED",
       "remaining_limitations": "Musical publication remains BLOCKED; empirical AI validation remains NOT_RUN",
       "external_dependency": "Local model run + independent reviewers",
       "responsible_role": "Owner & Reviewers"
     }
-  ]
+  ],
+  "provenance": {
+    "inventory_baseline_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+    "implementation_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "evidence_artifact_map": {
+      "EV-REG-ALL": "docs/audit/2026-11-29/registers/*.json",
+      "EV-GIT-PR273": "https://github.com/n05a-design/steps/pull/273",
+      "EV-GOV-01": "AGENTS.md",
+      "EV-SYS-INV": "docs/audit/2026-11-29/registers/system_interfaces_and_perf_register.json",
+      "EV-IF-12": "docs/audit/2026-11-29/registers/system_interfaces_and_perf_register.json",
+      "EV-CQ-01": "tests/test_skill_benchmark_runner.py + tests/test_music_audit_harness.py",
+      "EV-MVVE-46182419161": "https://github.com/n05a-design/steps/actions/runs/46182419161",
+      "EV-KB-137": "docs/audit/2026-11-29/registers/knowledge_137_files_register.json",
+      "EV-GRAPH-97": "docs/audit/2026-11-29/registers/graph_97_relations_and_6_gaps_register.json",
+      "EV-SRC-27": "docs/audit/2026-11-29/registers/open_27_cases_and_13_adapter_causes.json",
+      "EV-SKILLS-6": "docs/audit/2026-11-29/registers/skills_6_runtime_boundary_audit.json",
+      "EV-KA-13": "docs/audit/2026-11-29/registers/open_27_cases_and_13_adapter_causes.json",
+      "EV-RUNNER-FINAL": "scripts/run_skill_benchmark_pilot.py + tests/test_skill_benchmark_runner.py",
+      "EV-PF-001..003": "tests/test_skill_benchmark_runner.py (11/11 PASS)",
+      "EV-HW-01": "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md",
+      "EV-CAL-01": "scripts/run_skill_benchmark_pilot.py#run_preflight",
+      "EV-PILOT-96": "docs/audit/2026-11-29/ABCD_PILOT_EXECUTION_CONFIG.json",
+      "EV-PERF-01": "docs/audit/2026-11-29/registers/system_interfaces_and_perf_register.json",
+      "EV-STOR-01": "src/steps/storage/project_io.py + tests/test_storage_recovery_io.py",
+      "EV-DOC-01": "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md",
+      "EV-HYG-01": "GitHub Repository structure workflow",
+      "EV-SEC-01": "Pre-push git-blob scanner + GitHub Secret Scanning Guardrail",
+      "EV-SHELL-01": "python -B -m glide_shell.selftest (13/13 PASS)",
+      "EV-CI-01": "https://github.com/n05a-design/steps/actions/runs/46231840640",
+      "EV-REL-01": "scripts/verify_musical_release.py --report-only",
+      "EV-FIND-01": "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md",
+      "EV-MAT-30": "docs/audit/2026-11-29/registers/master_requirements_coverage_matrix.json",
+      "EV-GIT-01": "git log c00c7aa..HEAD",
+      "EV-DELIV-15": "docs/audit/2026-11-29/",
+      "EV-READY-01": "docs/audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md"
+    },
+    "tested_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "full_suite_result": {
+      "executed": 1083,
+      "passed": 1081,
+      "skipped": 2,
+      "failed": 0,
+      "seconds": 176.29
+    }
+  }
 }

@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
   "total_skills": 6,
   "skills": [
     {
@@ -129,5 +128,17 @@
       "references_links": [],
       "runtime_conflict_notes": "No unreachable local file directives in benchmark arms."
     }
-  ]
+  ],
+  "provenance": {
+    "inventory_baseline_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+    "implementation_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "tested_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "full_suite_result": {
+      "executed": 1083,
+      "passed": 1081,
+      "skipped": 2,
+      "failed": 0,
+      "seconds": 176.29
+    }
+  }
 }

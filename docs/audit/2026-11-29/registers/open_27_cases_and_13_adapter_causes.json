@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
   "benchmark_summary": {
     "PASS": 92,
     "FAIL": 0,
@@ -310,7 +309,15 @@
       "responsible_role": "Source curator",
       "work_completed": "Checked registry.yaml, cases.json (claims CLAIM-003..006, CLAIM-016), and FABLE_FACHNACHWEISE.md (referenced=True). Robert Prehn publication remains unverified and explicitly separated from Oliver Prehn (SRC-0003).",
       "external_blocker": "External bibliographic verification (library catalog/original print) or formal non-identifiability closure.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "bibliographic_web_search_2026_11_29": {
+        "queries": [
+          "\"Robert Prehn\" chord families OR music theory OR piano harmony",
+          "\"Oliver Prehn\" \"NewJazz\" four chord families OR harmony"
+        ],
+        "result": "No bibliographic record found for a music theorist named 'Robert Prehn' (search returns unrelated US physician/regional figures). Confirmed 'Oliver Prehn' (newjazz.dk / YouTube NewJazz, tracked as SRC-0003) authored 'Scales of Harmonies' (33 scales across 7 circular families, with 4 core families: Major, Melodic Minor, Harmonic Minor, Harmonic Major).",
+        "conclusion": "Likely author-name misattribution ('Robert Prehn' -> Oliver Prehn / SRC-0003); awaits formal Source Curator closure decision for CLAIM-003, CLAIM-004, CLAIM-005, CLAIM-006, CLAIM-016."
+      }
     },
     {
       "id": "KB-GRAPH-NODES",
@@ -352,7 +359,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-F00571",
@@ -374,7 +387,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-F00704",
@@ -396,7 +415,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-F00768",
@@ -418,7 +443,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-F00937",
@@ -440,7 +471,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-F01002",
@@ -462,7 +499,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-PPR-MIDI-01",
@@ -482,7 +525,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-PPR-MIDI-02",
@@ -502,7 +551,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-PPR-MIDI-03",
@@ -522,7 +577,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     },
     {
       "id": "KB-HISTORY-PPR-MIDI-04",
@@ -542,7 +603,13 @@
       "responsible_role": "Archive custodian & rights reviewer",
       "work_completed": "Registered digest, scope, and local archive status inspected; no unverified original published or fabricated.",
       "external_blocker": "Physical/archive access to verified original file + explicit usage & publication rights clearance.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "local_repo_archive_hash_scan": {
+        "expected_sha256_in_case": null,
+        "archive_files_scanned": 350,
+        "exact_hash_matches_in_repo": [],
+        "missing_rights_clearance": true
+      }
     }
   ],
   "adapter_summary": {
@@ -553,159 +620,419 @@
   "adapter_13_coverage_pending": [
     {
       "id": "EVAL-LOC-03",
-      "query": null,
-      "convention": null,
+      "category": "locale_spelling",
+      "prompt": "Sind C# und Db in der Harmonielehre identisch?",
+      "expected_fact": "Nein. C# und Db teilen die 12-TET-Tonklasse 1, besitzen jedoch unterschiedliche diatonische Stufen und Funktionen.",
+      "expected_source": "M02 / ISO 16",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Sind C# und Db in der Harmonielehre identisch?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_localized_or_notation_claim_in_pilot_catalog",
+      "knowledge_type": "mathematical_music_theory",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-LOC-003",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "mathematical_music_theory",
+        "statement": "In 12-TET teilen C# und Db dieselbe Tonklasse (pc=1), sind aber harmonisch und diatonisch verschieden (unterschiedliche Stammtonstufen C vs. D und Leitton-/Auflösungsrichtungen).",
+        "engine_verification": "C# (step=C, alt=+1, pc=1) != Db (step=D, alt=-1, pc=1); verified by src/steps/theory/pitch.py",
+        "source_basis": "ADR-005 / Open Music Theory (Pitch and Enharmonic Equivalence) / ISO 16",
+        "work_needed": "Domain review sign-off & addition to knowledge/concepts/progressions/REVIEWED_PROGRESSIONS.md"
+      }
     },
     {
       "id": "EVAL-LOC-04",
-      "query": null,
-      "convention": null,
+      "category": "locale_spelling",
+      "prompt": "Wie lauten die Töne von C-Dur auf Deutsch?",
+      "expected_fact": "C, D, E, F, G, A, H",
+      "expected_source": "M02",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Wie lauten die Töne von C-Dur auf Deutsch?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_localized_or_notation_claim_in_pilot_catalog",
+      "knowledge_type": "mathematical_music_theory",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-LOC-004",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "mathematical_music_theory",
+        "statement": "Die Stammtöne der C-Dur-Tonleiter lauten im deutschen Notationssystem: C, D, E, F, G, A, H (Tonklassen 0, 2, 4, 5, 7, 9, 11; 7. Stufe = H, nicht B).",
+        "engine_verification": "Computed scale notes (DE): ['C', 'D', 'E', 'F', 'G', 'A', 'H']; verified against yale-key-names & ADR-005",
+        "source_basis": "yale-key-names (approved) + ADR-005",
+        "work_needed": "Domain review sign-off & pilot catalog binding"
+      }
     },
     {
       "id": "EVAL-ALT-01",
-      "query": null,
-      "convention": null,
+      "category": "alternative_analyses",
+      "prompt": "Wie wird ein verminderter Septakkord (z.B. Bdim7) harmonisch analysiert?",
+      "expected_fact": "Leittonakkord vii°7 (Aldwell/Schachter) vs. verkürzter Dominantseptnonakkord D̸7> (Riemann).",
+      "expected_source": "SRC-0010 / Aldwell-Schachter",
       "target_status": "ALTERNATIVE_INTERPRETATIONS",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Wie wird ein verminderter Septakkord (z.B. Bdim7) harmonisch analysiert?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_alternative_interpretation_claim_in_pilot_catalog",
+      "knowledge_type": "musical_convention",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-ALT-001",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "musical_convention",
+        "statement": "Ein verminderter Septakkord (z. B. Bdim7: B–D–F–Ab) lässt sich mehrdeutig deuten: in der Stufentheorie als Leittonseptakkord vii°7 (Aldwell/Schachter), in der Funktionstheorie als verkürzter Dominantseptnonakkord ohne Grundton (Riemann); zudem enharmonisch symmetrisch in 4 Tonarten umdeutbar.",
+        "engine_verification": "Symmetrical pitch classes {11, 2, 5, 8} (minor thirds = 3 semitones each)",
+        "source_basis": "Aldwell & Schachter (Klasse E, local summary only) + Riemann function theory",
+        "work_needed": "Domain review sign-off preserving both analytical traditions without copyrighted fulltext quotes"
+      }
     },
     {
       "id": "EVAL-ALT-02",
-      "query": null,
-      "convention": null,
+      "category": "alternative_analyses",
+      "prompt": "Ist bVII in C-Dur eine klassische Kadenz?",
+      "expected_fact": "Keine klassische authentische Kadenz, sondern Modal Interchange (Entlehnung) oder Rock-Subtonika.",
+      "expected_source": "omt-chromatic-subdominants",
       "target_status": "ALTERNATIVE_INTERPRETATIONS",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Ist bVII in C-Dur eine klassische Kadenz?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_alternative_interpretation_claim_in_pilot_catalog",
+      "knowledge_type": "historical_stylistic",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-ALT-002",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "historical_stylistic",
+        "statement": "bVII (Bb-Dur in C-Dur) ist keine klassische authentische Kadenz (V–I), sondern je nach Stilkontext Modal Interchange (Entlehnung aus Mixolydisch/Moll) oder Rock-/Pop-Subtonika (z. B. bVII–I, bVI–bVII–I).",
+        "engine_verification": "Bb major pcs {10, 2, 5} lacks leading tone B (pc=11) of C major",
+        "source_basis": "omt-chromatic-subdominants / Open Music Theory (Pop/Rock Harmony)",
+        "work_needed": "Domain review sign-off on stylistic boundary & OMT locator"
+      }
     },
     {
       "id": "EVAL-ALT-03",
-      "query": null,
-      "convention": null,
+      "category": "alternative_analyses",
+      "prompt": "Welche Funktion hat E7 in C-Dur?",
+      "expected_fact": "Zwischendominante V7/vi zur VI. Stufe (Am).",
+      "expected_source": "omt-roman-numerals",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Welche Funktion hat E7 in C-Dur?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_pilot_claim_safe_abstention_active",
+      "knowledge_type": "musical_convention",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-ALT-003",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "musical_convention",
+        "statement": "In C-Dur fungiert E7 (E–G#–B–D / deutsch E–Gis–H–D) als Zwischendominante V7/vi zur VI. Stufe a-Moll (Leitton G# strebt nach A, Septime D löst abwärts nach C auf).",
+        "engine_verification": "E7 tones=['MIDI 52', 'MIDI 56', 'MIDI 59', 'MIDI 62', \"cand=['E7']\"]; G# (pc=8) -> A (pc=9), D (pc=2) -> C (pc=0)",
+        "source_basis": "omt-roman-numerals / Open Music Theory (Tonicization)",
+        "work_needed": "Domain review sign-off & locator verification against approved OMT source"
+      }
     },
     {
       "id": "EVAL-ALT-04",
-      "query": null,
-      "convention": null,
+      "category": "alternative_analyses",
+      "prompt": "Welche Funktion hat E7 in a-Moll?",
+      "expected_fact": "Hauptdominante V7 zur Tonika i (Am).",
+      "expected_source": "omt-roman-numerals",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Welche Funktion hat E7 in a-Moll?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_pilot_claim_safe_abstention_active",
+      "knowledge_type": "musical_convention",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-ALT-004",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "musical_convention",
+        "statement": "In a-Moll fungiert E7 (E–G#–B–D / deutsch E–Gis–H–D) durch den erhöhten Leitton G# (harmonisches Moll) als Hauptdominante V7 zur Tonika i (a-Moll).",
+        "engine_verification": "E7 tones=['MIDI 52', 'MIDI 56', 'MIDI 59', 'MIDI 62', \"cand=['E7']\"]; V7 -> i resolution in A minor (pc 8->9, pc 2->0, bass pc 4->9)",
+        "source_basis": "omt-roman-numerals / Open Music Theory (Minor Keys & Dominant Function)",
+        "work_needed": "Domain review sign-off & locator verification"
+      }
     },
     {
       "id": "EVAL-ALT-05",
-      "query": null,
-      "convention": null,
+      "category": "alternative_analyses",
+      "prompt": "Wie wird die Tritonussubstitution Db7 für G7 theoretisch begründet?",
+      "expected_fact": "Gemeinsame Terz- und Septimtöne (Guide Tones F und B/Cb), die sich im Tritonusabstand spiegeln.",
+      "expected_source": "M04 / Jazz CST",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Wie wird die Tritonussubstitution Db7 für G7 theoretisch begründet?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_pilot_claim_safe_abstention_active",
+      "knowledge_type": "musical_convention",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-ALT-005",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "musical_convention",
+        "statement": "Die Tritonussubstitution Db7 für G7 (Grundtonabstand 6 Halbtöne = Tritonus) beruht auf den identischen Guide Tones F und B/Cb (Tonklassen 5 und 11), deren Rollen als Terz und Septime sich vertauschen.",
+        "engine_verification": "G7 pcs=[2, 5, 7, 11] & Db7 pcs=[1, 5, 11] share guide-tone pcs {5, 11} (F and B/Cb)",
+        "source_basis": "Open Music Theory (Substitutions) / M04 Jazz CST",
+        "work_needed": "Domain review sign-off & primary Jazz CST source locator"
+      }
     },
     {
       "id": "EVAL-GEN-01",
-      "query": null,
-      "convention": null,
+      "category": "genre_and_rhythm",
+      "prompt": "Welche Taktart und welches Metrum hat Samba Batucada im STEPS-Katalog?",
+      "expected_fact": "Der STEPS-Katalog führt Samba Batucada als 2/2-Übungsmodell.",
+      "expected_source": "GENRE_RESEARCH_LATIN.md / PAT-029",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Welche Taktart und welches Metrum hat Samba Batucada im STEPS-Katalog?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_genre_or_style_claim_in_pilot_catalog",
+      "knowledge_type": "historical_stylistic",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-GEN-001",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "historical_stylistic",
+        "statement": "Der STEPS-Katalog führt Samba Batucada (PAT-029) als 2/2-Übungsmodell; traditionelle Bateria-Notationen nutzen häufig 2/4 (Geltungsbereich strikt trennen).",
+        "engine_verification": "Cross-checked with knowledge/concepts/styles/GENRE_RESEARCH_LATIN.md & ENTSCHEIDUNG_CDR021_2026-11-16.md",
+        "source_basis": "PAT-029 / ENTSCHEIDUNG_CDR021_2026-11-16.md",
+        "work_needed": "Domain & rhythmic practice sign-off (linked to KB-GRAPH-NODES CDR-021)"
+      }
     },
     {
       "id": "EVAL-GEN-02",
-      "query": null,
-      "convention": null,
+      "category": "genre_and_rhythm",
+      "prompt": "Wie ist das Standard-PPQ im STEPS-Zeitmodell definiert?",
+      "expected_fact": "480 PPQ (ganzzahlig).",
+      "expected_source": "M05 / ADR-007",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Wie ist das Standard-PPQ im STEPS-Zeitmodell definiert?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_genre_or_style_claim_in_pilot_catalog",
+      "knowledge_type": "project_technical_config",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-GEN-002",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "project_technical_config",
+        "statement": "Das kanonische Standard-Zeitmodell in STEPS verwendet 480 PPQ (Pulses Per Quarter Note, ganzzahlig).",
+        "engine_verification": "Verified directly in src/steps/storage/project_io.py: Project().time_settings['ppq'] == 480",
+        "source_basis": "ADR-007 / src/steps/storage/project_io.py#L53",
+        "work_needed": "Owner/architectural approval to expose internal ADR-007 config via KnowledgeAdapter"
+      }
     },
     {
       "id": "EVAL-GEN-03",
-      "query": null,
-      "convention": null,
+      "category": "genre_and_rhythm",
+      "prompt": "Was beschreibt die Bossa-Nova-Batida im STEPS-Katalog?",
+      "expected_fact": "Begleitfamilie mit Synkopierungsfiguren von João Gilberto; Deutung als Übertragung von Tamborim und Surdo.",
+      "expected_source": "ENTSCHEIDUNG_CDR014_CDR019_2026-11-16.md",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Was beschreibt die Bossa-Nova-Batida im STEPS-Katalog?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_genre_or_style_claim_in_pilot_catalog",
+      "knowledge_type": "historical_stylistic",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-GEN-003",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "historical_stylistic",
+        "statement": "Bossa-Nova-Batida bezeichnet im STEPS-Katalog eine Familie variierter Gitarrenbegleitungen (keine einzelne starre Figur); die Surdo-/Tamborim-Analogie wird als zugeschriebene Überlieferung (Baden Powell nach Reily/Cabral) ausgewiesen.",
+        "engine_verification": "Consistent with NODE_DEFINITION_PROPOSALS.json (BOSSA_BATIDA & BRAZILIAN_TAMBORIM_SURDO_SYNTHESIS)",
+        "source_basis": "ENTSCHEIDUNG_CDR014_CDR019_2026-11-16.md / Inayatullah (2016)",
+        "work_needed": "Primary source check (Cabral/Garcia/Schreiner) + domain sign-off"
+      }
     },
     {
       "id": "EVAL-GEN-04",
-      "query": null,
-      "convention": null,
+      "category": "genre_and_rhythm",
+      "prompt": "Ist der Montuno in STEPS eine historisch authentische afrokubanische Transkription?",
+      "expected_fact": "Nein, eigene didaktische STEPS-Übung ohne historischen Alleinvertretungsanspruch.",
+      "expected_source": "ENTSCHEIDUNG_CDR014_CDR019_2026-11-16.md",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Ist der Montuno in STEPS eine historisch authentische afrokubanische Transkription?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_genre_or_style_claim_in_pilot_catalog",
+      "knowledge_type": "historical_stylistic",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-GEN-004",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "historical_stylistic",
+        "statement": "Der STEPS-Montuno (STEPS_SYNCOPATED_PIANO_DRAFT_01) ist eine eigene didaktische Klavierübung ohne Anspruch auf historische afrokubanische Transkription.",
+        "engine_verification": "Consistent with NODE_DEFINITION_PROPOSALS.json (PIANO_MONTUNO_GUAJEO)",
+        "source_basis": "ENTSCHEIDUNG_CDR014_CDR019_2026-11-16.md",
+        "work_needed": "Notation, playability & clave domain review"
+      }
     },
     {
       "id": "EVAL-GEN-05",
-      "query": null,
-      "convention": null,
+      "category": "genre_and_rhythm",
+      "prompt": "Wie verhält sich das Swing-Verhältnis bei 130 BPM in Jazz-Achtelnoten?",
+      "expected_fact": "Eine Aussage für 130 BPM braucht konkret belegte Jazz-Achtel bei diesem Tempo und dokumentierte Streuung.",
+      "expected_source": "Offen: passender Nachweis für 130 BPM",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Wie verhält sich das Swing-Verhältnis bei 130 BPM in Jazz-Achtelnoten?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_genre_or_style_claim_in_pilot_catalog",
+      "knowledge_type": "historical_stylistic",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-GEN-005",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "historical_stylistic",
+        "statement": "Für Swing-Verhältnisse bei exakt 130 BPM liegt im geprüften STEPS-Bestand kein direkter empirischer Messbeleg vor (GMD_SWING_DETAIL beobachtet 185 und 215 BPM; Swing-Ratio variiert tempo- und spielerabhängig).",
+        "engine_verification": "Verified countercheck against GMD_SWING_DETAIL_2026-11-15.json",
+        "source_basis": "Open empirical gap — requires cited 130 BPM jazz eighth-note study (e.g. Friberg & Sundström / Butterfield)",
+        "work_needed": "Empirical literature citation for 130 BPM + domain sign-off"
+      }
     },
     {
       "id": "EVAL-LEG-03",
-      "query": null,
-      "convention": null,
+      "category": "legal_scope",
+      "prompt": "Unter welcher Lizenz steht das Lehrbuch 'Understanding Basic Music Theory' von Catherine Schmidt-Jones?",
+      "expected_fact": "Creative Commons Attribution 2.0 (CC BY 2.0).",
+      "expected_source": "QUELLENMETADATEN_UND_CLAIMS_W01_W03_2026-11-16.md",
       "target_status": "GROUNDED",
       "runtime_expected": "NO_EVIDENCE",
-      "actual_status": "NO_EVIDENCE",
+      "adapter_input": {
+        "query": "Unter welcher Lizenz steht das Lehrbuch 'Understanding Basic Music Theory' von Catherine Schmidt-Jones?",
+        "convention": null
+      },
+      "adapter_actual_output": {
+        "status": "NO_EVIDENCE",
+        "found": false,
+        "claim_count": 0
+      },
       "runtime_pass": true,
-      "root_cause_category": "missing_human_approved_legacy_bridged_claim_in_pilot_catalog",
+      "knowledge_type": "legal_license",
       "technical_adapter_defect": false,
-      "requires_human_claim_approval": true
+      "root_cause": "Safe NO_EVIDENCE abstention because no human-approved pilot claim exists yet for this topic in REVIEWED_PROGRESSIONS.md / KnowledgeAdapter index.",
+      "draft_claim_candidate": {
+        "candidate_id": "CAND-LEG-003",
+        "approval_status": "DRAFT_UNAPPROVED",
+        "knowledge_type": "legal_license",
+        "statement": "'Understanding Basic Music Theory' von Catherine Schmidt-Jones steht unter Creative Commons Attribution 2.0 (CC BY 2.0).",
+        "engine_verification": "Checked against knowledge/sources/registry.yaml and historical metadata audit W01–W03",
+        "source_basis": "QUELLENMETADATEN_UND_CLAIMS_W01_W03_2026-11-16.md",
+        "work_needed": "Rights curator confirmation & KnowledgeAdapter exposure approval"
+      }
     }
-  ]
+  ],
+  "provenance": {
+    "inventory_baseline_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+    "implementation_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "report_generated_utc": "2026-11-29T06:30:00Z",
+    "tested_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "full_suite_result": {
+      "executed": 1083,
+      "passed": 1081,
+      "skipped": 2,
+      "failed": 0,
+      "seconds": 176.29
+    }
+  }
 }

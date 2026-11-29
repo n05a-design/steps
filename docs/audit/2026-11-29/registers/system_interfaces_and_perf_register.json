@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
   "interfaces_count": 12,
   "interfaces": [
     {
@@ -16,7 +15,16 @@
         "tests/test_theory_core.py",
         "tests/test_keyboard_engine.py"
       ],
-      "limits": "6 preliminary chord conventions open for human review"
+      "limits": "6 preliminary chord conventions open for human review",
+      "callers": [
+        "app/ui/",
+        "src/steps/keyboard/chord_tones.py"
+      ],
+      "contract_entrypoint": "NoteSpelling / ChordDefinition / interval APIs",
+      "error_states": [
+        "ValueError on invalid MIDI/notation",
+        "Ambiguous B without convention"
+      ]
     },
     {
       "id": "IF-02",
@@ -31,7 +39,15 @@
         "tests/test_mvve_regressions.py",
         "tests/test_music_audit_stateful.py"
       ],
-      "limits": "Sus2/Sus4 root prioritization open (AST-inversion-85-13-INTEGER)"
+      "limits": "Sus2/Sus4 root prioritization open (AST-inversion-85-13-INTEGER)",
+      "callers": [
+        "app/controllers/",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "recognize_chord(notes: Sequence[int]) -> RecognitionResult",
+      "error_states": [
+        "EMPTY / UNKNOWN status on <2 pitch classes"
+      ]
     },
     {
       "id": "IF-03",
@@ -46,7 +62,15 @@
         "tests/test_keyboard_engine.py",
         "tests/test_music_audit_combinations.py"
       ],
-      "limits": "Physical playability (KB-M12-PLAYABILITY) requires pianist review"
+      "limits": "Physical playability (KB-M12-PLAYABILITY) requires pianist review",
+      "callers": [
+        "app/ui/",
+        "tests/test_keyboard_engine.py"
+      ],
+      "contract_entrypoint": "ChordCandidate.symbol(convention) -> voicing generator",
+      "error_states": [
+        "Missing roles / octave clamp boundaries"
+      ]
     },
     {
       "id": "IF-04",
@@ -61,7 +85,14 @@
         "tests/test_keyboard_engine.py",
         "tests/test_notation_contract.py"
       ],
-      "limits": "Musical integration area blocked pending MVVE21-J05/J05b"
+      "limits": "Musical integration area blocked pending MVVE21-J05/J05b",
+      "callers": [
+        "app/controllers/"
+      ],
+      "contract_entrypoint": "ProgressionSession.add_chord / transpose / undo / redo",
+      "error_states": [
+        "IndexError/ValueError on invalid undo/chord index"
+      ]
     },
     {
       "id": "IF-05",
@@ -75,7 +106,15 @@
         "tests/test_music_audit_combinations.py",
         "tests/test_mvve_regressions.py"
       ],
-      "limits": "Pedagogical sign-off on 6 pilot exercises open (MVVE21-J04)"
+      "limits": "Pedagogical sign-off on 6 pilot exercises open (MVVE21-J04)",
+      "callers": [
+        "app/ui/",
+        "tests/test_music_audit_combinations.py"
+      ],
+      "contract_entrypoint": "Practice exercise evaluator (exact/register/missing/extra)",
+      "error_states": [
+        "Wrong octave / missing notes / extra notes"
+      ]
     },
     {
       "id": "IF-06",
@@ -91,7 +130,15 @@
         "tests/test_midi_export_service.py",
         "tests/test_music_audit_stateful.py"
       ],
-      "limits": "Technically READY; manual import check in 2 independent DAWs open"
+      "limits": "Technically READY; manual import check in 2 independent DAWs open",
+      "callers": [
+        "app/controllers/",
+        "scripts/audit_randomized_music.py"
+      ],
+      "contract_entrypoint": "parse_smf(bytes) / encode_vlq / decode_vlq / export_midi",
+      "error_states": [
+        "SMFParseError on truncated header, high-bit data, non-final EOT"
+      ]
     },
     {
       "id": "IF-07",
@@ -106,7 +153,18 @@
         "tests/test_storage_recovery_io.py",
         "tests/test_desktop_project_workflow.py"
       ],
-      "limits": "Concurrent write lock protected; sequential stale-session conflict versioning remains documented architectural decision"
+      "limits": "Concurrent write lock protected; sequential stale-session conflict versioning remains documented architectural decision",
+      "callers": [
+        "app/ui/main_window.py",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "save_project(Project, Path) / load_project(Path) -> ProjectLoadResult",
+      "error_states": [
+        "CorruptedProjectError",
+        "LockCollisionError",
+        "UnsupportedSchemaVersionError",
+        "StorageSecurityError"
+      ]
     },
     {
       "id": "IF-08",
@@ -122,7 +180,18 @@
         "scripts/evaluate_knowledge_adapter.py",
         "tests/test_skill_benchmark_runner.py"
       ],
-      "limits": "25/25 runtime PASS, 13 coverage_pending awaiting human claim approval"
+      "limits": "25/25 runtime PASS, 13 coverage_pending awaiting human claim approval",
+      "callers": [
+        "app/knowledge.py",
+        "scripts/evaluate_knowledge_adapter.py",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "KnowledgeAdapter.query(query, convention=None) -> QueryResult",
+      "error_states": [
+        "NO_EVIDENCE",
+        "AMBIGUOUS_REJECTION",
+        "RESTRICTED_LOCAL"
+      ]
     },
     {
       "id": "IF-09",
@@ -136,7 +205,15 @@
       "tests": [
         "scripts/evaluate_knowledge_adapter.py"
       ],
-      "limits": "Empirical skill effectiveness A/B/C/D NOT_RUN"
+      "limits": "Empirical skill effectiveness A/B/C/D NOT_RUN",
+      "callers": [
+        "Agent runtimes",
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "skills/steps-knowledge/SKILL.md -> KnowledgeAdapter",
+      "error_states": [
+        "Unapproved claim abstention"
+      ]
     },
     {
       "id": "IF-10",
@@ -150,7 +227,15 @@
       "tests": [
         "tests/test_skill_benchmark_runner.py"
       ],
-      "limits": "Harmony Coach references/ files unavailable in isolated arms; explicitly disclosed in ARM_RUNTIME_NOTICES"
+      "limits": "Harmony Coach references/ files unavailable in isolated arms; explicitly disclosed in ARM_RUNTIME_NOTICES",
+      "callers": [
+        "scripts/run_skill_benchmark_pilot.py"
+      ],
+      "contract_entrypoint": "ArmToolDispatcher.call(tool_name, arguments)",
+      "error_states": [
+        "PermissionError (forbidden tool in arm)",
+        "ValueError (invalid JSON/MIDI args)"
+      ]
     },
     {
       "id": "IF-11",
@@ -163,7 +248,22 @@
       "tests": [
         "tests/test_skill_benchmark_runner.py"
       ],
-      "limits": "Local server loopback-only (no-proxy/no-redirect); live Qwen3.8 27B awaiting download/server start"
+      "limits": "Local server loopback-only (no-proxy/no-redirect); live Qwen3.8 27B awaiting download/server start",
+      "callers": [
+        "scripts/run_skill_benchmark_pilot.py",
+        "scripts/local_ai_benchmark.ps1"
+      ],
+      "contract_entrypoint": "ProviderAdapter.list_models() / chat_completions(payload)",
+      "error_states": [
+        "SERVER_UNREACHABLE",
+        "MODEL_NOT_LOADED",
+        "MODEL_MISMATCH",
+        "MODEL_IDENTITY_MISSING",
+        "CONTEXT_EXCEEDED",
+        "BUDGET_EXHAUSTED",
+        "RUNTIME_LIMIT_EXCEEDED",
+        "HTTPError (blocked redirect)"
+      ]
     },
     {
       "id": "IF-12",
@@ -177,7 +277,14 @@
       "tests": [
         "python -m glide_shell.selftest (13/13 PASS)"
       ],
-      "limits": "Upstream Glide handoff receipt open; no Bento parallel implementation"
+      "limits": "Upstream Glide handoff receipt open; no Bento parallel implementation",
+      "callers": [
+        "app/"
+      ],
+      "contract_entrypoint": "glide_shell AppHost / CommandHistory / SHELL_MANIFEST.json",
+      "error_states": [
+        "Manifest hash mismatch / CRLF drift (tested by glide_shell.selftest)"
+      ]
     }
   ],
   "performance_benchmarks": {
@@ -191,6 +298,19 @@
     "knowledge_adapter_query_ii_v_i_ms": 0.0172,
     "knowledge_adapter_query_no_evidence_ms": 0.0038,
     "progression_session_init_ms": 0.0512,
-    "storage_save_load_note": "Signature check: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'dict'"
+    "storage_save_project_ms_avg20": 9.1957,
+    "storage_load_project_ms_avg20": 0.5692
+  },
+  "provenance": {
+    "inventory_baseline_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+    "implementation_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "tested_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "full_suite_result": {
+      "executed": 1083,
+      "passed": 1081,
+      "skipped": 2,
+      "failed": 0,
+      "seconds": 176.29
+    }
   }
 }

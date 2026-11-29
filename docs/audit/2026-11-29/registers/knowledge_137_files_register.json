@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
   "total_files": 137,
   "files": [
     {
@@ -1260,11 +1259,17 @@
       "sha256": "44d541d029724de0bb13b6e68b2e5c3cef3819f951c431115aaa5252bc147283",
       "title_or_header": "dateipfad,groesse_bytes,sha256,inhaltstyp,fachgebiet,status,autoritaet,qualitaetszustand,handlungsbe",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik",
+        "notation",
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/01_BESTANDSINVENTAR.md",
@@ -1275,11 +1280,13 @@
       "sha256": "2fbd6142f8dc6963c4eb07b91c1e4da51f0d1f8afb96574ff8e765de7551686a",
       "title_or_header": "STEPS – Vollständiges Bestandsinventar (Phase A Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/02_WISSENSARCHITEKTUR.md",
@@ -1290,7 +1297,7 @@
       "sha256": "796c2d61598944a3c426eed04e83285601f9e2f8b2f258456af6458085b20139",
       "title_or_header": "STEPS – Kritische Prüfung der Wissensarchitektur & Ontologie (Phase B Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031",
@@ -1299,7 +1306,18 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "enharmonik",
+        "notation",
+        "ppq",
+        "skala",
+        "stimmführung",
+        "swing",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/03_FACHLICHE_FEHLER.md",
@@ -1310,7 +1328,7 @@
       "sha256": "34104be7e66e095a956bbc013c7ac688a755f91f6ee2ab4461f77037cca9d726",
       "title_or_header": "STEPS – Fachliches Fehlerregister & Evidenzbasierte Korrekturen (Phase C Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-029",
@@ -1323,7 +1341,17 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "enharmonik",
+        "ppq",
+        "stimmführung",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/04_LUECKENANALYSE.md",
@@ -1334,13 +1362,20 @@
       "sha256": "a9b1d77ea38c8a90f6ac0e0c9fc751f724483dd4615ad593fbb7941de3c8f087",
       "title_or_header": "STEPS – Vollständigkeits- & Lückenanalyse (Phase D Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PROG-016"
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "ppq",
+        "skala",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/05_QUELLENREGISTER.md",
@@ -1351,11 +1386,16 @@
       "sha256": "80b415491f19bc2206e42039397ef256c87ccfb9c995284a598f5fcbfb4eb937",
       "title_or_header": "STEPS – Quellen-, Literatur- & Rechtecharta (Phase F Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "clave",
+        "swing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/06_KATEGORISIERUNG.md",
@@ -1366,7 +1406,7 @@
       "sha256": "2bd1c3f52aaeab8d1bc52c95487d4821a47294f2250bb6a4d3ca69935e01d5dc",
       "title_or_header": "STEPS – Kategorisierung, Ontologie & Graphbeziehungs-Audit (Phase E Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "CDR-001",
         "CDR-023",
@@ -1378,7 +1418,9 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/07_DIDAKTISCHE_PRUEFUNG.md",
@@ -1389,11 +1431,18 @@
       "sha256": "8e65146704486e7141931fbf21b98fa8e335620d33e8bdf62988e3b3d7e2ac51",
       "title_or_header": "STEPS – Musikpädagogische Qualität & Klavier-Lernpfad-Audit (Phase G Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "clave",
+        "stimmführung",
+        "tritonus"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/08_GENRE_ATLAS.md",
@@ -1404,7 +1453,7 @@
       "sha256": "79c335c1acb883671fb252413acbc88eb1f7b59e550d55d71424d4ba6d0dffd9",
       "title_or_header": "STEPS – Genre-Atlas & Musikalische Stilkunde (Phase H Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-002",
@@ -1434,7 +1483,17 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "ppq",
+        "samba",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/09_DATENQUALITAET.md",
@@ -1445,11 +1504,13 @@
       "sha256": "cd1cf80b5d560745882c5da022f429827edcb4c540f8157b0c967610ad7d929a",
       "title_or_header": "STEPS – Technische Datenqualität & Schemakonsistenz (Phase I Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/10_DOKUMENTATION.md",
@@ -1460,7 +1521,7 @@
       "sha256": "0cffb18f7bc008ae9a25cfb53c47903ccc1c74dc7a70645b9eeace441503724d",
       "title_or_header": "STEPS – Dokumentationskonsolidierung & Kanonische Hierarchie (Phase J Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031",
@@ -1469,7 +1530,9 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/11_TESTERGEBNISSE.md",
@@ -1480,14 +1543,18 @@
       "sha256": "fa211da0834f50aea485296d4758bb804bb364fcb84395fe702c118f89011d71",
       "title_or_header": "STEPS – Automatisierte Testergebnisse & Nachweise (Phase K Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PROG-001"
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "swing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/12_AENDERUNGSPROTOKOLL.md",
@@ -1498,7 +1565,7 @@
       "sha256": "18a829067008d851cea2baf2046bcc29c462c12bd8b3aca9bc795e9720bb701c",
       "title_or_header": "STEPS – Änderungsprotokoll & Transformationsnachweis (Phase L Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-029",
@@ -1510,7 +1577,11 @@
         "SRC-0005"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "swing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/13_RESTRISIKEN.md",
@@ -1521,11 +1592,18 @@
       "sha256": "d727ae497c68cfbc4f8c5d7499822a628b400d39784195bc2424ceaf83c3455e",
       "title_or_header": "STEPS – Restrisiken, Offene Punkte & Blocker-Register (Phase L Audit)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "enharmonik",
+        "ppq",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/14_ABSCHLUSSBERICHT.md",
@@ -1536,7 +1614,7 @@
       "sha256": "8dd3c77dfaafb4f80e0fb0ed79c9315e1347e1675364033cc66c443e5491941c",
       "title_or_header": "STEPS – Master-Abschlussbericht",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-030",
@@ -1546,7 +1624,12 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/ADR_HISTORICAL_IDENTITY_MATRIX.csv",
@@ -1557,11 +1640,15 @@
       "sha256": "006f8dcf2ad8f33a40f815a0c55d0b771cc72ae04bdfda1c6d88f647c929574e",
       "title_or_header": "adr_id,original_title,historical_meaning,earliest_evidence,current_title,current_meaning,status,asso",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/ADR_IDENTITY_LOCK_REPORT.md",
@@ -1572,11 +1659,15 @@
       "sha256": "821170afceac92c2ce884738743face130068347594f11225d63f84f2144ac7e",
       "title_or_header": "STEPS – ADR Identity Lock & Historical Reconstruction Report (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/ADR_OWNER_DECISION_BRIEF.md",
@@ -1587,11 +1678,17 @@
       "sha256": "1c54db96213d65915d95b96bdb126ac2512a598e3b78b620fa5633864b3b90a1",
       "title_or_header": "STEPS – ADR Owner Decision Brief: Ratifikationsvorlagen (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik",
+        "stimmführung",
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/CI_REAL_EXECUTION_EVIDENCE.md",
@@ -1602,11 +1699,13 @@
       "sha256": "b493efb85982661c281005bc07e57385825dd9c3c00b2b176c27044b91c414ac",
       "title_or_header": "STEPS CI Real Execution Evidence & Telemetry (Phase 4.15)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/CURATION_EVIDENCE_FINGERPRINTS.json",
@@ -1617,7 +1716,7 @@
       "sha256": "c9cb2e20e638b173e7c09c1ad478dace831e99f579ef5994d789706cf9c16606",
       "title_or_header": "{",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "CDR-001",
         "CDR-002",
@@ -1647,7 +1746,9 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/FINAL_REFERENCE_CASE_VALIDATION.csv",
@@ -1658,7 +1759,7 @@
       "sha256": "51d18d6e6c64ac484f4e58ea223de154620332caabe39419dc87cc42584d0914",
       "title_or_header": "case_id,domain,category,test_class,title,expected_output,tolerance,status,execution_ms,error_detail,",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-009",
         "PAT-010",
@@ -1695,7 +1796,22 @@
         "SRC-034"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "intervall",
+        "kadenz",
+        "ppq",
+        "skala",
+        "stimmführung",
+        "swing",
+        "tritonus"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/FINAL_REQUIREMENT_COMPLIANCE_MATRIX.csv",
@@ -1706,14 +1822,16 @@
       "sha256": "474613b708a239409f5deb860e64b6b601055174424284665b51a38379e3c2f2",
       "title_or_header": "gate_id,gate_name,status,evidence_file,verification_summary",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PROG-021",
         "PROG-028"
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/GITHUB_PHASE4_16_CHECKPOINT_REPORT.md",
@@ -1724,7 +1842,7 @@
       "sha256": "cca84240aa042f989a84174661cb0f0ec3a1d5b60341f1eee870c7ba3237ac7d",
       "title_or_header": "STEPS – GitHub Phase 4.16 Checkpoint Report: Evidence Integrity, Identity Lock & Remote CI Verification",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031",
@@ -1733,7 +1851,11 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "intervall"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/GITHUB_PHASE4_17_CHECKPOINT_REPORT.md",
@@ -1744,14 +1866,18 @@
       "sha256": "7fbe5a388d0f4cecb851da7383f9885c58a160548dc99771a830b40889f49c10",
       "title_or_header": "STEPS – GitHub Phase 4.17 Checkpoint Report: Architecture Recovery & Remote CI Verification",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PROG-021",
         "PROG-028"
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/golden_cases/CONFLICT_REVISION_PROPOSALS.json",
@@ -1762,7 +1888,7 @@
       "sha256": "91afe6a3c9e6c95ee2c7a2487b6e17dd9009c89d726555ca9c16fca9cd2f9057",
       "title_or_header": "{",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "CDR-010",
         "PAT-021",
@@ -1770,7 +1896,9 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/golden_cases/golden_reference_cases.json",
@@ -1781,7 +1909,7 @@
       "sha256": "2b43dbca2e7a1f6daca3e38fb8c7fc9d6e6c7e4dda84504ab33173db21c33924",
       "title_or_header": "[",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-009",
         "PAT-010",
@@ -1821,7 +1949,22 @@
         "SRC-034"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "intervall",
+        "kadenz",
+        "ppq",
+        "skala",
+        "stimmführung",
+        "swing",
+        "tritonus"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/golden_cases/README.md",
@@ -1832,11 +1975,13 @@
       "sha256": "f69a1813cb1fe0910928c0d7b4b39a6887d543548e1afd223745ee119a3a1e39",
       "title_or_header": "Golden-Master",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/golden_cases/REMAINING_64_AUDIT.json",
@@ -1847,7 +1992,7 @@
       "sha256": "f2cd65bd8721ee9625e49068d4e45cd06a9c810fb35ed5c174f8d63fa1c5a31a",
       "title_or_header": "{",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "CDR-012",
         "CDR-014",
@@ -1877,7 +2022,19 @@
         "SRC-020"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "kadenz",
+        "ppq",
+        "samba",
+        "skala",
+        "swing",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/GOLDEN_DATA_SOURCE_OF_TRUTH.md",
@@ -1888,11 +2045,16 @@
       "sha256": "f8f055a16cb6afbff4627bfe9e9232b7dea61998c11c58fb329517a70f7a8a24",
       "title_or_header": "STEPS – Single Source of Truth für Golden Reference Cases",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik",
+        "swing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/GOLDEN_REFERENCE_VERIFICATION_MATRIX.csv",
@@ -1903,7 +2065,7 @@
       "sha256": "2053f1ea8aaf3ba449f0dcb1b38cc650c7ebb96d987fd4e584c542410bc2c04f",
       "title_or_header": "case_id,domain,category,test_class,title,proof_class,actual_test_function,tolerance,status,source_re",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-009",
         "PAT-010",
@@ -1940,7 +2102,22 @@
         "SRC-034"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "intervall",
+        "kadenz",
+        "ppq",
+        "skala",
+        "stimmführung",
+        "swing",
+        "tritonus"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/GOLDEN_TEST_CLASSIFICATION_AUDIT.csv",
@@ -1951,7 +2128,7 @@
       "sha256": "16b04a162682ef229086beb634f48a2466df96151a951ce7e70e25846b0e743f",
       "title_or_header": "case_id,test_class,actual_test_function,input_data,expected_output,actual_computed_result,source_ref",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-009",
         "PAT-010",
@@ -1989,7 +2166,20 @@
         "SRC-034"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "kadenz",
+        "ppq",
+        "skala",
+        "stimmführung",
+        "swing",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/GOLDEN_TEST_EXECUTION_EVIDENCE.md",
@@ -2000,11 +2190,19 @@
       "sha256": "911ff016fec92b4ee123476b7807768c6b5eb3e4dde33c5634fc5aa35917fa7a",
       "title_or_header": "STEPS – Golden Test Execution Evidence & Classification Audit (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "clave",
+        "intervall",
+        "ppq",
+        "stimmführung",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/GOLDEN_TEST_EXECUTION_REPORT.md",
@@ -2015,11 +2213,13 @@
       "sha256": "604be361e717ec2cbc53c19234ddfe8d92f5043b3360ba7fe71a4770c953ebe5",
       "title_or_header": "STEPS – Real Automated Golden Test Execution Report (Phase 4.16 Hardened)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/GOLDEN_TEST_INDEPENDENCE_MATRIX.csv",
@@ -2030,7 +2230,7 @@
       "sha256": "f7b4a45978711c18c759f0018eca34a09eee7d1d3f547a3c5db5b0e4688b4092",
       "title_or_header": "case_id,domain,category,test_class,title,has_independent_logic,computation_type,invariance_propertie",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-009",
         "PAT-021",
@@ -2046,7 +2246,22 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "intervall",
+        "kadenz",
+        "ppq",
+        "skala",
+        "stimmführung",
+        "swing",
+        "tritonus"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/GOLDEN_TEST_INDEPENDENCE_REPORT.md",
@@ -2057,11 +2272,19 @@
       "sha256": "1f527bdfd3922d0c5869b84afcac7232030805ce826ccf1edda294d0b25b19b3",
       "title_or_header": "STEPS – Golden Test Independence & Elimination of Pseudo-Passes (Phase 4.16)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "dominant",
+        "intervall",
+        "ppq",
+        "stimmführung",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/GOLDEN_TEST_METHOD_REVIEW.md",
@@ -2072,11 +2295,18 @@
       "sha256": "5c27e7c59a90df6ac18ab74c1e80005fc31f1c750a0bb8901db838adf21ac7fa",
       "title_or_header": "STEPS – Unabhängiger Golden-Test-Methodenbericht (Phase 4.15)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "intervall",
+        "ppq",
+        "stimmführung",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/GOLDEN_TEST_NEGATIVE_CASES.md",
@@ -2087,11 +2317,15 @@
       "sha256": "0274032bf3bbe290a0fd280e3b52bc7a57995984aa9bd189d6c33aa14b18f3fc",
       "title_or_header": "STEPS – Golden Test Negative & Mutation Verification (Phase 4.16)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/HISTORICAL_REFERENCE_ID_MATRIX.csv",
@@ -2102,7 +2336,7 @@
       "sha256": "ee5f1ec7d9bfdc3a37422a64d8ee20dc47d570d95fd35969fc1f7e847a55f785",
       "title_or_header": "REF_ID,FIRST_OCCURRENCE,ORIGINAL_CONCEPT,ORIGINAL_INPUT,ORIGINAL_EXPECTED_RESULT,CURRENT_CONCEPT,CUR",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-009",
         "PAT-010",
@@ -2137,7 +2371,22 @@
         "SRC-034"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "intervall",
+        "kadenz",
+        "ppq",
+        "skala",
+        "stimmführung",
+        "swing",
+        "tritonus"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/HISTORICAL_SECRET_BASELINE_AUDIT.md",
@@ -2148,11 +2397,13 @@
       "sha256": "60c459086866b6dccf4e924a657976384e19de1f2f9e402b27026cebe9416d40",
       "title_or_header": "STEPS – Historical Secret Baseline & Alert Reconciliation Audit (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/independent_golden_test_engine.py",
@@ -2163,7 +2414,7 @@
       "sha256": "46d4f5de4205edd136cdb3da84f9cdf0fa4db11108800e178b3c83cce1a0189e",
       "title_or_header": "import os, csv, math",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PROG-024"
       ],
@@ -2174,7 +2425,16 @@
         "SRC-034"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "clave",
+        "dominant",
+        "ppq",
+        "swing",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/KNOWLEDGE_GRAPH_IDENTITY_AUDIT.md",
@@ -2185,7 +2445,7 @@
       "sha256": "5533ffe11a94964ad47ceeca5f348f8dae9ad4d011083e8b33e0a37b449a7207",
       "title_or_header": "STEPS – Knowledge Graph Identity & Structural Audit (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "CDR-001",
         "CDR-020",
@@ -2197,7 +2457,11 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "ppq"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/KNOWLEDGE_SCHEMA_VALIDATION.md",
@@ -2208,7 +2472,7 @@
       "sha256": "1a24f32d7913de9c315960003d898a9cc3a4fb2edb29256059d1a2a07c47409b",
       "title_or_header": "STEPS Knowledge Schema Validation Report (Phase 4.15)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031",
@@ -2218,7 +2482,11 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/MUSIC_DOMAIN_READINESS_MATRIX.csv",
@@ -2229,14 +2497,23 @@
       "sha256": "545924c98c1a09660dbc52549de4cdea9bf34514fda935050407419eef8d5083",
       "title_or_header": "domain_id,domain_name,readiness_level,tested_cases_count,sources_cited_count,active_errors,open_adr_",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031"
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "enharmonik",
+        "notation",
+        "ppq",
+        "stimmführung",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/MUSIC_KNOWLEDGE_COVERAGE_MATRIX.csv",
@@ -2247,7 +2524,7 @@
       "sha256": "a4559e3bbf7300297542370df9bb72a884705af1a386a9db313b9b79792ca67c",
       "title_or_header": "folder_or_topic_id,knowledge_folder_name,domain_id,independent_sources_count,reviewed_units_count,va",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031",
@@ -2257,7 +2534,14 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "clave",
+        "notation",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/MUSIC_KNOWLEDGE_GAPS.md",
@@ -2268,7 +2552,7 @@
       "sha256": "3788c0123552b47d8c1a40f54c5ecb33a4def1774c661a952f0e2328af65efb6",
       "title_or_header": "STEPS – Musical Knowledge Gaps & Research Horizon (M01–M12)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031",
@@ -2277,7 +2561,17 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "dominant",
+        "intervall",
+        "ppq",
+        "skala",
+        "swing",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/MUSICAL_CORRECTION_REPORT.md",
@@ -2288,7 +2582,7 @@
       "sha256": "9f8cc623021271a9c4c0e533ae198e60ce8d0de428917d383e8061a516d87d19",
       "title_or_header": "STEPS Musical Correction Report (Phase 4.15)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031",
@@ -2300,7 +2594,13 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "dominant",
+        "notation",
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/MUSICAL_ERROR_REGISTER.csv",
@@ -2311,7 +2611,7 @@
       "sha256": "ffe0fe090347f1be981bff17406f801706f3e474c2d6f1129c776800fde67dd0",
       "title_or_header": "error_id,phase_detected,domain,title,original_error,correction_applied,affected_files,regression_sta",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-029",
@@ -2323,7 +2623,18 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "clave",
+        "enharmonik",
+        "kadenz",
+        "ppq",
+        "stimmführung",
+        "swing",
+        "tritonus"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/MUSICAL_REFERENCE_REGRESSION_REPORT.md",
@@ -2334,7 +2645,7 @@
       "sha256": "76bbd03000eb8a8edf48b70b48c0f4335b61309b76e285a6c0d65c6c45cf886e",
       "title_or_header": "STEPS – Musical Reference Regression Audit Report (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "CDR-001",
         "CDR-023",
@@ -2354,7 +2665,15 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "clave",
+        "ppq",
+        "swing",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/MUSICAL_REFERENCE_VALIDATION.csv",
@@ -2365,7 +2684,7 @@
       "sha256": "51d18d6e6c64ac484f4e58ea223de154620332caabe39419dc87cc42584d0914",
       "title_or_header": "case_id,domain,category,test_class,title,expected_output,tolerance,status,execution_ms,error_detail,",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-009",
         "PAT-010",
@@ -2402,7 +2721,22 @@
         "SRC-034"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "intervall",
+        "kadenz",
+        "ppq",
+        "skala",
+        "stimmführung",
+        "swing",
+        "tritonus"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/OWNER_DECISION_BRIEF.md",
@@ -2413,11 +2747,15 @@
       "sha256": "7339dd69f1b400d5b26d5f088efd38ddaa3be588f0da5624442ed50c071be441",
       "title_or_header": "STEPS – Owner Decision Brief: Offene Grundsatzentscheidungen (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/OWNER_TASK_AND_ADR_MAPPING.csv",
@@ -2428,11 +2766,15 @@
       "sha256": "f5617a98867dd867b4f2822635bdbf6aa503e0af17c33aee559125699e33c89e",
       "title_or_header": "oa_id,task_title,associated_adr_id,adr_title,decision_category,priority,current_status,owner_action_",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/PHASE4_16_FINDINGS_REGISTER.md",
@@ -2443,11 +2785,16 @@
       "sha256": "cfa8af2b25b76127b4f3465f5b3180283fe38883da7b2501705df61e365113b7",
       "title_or_header": "STEPS Phase 4.16 Findings & Vulnerability Register",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "ppq",
+        "swing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/PHASE4_18_MASTER_INTEGRATION_REPORT.md",
@@ -2458,7 +2805,7 @@
       "sha256": "ff0af62d847e10df711fc306c2a8abcfe08fdae65780bb506a9f64b37ca71ea3",
       "title_or_header": "STEPS – Phase 4.18 Master Integration Report",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-030",
@@ -2468,7 +2815,12 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "tritonus",
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/PHASE5_1_COMPLETION_REPORT.md",
@@ -2479,7 +2831,7 @@
       "sha256": "a8106f13dfcc1efecaf1aeff69fe971a50acf9d4919a84e6a2a5079e25d8d529",
       "title_or_header": "STEPS – Phase 5.1 Completion Report",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PROG-001",
         "PROG-021",
@@ -2487,7 +2839,12 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "dominant",
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/PHASE5_ARCHITECTURE_DEPENDENCIES.md",
@@ -2498,11 +2855,13 @@
       "sha256": "bbe33daa2ab1d09158395225fff4bc57b4dc9e22a1ab469ff384a45775505f40",
       "title_or_header": "STEPS – Phase 5 Architecture Dependencies & Gating Analysis (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/PHASE5_IMPLEMENTATION_BACKLOG.md",
@@ -2513,11 +2872,18 @@
       "sha256": "2f1b74c979c6c65cded999488528cf11c79225ac1830853e58e32f43de6f9d0b",
       "title_or_header": "STEPS – Phase 5 Implementation Backlog & Module Specifications (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "dominant",
+        "enharmonik",
+        "stimmführung",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/PHASE5_READINESS_MATRIX.csv",
@@ -2528,14 +2894,20 @@
       "sha256": "521fe88deae2a11fb0a39cae55da7c676535ba70c6717dbd280fafbf13b1c1cb",
       "title_or_header": "phase_id,phase_name,readiness_status,confidence_pct,prerequisites,blocking_dependencies,actionable_r",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PROG-001"
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "enharmonik",
+        "intervall",
+        "voicing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/PROG021_HISTORICAL_RECONCILIATION.md",
@@ -2546,7 +2918,7 @@
       "sha256": "d37e7886cdee701fe152b1e1e7ddc179686481041f7e25be59ede94240b3cd16",
       "title_or_header": "STEPS – PROG-021 Historical Reconciliation & Concept Preservation (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PROG-001",
         "PROG-021",
@@ -2554,7 +2926,13 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "dominant",
+        "kadenz",
+        "stimmführung"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/README.md",
@@ -2565,11 +2943,13 @@
       "sha256": "5827648d62612fb1c71092c758463bea4544dd2aa8277586339da855269c62af",
       "title_or_header": "Wissensprüfung und Referenzidentität",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/REAL_GOLDEN_TEST_EXECUTION_REPORT.md",
@@ -2580,11 +2960,13 @@
       "sha256": "604be361e717ec2cbc53c19234ddfe8d92f5043b3360ba7fe71a4770c953ebe5",
       "title_or_header": "STEPS – Real Automated Golden Test Execution Report (Phase 4.16 Hardened)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/REFERENCE_BASELINE_PROVENANCE.md",
@@ -2595,7 +2977,7 @@
       "sha256": "6911a6ff91368db15d5c1ead74d1046c05610425f151f66dc2c081fabbe56539",
       "title_or_header": "STEPS Reference Identity Baseline Provenance Report (Phase 4.16)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-010",
@@ -2612,7 +2994,14 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "bossa",
+        "dominant",
+        "swing",
+        "voicing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/REFERENCE_ID_MIGRATION_REGISTER.csv",
@@ -2623,7 +3012,7 @@
       "sha256": "4db72a8e6dc6718956c8e36ddb1d2e060fe74ac3a46b0b7130db2e90410b4949",
       "title_or_header": "original_id,migrated_id,domain,category,title,phase_introduced,migration_reason,action,status",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "PAT-009",
         "PAT-02",
@@ -2650,7 +3039,22 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "intervall",
+        "kadenz",
+        "ppq",
+        "samba",
+        "skala",
+        "stimmführung",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/REFERENCE_ID_MUTATION_TEST_REPORT.md",
@@ -2661,7 +3065,7 @@
       "sha256": "68e9a5f35cc5f7389c85ab0ce45dd79e18b9fb844a28c0d0569168e05d9d9320",
       "title_or_header": "STEPS – Referenzintegritäts- & Mutationstestbericht (OA-0031 Härtung)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PROG-001",
@@ -2670,7 +3074,9 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/REFERENCE_IDENTITY_BASELINE.json",
@@ -2681,7 +3087,7 @@
       "sha256": "145d5dd5aed4103093dfd045554501a5ac434515e9ca7a378770d6c338859b0a",
       "title_or_header": "{",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "domain_content_checked",
       "claim_or_pattern_refs_sample": [
         "CDR-001",
         "CDR-002",
@@ -2722,7 +3128,22 @@
         "SRC-034"
       ],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "akkord",
+        "bossa",
+        "clave",
+        "dominant",
+        "enharmonik",
+        "intervall",
+        "kadenz",
+        "ppq",
+        "samba",
+        "skala",
+        "stimmführung",
+        "swing"
+      ],
+      "requires_domain_content_review": true
     },
     {
       "path": "knowledge/research/REPOSITORY_RIGHTS_RISK_ASSESSMENT.md",
@@ -2733,11 +3154,13 @@
       "sha256": "1281b122aa2426b5c51e9d6c9c5192b5d83379a7c65aa824c66610b34ed8e91f",
       "title_or_header": "STEPS – Repository Rights, Copyright Risk & History Assessment (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/run_golden_test_suite.py",
@@ -2748,11 +3171,13 @@
       "sha256": "ab898e3c957bd038bae57a42c0a670e8873253bcb33c14985068e22a43ff0fb4",
       "title_or_header": "!/usr/bin/env python3",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/SECRET_ALERT_RECONCILIATION.csv",
@@ -2763,11 +3188,13 @@
       "sha256": "587da5eaf1904bc4b3de7707b42fe9eb1e1b8fe4fb4f43a4433af38be47e613f",
       "title_or_header": "finding_index,github_alert_id,file_path,line_number,pattern_name,masked_secret,secret_sha256,suspect",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/SECRET_BASELINE_THREAT_MODEL.md",
@@ -2778,11 +3205,13 @@
       "sha256": "a6d90279c1d6cde20c2a15680cd1bc1a30dca8b2d28f48c8ac76311f815c6e5a",
       "title_or_header": "STEPS – Threat Model: Historical Secret Baseline & CI Guardrails (Phase 4.16)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/SECURITY_BASELINE_MUTATION_TESTS.md",
@@ -2793,11 +3222,13 @@
       "sha256": "2bdf82734796c862426b8bc301605855f6711c8aa47c30edf26d69787bfac183",
       "title_or_header": "STEPS – Security Baseline Mutation Tests & Verification (Phase 4.16)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/SECURITY_MUTATION_VALIDATION.md",
@@ -2808,11 +3239,13 @@
       "sha256": "94bddd505994ef61f5d4cb5a3ed2ddc62aef6410e3173028cae59026495d9793",
       "title_or_header": "STEPS – Security Mutation & Fail-Closed Guardrail Validation (Phase 4.17)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/SECURITY_SCAN_COVERAGE.md",
@@ -2823,11 +3256,13 @@
       "sha256": "287a826904cbc248a24847bae2469a199fefa6f5730e83e25fd93b319eaa1af5",
       "title_or_header": "STEPS – Security Scan Coverage & Guardrail Verification (Phase 4.16)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/SECURITY_SCANNER_VALIDATION.md",
@@ -2838,11 +3273,13 @@
       "sha256": "c5c629b3eadd0bcf0cd7bd621f2b9ac5dfe9c4bf50e9d872ab96b3321faadbab",
       "title_or_header": "STEPS Security Scanner Validation & Hardening Report (Phase 4.15)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/SEMANTIC_IDENTITY_LOCK_REPORT.md",
@@ -2853,7 +3290,7 @@
       "sha256": "ced971d2619766a6bf5b7e40a10f774be6a45397071598bc1665ba2263aa654a",
       "title_or_header": "STEPS Semantic Identity Lock Architecture Report (Phase 4.16)",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PAT-031",
@@ -2862,7 +3299,9 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/SEMANTIC_IDENTITY_MUTATION_MATRIX.csv",
@@ -2873,7 +3312,7 @@
       "sha256": "bff6d52d32d82c3b4f52124b6f5e81b4e3aa9f32de8c51497d1730cb8d8c67ba",
       "title_or_header": "mutation_id,test_name,mutation_target,injected_fault,expected_error_signature,detection_layer,status",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [
         "PAT-001",
         "PROG-001",
@@ -2881,7 +3320,11 @@
       ],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "swing"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/research/verify_swing_math.py",
@@ -2892,11 +3335,15 @@
       "sha256": "f837a7ac16039f10929b6a064e5d7eeddc3e713d6e43c91462de7e02f3bc3a39",
       "title_or_header": "import math",
       "role": "research_and_audit_documentation",
-      "inspection_level": "structural_and_index_checked",
+      "inspection_level": "structural_inventory_sufficient",
       "claim_or_pattern_refs_sample": [],
       "source_refs_sample": [],
       "adapter_directly_exposed": false,
-      "human_release_clearance": "unreleased_or_pending_domain_review"
+      "human_release_clearance": "unreleased_or_pending_domain_review",
+      "substantive_musical_terms_found": [
+        "ppq"
+      ],
+      "requires_domain_content_review": false
     },
     {
       "path": "knowledge/sources/__init__.py",
@@ -3210,5 +3657,21 @@
       "adapter_directly_exposed": false,
       "human_release_clearance": "unreleased_or_pending_domain_review"
     }
-  ]
+  ],
+  "research_classification_summary": {
+    "domain_content_checked": 27,
+    "structural_inventory_sufficient": 48
+  },
+  "provenance": {
+    "inventory_baseline_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+    "implementation_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "tested_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "full_suite_result": {
+      "executed": 1083,
+      "passed": 1081,
+      "skipped": 2,
+      "failed": 0,
+      "seconds": 176.29
+    }
+  }
 }

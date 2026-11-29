@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "tested_revision": "938d118ccfc087293866b4b90408866628abbd5e",
   "production_use_allowed": false,
   "historical_definitions_resolved": false,
   "evidence_csv_row_counts": {
@@ -2322,5 +2321,17 @@
       "references": "knowledge/relations/MUSIC_NODE_EVIDENCE.csv;knowledge/sources/MUSIC_SOURCE_CLAIM_REGISTER.csv;docs/audit/fable-5.2/ONTOLOGIE_WIEDERFUND_2026-11-14.md",
       "blocker_and_action": "Unabhängige Fachprüfung des exakten Relationsumfangs; P10 definiert Bass zuerst mit Umkehrungscheck. Keine Hörstrategie-Wirksamkeit aus Tonhöhenarithmetik oder Timingstudien ableiten."
     }
-  ]
+  ],
+  "provenance": {
+    "inventory_baseline_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
+    "implementation_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "tested_sha": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
+    "full_suite_result": {
+      "executed": 1083,
+      "passed": 1081,
+      "skipped": 2,
+      "failed": 0,
+      "seconds": 176.29
+    }
+  }
 }
