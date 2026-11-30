@@ -23,6 +23,8 @@ from ..theory.pitch import parse_spelling
 from ..theory.scale import SCALE_TEMPLATES, ScaleDefinition, construct_scale
 from .chord_tones import ChordTone, LabeledVoicing, chord_tones, label_voicing, render_chord_symbol, strip_octave
 from .input import KeyboardInputState
+from .inspection import KeyboardInspection, inspect_keyboard
+from .curriculum import PracticeTask
 from .model import KeyboardViewport
 from .practice import EvaluationPolicy, Exercise, PracticeFeedback, evaluate, pilot_exercises
 from .recognition import CandidateKind, ChordCandidate, RecognitionResult, recognize_chord
@@ -194,6 +196,11 @@ class KeyboardWorkbench:
     def recognition(self) -> RecognitionResult:
         return recognize_chord(self.input.active_notes, self.key_scale())
 
+    def inspect_input(self, *, include_extra_tone_readings: bool = False) -> KeyboardInspection:
+        """Inspect the active MIDI inputs with independent key and overlay context."""
+        return inspect_keyboard(self.input.active_notes, key=self.key_scale(), overlay=self.overlay_scale(),
+                                include_extra_tone_readings=include_extra_tone_readings)
+
     def project_symbol_for(self, candidate: ChordCandidate) -> str:
         """Symbol in the project's convention, validated by the core parser."""
         symbol = render_chord_symbol(candidate.chord, self.convention)
@@ -213,6 +220,12 @@ class KeyboardWorkbench:
         self.show_practice_solution = False
         self.input.clear_selected()
         self.input.release_all()
+
+    def start_generated_exercise(self, task: PracticeTask) -> None:
+        """Put an explicit generated exercise through the existing practice/reset pathway."""
+        self.exercises = (task.exercise,)
+        self.mode = KeyboardMode.PRACTICE
+        self.select_exercise(0)
 
     def check_practice(self) -> PracticeFeedback:
         self.feedback = evaluate(self.exercise, self.input.active_notes)

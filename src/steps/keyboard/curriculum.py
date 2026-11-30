@@ -1,0 +1,152 @@
+"""Seeded learning tasks using the existing Exercise evaluator and piano workbench."""
+
+from dataclasses import dataclass, field
+from random import Random
+from typing import Iterable
+
+from ..theory.chord import parse_chord
+from ..theory.interval import DiatonicInterval, transpose_spelling
+from ..theory.pitch import NoteSpelling
+from ..theory.scale import construct_scale
+from .chord_tones import render_chord_symbol
+from .practice import EvaluationPolicy, Exercise, PracticeFeedback, Verdict, evaluate
+
+
+@dataclass(frozen=True)
+class LearningObjective:
+    objective_id: str
+    stage: int
+    prerequisites: tuple[str, ...]
+    evidence: str
+
+
+OBJECTIVES = (
+    LearningObjective("notes", 1, (), "EXACT_KEY"),
+    LearningObjective("intervals", 2, ("notes",), "WRITTEN_INTERVAL"),
+    LearningObjective("scales", 3, ("intervals",), "SCALE_PITCH_CLASSES"),
+    LearningObjective("triads", 4, ("intervals",), "TRIAD_PITCH_CLASSES"),
+    LearningObjective("sevenths", 5, ("triads",), "SEVENTH_PITCH_CLASSES"),
+    LearningObjective("inversions", 6, ("sevenths",), "CHORD_AND_BASS"),
+    LearningObjective("voice_leading", 7, ("inversions",), "GUIDE_TONE_RESOLUTION"),
+    LearningObjective("extensions", 8, ("sevenths",), "EXTENSION_PITCH_CLASSES"),
+)
+_BY_ID = {objective.objective_id: objective for objective in OBJECTIVES}
+
+
+@dataclass(frozen=True)
+class PracticeTask:
+    objective: LearningObjective
+    exercise: Exercise
+    prompt_parameters: tuple[tuple[str, str], ...]
+    seed: int
+    notation: str
+
+
+@dataclass(frozen=True)
+class PracticeAttempt:
+    task: PracticeTask
+    feedback: PracticeFeedback
+    written_answer_matches: bool | None = None
+
+
+def generate_exercise(
+    objective_id: str, tonic: NoteSpelling, *, notation: str = "INT", seed: int = 0,
+    scale_name: str = "ionian", quality: str | None = None, inversion: int | None = None,
+) -> PracticeTask:
+    """Build a local, unreviewed keyboard task from the core pitch, scale and chord contracts."""
+    objective = _BY_ID.get(objective_id)
+    if objective is None or notation not in ("INT", "DE") or type(seed) is not int:
+        raise ValueError("Unknown practice objective, notation or seed.")
+    rng = Random(seed)
+    policy = EvaluationPolicy.EXACT_PITCHES
+    pitches = ()
+    pcs = ()
+    bass = None
+    symbol = None
+    root = tonic.render(notation)
+    parameters = {"note": root}
+    if objective_id == "notes":
+        pitches = (tonic.midi_number,)
+    elif objective_id == "intervals":
+        interval = rng.choice((DiatonicInterval(2, "M"), DiatonicInterval(3, "m"),
+                               DiatonicInterval(4, "P"), DiatonicInterval(5, "P"), DiatonicInterval(8, "P")))
+        pitches = (transpose_spelling(tonic, interval).midi_number,)
+        parameters["interval"] = f"{interval.quality}{interval.number}"
+    elif objective_id == "scales":
+        scale = construct_scale(tonic, scale_name)
+        pcs = tuple(map(int, scale.pitch_classes))
+        policy = EvaluationPolicy.PITCH_CLASSES
+        parameters["scale"] = scale.name
+    elif objective_id == "voice_leading":
+        # Exact written leading-tone exercise: degree seven to tonic in a fixed register.
+        target = tonic.transpose_diatonic(7, 12)
+        leading = target.transpose_diatonic(-1, -1)
+        pitches = (target.midi_number,)
+        parameters.update(note=leading.render(notation))
+    else:
+        options = {
+            "triads": ("", "m", "dim", "aug", "sus2", "sus4"),
+            "sevenths": ("maj7", "m7", "7", "m7b5", "dim7"),
+            "inversions": ("", "m", "maj7", "m7", "7"),
+            "extensions": ("maj9", "m9", "9", "13"),
+        }[objective_id]
+        selected = rng.choice(options) if quality is None else quality
+        from ..theory.chord import ChordDefinition
+        chord = ChordDefinition(tonic, selected)
+        if chord.quality not in options:
+            raise ValueError("The selected chord quality does not belong to this objective.")
+        symbol = render_chord_symbol(chord, notation)
+        pcs = tuple(sorted(chord.pitch_class_set))
+        policy = EvaluationPolicy.PITCH_CLASSES
+        parameters["chord"] = symbol
+        if objective_id == "inversions":
+            count = len(chord.theoretical_intervals)
+            chosen = rng.randrange(1, count) if inversion is None else inversion
+            if type(chosen) is not int or not 1 <= chosen < count:
+                raise ValueError("Inversion is outside the chord's member range.")
+            bass = (int(tonic.pitch_class) + chord.theoretical_intervals[chosen]) % 12
+            parameters["inversion"] = str(chosen)
+            policy = EvaluationPolicy.PITCH_CLASSES_WITH_BASS
+    difficulty = min(5, (objective.stage + 1) // 2)
+    exercise = Exercise(f"GEN-{objective_id}-{root}-{seed}-{parameters}", objective_id,
+                        f"practice.generated.{objective_id}", f"practice.generated.{objective_id}", difficulty,
+                        policy, pitches, pcs, bass, symbol)
+    return PracticeTask(objective, exercise, tuple(parameters.items()), seed, notation)
+
+
+def assess_task(task: PracticeTask, answer: Iterable[int] | str) -> PracticeAttempt:
+    if not isinstance(answer, str):
+        return PracticeAttempt(task, evaluate(task.exercise, answer))
+    if task.exercise.chord_symbol is None:
+        raise ValueError("This task expects MIDI note numbers.")
+    parsed = parse_chord(answer, task.notation)
+    written = parse_chord(task.exercise.chord_symbol, task.notation)
+    bass_pc = int((parsed.bass or parsed.root).pitch_class)
+    midi = (48 + bass_pc, *(60 + pc for pc in sorted(parsed.pitch_class_set) if pc != bass_pc))
+    spelling_matches = ((parsed.root.step, parsed.root.alteration, parsed.quality)
+                        == (written.root.step, written.root.alteration, written.quality))
+    return PracticeAttempt(task, evaluate(task.exercise, midi), spelling_matches)
+
+
+@dataclass
+class PracticeProgress:
+    """Session-local evidence and next-task selection, independent of project storage."""
+    history: list[PracticeAttempt] = field(default_factory=list)
+
+    def record(self, attempt: PracticeAttempt) -> None:
+        if attempt.feedback.exercise_id != attempt.task.exercise.exercise_id:
+            raise ValueError("Feedback belongs to another exercise.")
+        self.history.append(attempt)
+        del self.history[:-256]
+
+    def next_objective(self) -> LearningObjective:
+        outcomes = {}
+        for attempt in self.history:
+            outcomes.setdefault(attempt.task.objective.objective_id, []).append(
+                attempt.feedback.verdict is Verdict.CORRECT and attempt.written_answer_matches is not False)
+        passed = {name for name, results in outcomes.items() if all(results[-2:]) and len(results) >= 2}
+        eligible = [objective for objective in OBJECTIVES if set(objective.prerequisites) <= passed]
+        stalled = [o for o in eligible if outcomes.get(o.objective_id, [])[-2:] == [False, False]]
+        if stalled:
+            return _BY_ID[stalled[0].prerequisites[-1]] if stalled[0].prerequisites else stalled[0]
+        return next((o for o in eligible if o.objective_id not in passed), eligible[-1])
