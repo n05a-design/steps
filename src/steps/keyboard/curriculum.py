@@ -29,6 +29,8 @@ OBJECTIVES = (
     LearningObjective("inversions", 6, ("sevenths",), "CHORD_AND_BASS"),
     LearningObjective("voice_leading", 7, ("inversions",), "GUIDE_TONE_RESOLUTION"),
     LearningObjective("extensions", 8, ("sevenths",), "EXTENSION_PITCH_CLASSES"),
+    LearningObjective("rhythm", 9, ("intervals",), "ONSET_TICKS"),
+    LearningObjective("application", 10, ("voice_leading", "rhythm"), "TONIC_AFTER_DOMINANT"),
 )
 _BY_ID = {objective.objective_id: objective for objective in OBJECTIVES}
 
@@ -52,6 +54,7 @@ class PracticeAttempt:
 def generate_exercise(
     objective_id: str, tonic: NoteSpelling, *, notation: str = "INT", seed: int = 0,
     scale_name: str = "ionian", quality: str | None = None, inversion: int | None = None,
+    ordered: bool = False,
 ) -> PracticeTask:
     """Build a local, unreviewed keyboard task from the core pitch, scale and chord contracts."""
     objective = _BY_ID.get(objective_id)
@@ -60,6 +63,7 @@ def generate_exercise(
     rng = Random(seed)
     policy = EvaluationPolicy.EXACT_PITCHES
     pitches = ()
+    onsets = ()
     pcs = ()
     bass = None
     symbol = None
@@ -75,7 +79,7 @@ def generate_exercise(
     elif objective_id == "scales":
         scale = construct_scale(tonic, scale_name)
         pcs = tuple(map(int, scale.pitch_classes))
-        policy = EvaluationPolicy.PITCH_CLASSES
+        policy = EvaluationPolicy.ORDERED_PITCH_CLASSES if ordered else EvaluationPolicy.PITCH_CLASSES
         parameters["scale"] = scale.name
     elif objective_id == "voice_leading":
         # Exact written leading-tone exercise: degree seven to tonic in a fixed register.
@@ -83,6 +87,22 @@ def generate_exercise(
         leading = target.transpose_diatonic(-1, -1)
         pitches = (target.midi_number,)
         parameters.update(note=leading.render(notation))
+    elif objective_id == "rhythm":
+        from ..models.timeline import DEFAULT_PPQ, TimeSignature
+        meter = rng.choice((TimeSignature(3, 4), TimeSignature(4, 4), TimeSignature(6, 8)))
+        pulse = meter.ticks_per_beat(DEFAULT_PPQ) * (3 if meter.denominator == 8 else 1)
+        onsets = tuple(range(0, meter.ticks_per_bar(DEFAULT_PPQ), pulse))
+        policy = EvaluationPolicy.ONSET_TICKS
+        parameters.update(meter=f"{meter.numerator}/{meter.denominator}", ppq=str(DEFAULT_PPQ))
+    elif objective_id == "application":
+        from ..theory.chord import ChordDefinition
+        chosen_scale = construct_scale(tonic, scale_name)
+        chord = chosen_scale.get_diatonic_triad(1)
+        dominant = ChordDefinition(tonic.transpose_diatonic(4, 7), "7")
+        symbol = render_chord_symbol(chord, notation)
+        pcs = tuple(sorted(chord.pitch_class_set))
+        policy = EvaluationPolicy.PITCH_CLASSES
+        parameters.update(dominant=render_chord_symbol(dominant, notation))
     else:
         options = {
             "triads": ("", "m", "dim", "aug", "sus2", "sus4"),
@@ -110,7 +130,7 @@ def generate_exercise(
     difficulty = min(5, (objective.stage + 1) // 2)
     exercise = Exercise(f"GEN-{objective_id}-{root}-{seed}-{parameters}", objective_id,
                         f"practice.generated.{objective_id}", f"practice.generated.{objective_id}", difficulty,
-                        policy, pitches, pcs, bass, symbol)
+                        policy, pitches, pcs, bass, symbol, expected_onsets=onsets)
     return PracticeTask(objective, exercise, tuple(parameters.items()), seed, notation)
 
 
@@ -118,7 +138,7 @@ def assess_task(task: PracticeTask, answer: Iterable[int] | str) -> PracticeAtte
     if not isinstance(answer, str):
         return PracticeAttempt(task, evaluate(task.exercise, answer))
     if task.exercise.chord_symbol is None:
-        raise ValueError("This task expects MIDI note numbers.")
+        raise ValueError("This task expects numeric input.")
     parsed = parse_chord(answer, task.notation)
     written = parse_chord(task.exercise.chord_symbol, task.notation)
     bass_pc = int((parsed.bass or parsed.root).pitch_class)

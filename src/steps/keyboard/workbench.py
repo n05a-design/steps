@@ -223,9 +223,11 @@ class KeyboardWorkbench:
 
     def start_generated_exercise(self, task: PracticeTask) -> None:
         """Put an explicit generated exercise through the existing practice/reset pathway."""
-        self.exercises = (task.exercise,)
+        if task.exercise.policy in (EvaluationPolicy.ONSET_TICKS, EvaluationPolicy.ORDERED_PITCH_CLASSES):
+            raise ValueError("This exercise needs a headless sequence or onset-tick answer.")
+        self.exercises = tuple(exercise for exercise in self.exercises if not exercise.exercise_id.startswith("GEN-")) + (task.exercise,)
         self.mode = KeyboardMode.PRACTICE
-        self.select_exercise(0)
+        self.select_exercise(len(self.exercises) - 1)
 
     def check_practice(self) -> PracticeFeedback:
         self.feedback = evaluate(self.exercise, self.input.active_notes)

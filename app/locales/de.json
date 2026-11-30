@@ -575,5 +575,12 @@
   "practice.generated.sevenths": "Spiele die Töne von {chord}.",
   "practice.generated.inversions": "Spiele {chord} in Umkehrung {inversion}.",
   "practice.generated.voice_leading": "Löse den notierten Leitton {note} einen Halbton nach oben auf.",
-  "practice.generated.extensions": "Spiele alle theoretischen Töne von {chord}."
+  "practice.generated.extensions": "Spiele alle theoretischen Töne von {chord}.",
+  "practice.generated.rhythm": "Gib die Haupteinsätze in einem Takt {meter} bei {ppq} PPQ an.",
+  "practice.generated.application": "Löse {dominant} zum Tonikadreiklang auf {note} auf.",
+  "practice.feedback.wrong_order": "Die Töne passen. Prüfe die Reihenfolge der Skalenstufen.",
+  "practice.feedback.rhythm_correct": "Alle Haupteinsätze stimmen.",
+  "practice.feedback.rhythm_empty": "Gib die Haupteinsätze in Ticks ein.",
+  "practice.feedback.rhythm_partial": "Einige Einsätze stimmen. Prüfe fehlende oder zusätzliche Einsätze.",
+  "practice.feedback.rhythm_incorrect": "Die Einsätze stimmen nicht mit den Hauptschlägen überein."
 }

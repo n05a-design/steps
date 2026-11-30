@@ -575,5 +575,12 @@
   "practice.generated.sevenths": "Play the tones of {chord}.",
   "practice.generated.inversions": "Play {chord} in inversion {inversion}.",
   "practice.generated.voice_leading": "Resolve the written leading tone {note} up by a semitone.",
-  "practice.generated.extensions": "Play all the theoretical tones of {chord}."
+  "practice.generated.extensions": "Play all the theoretical tones of {chord}.",
+  "practice.generated.rhythm": "Give each main beat onset for one bar of {meter} at {ppq} PPQ.",
+  "practice.generated.application": "Resolve {dominant} to the tonic triad on {note}.",
+  "practice.feedback.wrong_order": "The pitches fit. Check the order of the scale degrees.",
+  "practice.feedback.rhythm_correct": "All beat onsets match.",
+  "practice.feedback.rhythm_empty": "Enter the beat onsets in ticks.",
+  "practice.feedback.rhythm_partial": "Some beats match. Check the missing or additional onsets.",
+  "practice.feedback.rhythm_incorrect": "The onsets do not match the main beats."
 }

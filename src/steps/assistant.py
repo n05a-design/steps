@@ -73,6 +73,7 @@ class PracticeQuery:
     quality: str | None = None
     inversion: int | None = None
     scale: str = "ionian"
+    ordered: bool = False
 
 
 @dataclass(frozen=True)
@@ -174,7 +175,7 @@ def assist(request: AssistantRequest, knowledge: KnowledgeAdapter | None = None)
     if isinstance(request, PracticeQuery):
         task = generate_exercise(request.objective, parse_spelling(request.tonic, request.notation), notation=request.notation,
                                  seed=request.seed, quality=request.quality, inversion=request.inversion,
-                                 scale_name=request.scale)
+                                 scale_name=request.scale, ordered=request.ordered)
         value = task if request.answer is None else assess_task(task, request.answer)
         return AssistantResult("OK", "practice", "UNREVIEWED_EXERCISE", value)
     if isinstance(request, TimelineQuery):
