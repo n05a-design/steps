@@ -54,23 +54,43 @@ class PianoPath:
     maximum_move: int
 
 
+@dataclass(frozen=True)
+class OuterVoiceCandidate:
+    pitches: tuple[int, ...]
+    step_motions: tuple[int, ...]
+    total_motion: int
+    max_leap: int
+    contour: tuple[str, ...]
+
+
+VOICING_CATALOG_PROFILES = ("CLOSE", "DROP2", "SHELL", "ROOTLESS", "SPREAD_OCTAVE")
+
+
 def piano_layouts(chord: ChordDefinition, constraints: PianoConstraints = PianoConstraints(), *,
                   profile: str = "CLOSE", limit: int = 24) -> tuple[PianoLayout, ...]:
     """Enumerate bounded canonical layouts with contiguous, disjoint hand regions."""
-    if profile not in {"CLOSE", "DROP2", "SHELL", "ROOTLESS"} or type(limit) is not int or not 1 <= limit <= 48:
+    if profile not in VOICING_CATALOG_PROFILES or type(limit) is not int or not 1 <= limit <= 48:
         raise ValueError("Unknown voicing profile or invalid candidate limit.")
+    base_profile = "CLOSE" if profile == "SPREAD_OCTAVE" else profile
     layouts = {}
     for octave in range(constraints.low // 12 - 1, constraints.high // 12):
         try:
-            seed = chord.to_voicing(octave, profile)
+            seed = chord.to_voicing(octave, base_profile)
         except MusicTheoryError:
             continue
-        for rotation in range(len(seed.notes)) if profile == "CLOSE" else (0,):
+        for rotation in range(len(seed.notes)) if base_profile == "CLOSE" else (0,):
             try:
                 voicing = seed.invert(rotation) if rotation else seed
             except MusicTheoryError:
                 continue
             notes = tuple(voicing.midi_notes)
+            if profile == "SPREAD_OCTAVE":
+                bass_pc = int(chord.bass.pitch_class) if chord.bass is not None else int(chord.root.pitch_class)
+                low_bass = notes[0] - 12 if (notes[0] % 12 == bass_pc and notes[0] - 12 >= constraints.low) else None
+                if low_bass is None:
+                    continue
+                notes = (low_bass,) + notes
+                voicing = Voicing(notes, "CUSTOM")
             if constraints.soprano is not None and notes[-1] != constraints.soprano:
                 top = constraints.soprano
                 if top % 12 != notes[-1] % 12 or top <= notes[-2]:
@@ -144,3 +164,93 @@ def optimize_piano_path(
     total, peak, sequence = min(paths, key=lambda path: path[:2])
     comparisons = tuple(compare_voicings(a.voicing.notes, b.voicing.notes) for a, b in zip(sequence, sequence[1:]))
     return PianoPath(sequence, comparisons, total, peak)
+
+
+def _search_outer_voice_lines(
+    allowed_pcs_per_chord: Sequence[tuple[int, ...]],
+    *,
+    low: int,
+    high: int,
+    max_leap: int,
+    limit: int,
+    target_final: int | None = None,
+) -> tuple[OuterVoiceCandidate, ...]:
+    if not 21 <= low < high <= 108 or max_leap < 1 or not 1 <= limit <= 32:
+        raise ValueError("Invalid register bounds, leap limit, or candidate limit.")
+    if not allowed_pcs_per_chord:
+        return ()
+    if len(allowed_pcs_per_chord) > 32:
+        raise ValueError("Outer-voice search supports at most 32 chords.")
+
+    options_per_step: list[list[int]] = []
+    for pcs in allowed_pcs_per_chord:
+        pc_set = set(pcs)
+        pitches = [m for m in range(low, high + 1) if m % 12 in pc_set]
+        if not pitches:
+            return ()
+        options_per_step.append(pitches)
+
+    if target_final is not None:
+        filtered_last = [m for m in options_per_step[-1] if m == target_final]
+        if not filtered_last:
+            return ()
+        options_per_step[-1] = filtered_last
+
+    beam: list[tuple[int, int, tuple[int, ...]]] = [(0, 0, (p,)) for p in options_per_step[0]]
+    beam_width = max(32, limit * 4)
+    for step_pitches in options_per_step[1:]:
+        next_beam: list[tuple[int, int, tuple[int, ...]]] = []
+        for total_m, max_l, seq in beam:
+            prev = seq[-1]
+            for nxt in step_pitches:
+                leap = abs(nxt - prev)
+                if leap <= max_leap:
+                    next_beam.append((total_m + leap, max(max_l, leap), seq + (nxt,)))
+        next_beam.sort(key=lambda item: (item[0], item[1], item[2]))
+        beam = next_beam[:beam_width]
+        if not beam:
+            return ()
+
+    results: list[OuterVoiceCandidate] = []
+    for total_m, max_l, seq in beam[:limit]:
+        motions = tuple(b - a for a, b in zip(seq, seq[1:]))
+        contour = tuple("UP" if m > 0 else ("DOWN" if m < 0 else "HOLD") for m in motions)
+        results.append(OuterVoiceCandidate(seq, motions, total_m, max_l, contour))
+    return tuple(results)
+
+
+def generate_bassline_candidates(
+    chords: Sequence[ChordDefinition],
+    *,
+    low: int = 36,
+    high: int = 60,
+    max_leap: int = 7,
+    allow_inversions: bool = False,
+    limit: int = 8,
+) -> tuple[OuterVoiceCandidate, ...]:
+    """Generate bounded smooth bassline candidates from declared bass or chord tones."""
+    allowed_pcs: list[tuple[int, ...]] = []
+    for chord in chords:
+        if chord.bass is not None:
+            allowed_pcs.append((int(chord.bass.pitch_class),))
+        elif allow_inversions:
+            allowed_pcs.append(tuple(sorted(chord.pitch_class_set)))
+        else:
+            allowed_pcs.append((int(chord.root.pitch_class),))
+    return _search_outer_voice_lines(allowed_pcs, low=low, high=high, max_leap=max_leap, limit=limit)
+
+
+def generate_top_voice_candidates(
+    chords: Sequence[ChordDefinition],
+    *,
+    low: int = 60,
+    high: int = 84,
+    max_leap: int = 5,
+    target_final: int | None = None,
+    limit: int = 8,
+) -> tuple[OuterVoiceCandidate, ...]:
+    """Generate bounded smooth soprano/guide-tone lines over chord tones."""
+    allowed_pcs = [tuple(sorted(chord.pitch_class_set)) for chord in chords]
+    return _search_outer_voice_lines(
+        allowed_pcs, low=low, high=high, max_leap=max_leap, limit=limit, target_final=target_final
+    )

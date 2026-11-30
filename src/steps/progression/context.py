@@ -198,3 +198,84 @@ def analyze_tonal_context(
         "SUPPORTED_CANDIDATE" if supported and clear_margin else "AMBIGUOUS"
     )
     return TonalAnalysis(status, tuple(candidates[:limit]), cyclic)
+
+
+@dataclass(frozen=True)
+class PivotChordCandidate:
+    index: int
+    chord_symbol: str
+    roman_in_source: str
+    roman_in_target: str
+    shared_pitch_classes: tuple[int, ...]
+    source_outside_pcs: tuple[int, ...]
+    target_outside_pcs: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class KeyComparisonResult:
+    source_scale: ScaleDefinition
+    target_scale: ScaleDefinition
+    source_score: int
+    target_score: int
+    shared_scale_pcs: tuple[int, ...]
+    pivot_candidates: tuple[PivotChordCandidate, ...]
+    transition_kind: str
+
+
+def compare_keys_and_pivots(
+    chords: Sequence[ChordDefinition],
+    source_scale: ScaleDefinition,
+    target_scale: ScaleDefinition,
+    *,
+    convention: str = "INT",
+    cyclic: bool = False,
+) -> KeyComparisonResult:
+    """Compare two candidate tonal contexts over a progression and identify pivot chords."""
+    if convention not in ("INT", "DE"):
+        raise ValueError("Convention must be INT or DE.")
+    src_cand = analyze_in_context(chords, source_scale, convention=convention, cyclic=cyclic)
+    tgt_cand = analyze_in_context(chords, target_scale, convention=convention, cyclic=cyclic)
+    src_pcs = set(map(int, source_scale.pitch_classes))
+    tgt_pcs = set(map(int, target_scale.pitch_classes))
+    shared_scale = tuple(sorted(src_pcs & tgt_pcs))
+
+    pivots: list[PivotChordCandidate] = []
+    for idx, chord in enumerate(chords):
+        src_ev = src_cand.events[idx]
+        tgt_ev = tgt_cand.events[idx]
+        if not src_ev.outside_pitch_classes and not tgt_ev.outside_pitch_classes:
+            pivots.append(
+                PivotChordCandidate(
+                    index=idx,
+                    chord_symbol=chord.symbol,
+                    roman_in_source=src_ev.roman_numeral,
+                    roman_in_target=tgt_ev.roman_numeral,
+                    shared_pitch_classes=tuple(sorted(chord.pitch_class_set)),
+                    source_outside_pcs=src_ev.outside_pitch_classes,
+                    target_outside_pcs=tgt_ev.outside_pitch_classes,
+                )
+            )
+
+    has_target_cadence = any(
+        c.kind in {"AUTHENTIC", "MINOR_AUTHENTIC", "II_V_I"} for c in tgt_cand.cadences
+    )
+    if source_scale.root.pitch_class == target_scale.root.pitch_class and source_scale.name == target_scale.name:
+        transition_kind = "IDENTICAL_CONTEXT"
+    elif pivots and has_target_cadence:
+        transition_kind = "PIVOT_MODULATION_CANDIDATE"
+    elif has_target_cadence and tgt_cand.tonic_events:
+        transition_kind = "TONICIZATION_OR_DIRECT_SHIFT"
+    elif pivots:
+        transition_kind = "SHARED_DIATONIC_AMBIGUOUS"
+    else:
+        transition_kind = "CHROMATIC_OR_DISTANT"
+
+    return KeyComparisonResult(
+        source_scale=source_scale,
+        target_scale=target_scale,
+        source_score=src_cand.evidence_score,
+        target_score=tgt_cand.evidence_score,
+        shared_scale_pcs=shared_scale,
+        pivot_candidates=tuple(pivots),
+        transition_kind=transition_kind,
+    )
