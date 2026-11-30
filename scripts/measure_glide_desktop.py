@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,7 @@ def measure(repository: Path, repeats: int) -> dict:
     from app.ui.main_window import StepsMainWindow
     from app.ui.session_controller import ProgressionSessionController
     from app.ui.theme import ThemeManager
+    from src.steps.progression.session import ProgressionSession
 
     samples = {"workspace_start_ms": [], "resize_ms": [], "theme_switch_ms": [], "keyboard_open_ms": []}
 
@@ -30,23 +32,34 @@ def measure(repository: Path, repeats: int) -> dict:
         samples[name].append(round(1000 * (perf_counter() - before), 3))
         return result
 
+    desktop_routes = "startup_workspace" in inspect.signature(StepsMainWindow).parameters
+    startup = {"startup_workspace": "workspace"} if desktop_routes else {}
+    if desktop_routes:
+        samples["first_home_ms"] = []
+        samples["home_return_ms"] = []
     with tempfile.TemporaryDirectory(prefix="steps-glide-perf-") as profile:
         os.environ["STEPS_DATA_DIR"] = profile
         for _ in range(repeats):
-            controller = ProgressionSessionController()
-            for chord in ("Dm7", "G7", "Cmaj7", "Am7") * 8:
-                controller.add_chord(chord)
+            controller = ProgressionSessionController(ProgressionSession(
+                initial_chords=["Dm7", "G7", "Cmaj7", "Am7"] * 8,
+            ))
             root = tk.Tk()
             root.geometry("1160x760")
             root.update()
+            tk_version = root.tk.call("info", "patchlevel")
             try:
                 window = timed("workspace_start_ms", lambda: StepsMainWindow(
-                    root, controller, ThemeManager("dark"), LocaleManager(preference="en")
+                    root, controller, ThemeManager("dark"), LocaleManager(preference="en"), **startup
                 ))
                 timed("resize_ms", lambda: root.geometry("880x650+20+20"))
                 timed("theme_switch_ms", lambda: window.apply_theme("light"))
                 keyboard = timed("keyboard_open_ms", window._on_open_keyboard)
                 keyboard._close()
+                if desktop_routes:
+                    timed("first_home_ms", lambda: window._show_workspace("home"))
+                    window._show_workspace("workspace")
+                    root.update()
+                    timed("home_return_ms", lambda: window._show_workspace("home"))
             finally:
                 root.destroy()
 
@@ -55,7 +68,7 @@ def measure(repository: Path, repeats: int) -> dict:
             ["git", "-C", repository, "rev-parse", "HEAD"], text=True
         ).strip(),
         "python": platform.python_version(),
-        "tk": str(tk.TclVersion),
+        "tk": tk_version,
         "chords": 32,
         "samples": samples,
         "medians": {name: median(values) for name, values in samples.items()},
