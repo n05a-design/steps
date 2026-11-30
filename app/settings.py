@@ -17,24 +17,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from glide_shell import runtime_paths
+from glide_shell.settings_registry import Setting, SettingsRegistry
 
 APP_NAME = "STEPS"
 SETTINGS_FILENAME = "settings.json"
 ENV_DATA_DIR = "STEPS_DATA_DIR"
-
-DEFAULT_SETTINGS: dict[str, Any] = {
-    "theme_preference": "dark",
-    "background_color": "default",
-    "accent_color": "accent",
-    "corner_radius": "standard",
-    "font_scale": "standard",
-    "font_weight": "standard",
-    "animations_enabled": True,
-    "hints_visible": True,
-    "language": "system",
-    "window_geometry": "",
-    "saved_compact_geometry": "",
-}
 
 VALID_THEMES = frozenset({
     "system",
@@ -80,6 +67,24 @@ VALID_WEIGHTS = frozenset({"auto", "standard", "bold"})
 VALID_LANGUAGES = frozenset({"system", "de", "en"})
 
 
+SETTINGS = SettingsRegistry((
+    Setting("theme_preference", "choice", "dark", "appearance", "theme.menu", sorted(VALID_THEMES)),
+    Setting("background_color", "choice", "default", "appearance", "theme.background.menu", sorted(VALID_BACKGROUNDS)),
+    Setting("accent_color", "choice", "accent", "appearance", "theme.accent.menu", sorted(VALID_ACCENTS)),
+    Setting("corner_radius", "choice", "standard", "appearance", "theme.radius.menu", sorted(VALID_RADII)),
+    Setting("font_scale", "choice", "standard", "appearance", "theme.font_scale.menu", sorted(VALID_SCALES)),
+    Setting("font_weight", "choice", "standard", "appearance", "theme.font_weight.menu", sorted(VALID_WEIGHTS)),
+    Setting("animations_enabled", "bool", True, "appearance", "theme.animation"),
+    Setting("hints_visible", "bool", True, "appearance", "theme.hints"),
+    Setting("language", "choice", "system", "general", "language.menu", sorted(VALID_LANGUAGES)),
+    Setting("window_geometry", "str", "", "window", "view.window_geometry"),
+    Setting("saved_compact_geometry", "str", "", "window", "view.saved_compact_geometry"),
+    Setting("sidebar_visible", "bool", True, "navigation", "view.sidebar.button"),
+    Setting("sidebar_narrow", "bool", False, "navigation", "view.sidebar.collapse"),
+))
+DEFAULT_SETTINGS = SETTINGS.defaults()
+
+
 def resolve_settings_dir(base_dir: str | Path | None = None) -> Path:
     """Resolve directory for user settings without creating it."""
     if base_dir is not None:
@@ -101,51 +106,21 @@ def get_settings_file(base_dir: str | Path | None = None) -> Path:
 def normalize_settings(raw: Mapping[str, Any] | None) -> dict[str, Any]:
     """Validate and normalize settings dictionary against canonical defaults."""
     data = dict(raw) if isinstance(raw, Mapping) else {}
-    result = dict(DEFAULT_SETTINGS)
-
-    theme = str(data.get("theme_preference", "")).strip().lower().replace("_", "-")
-    if theme in VALID_THEMES:
-        result["theme_preference"] = theme
-
-    bg = str(data.get("background_color", "")).strip().lower()
-    if bg in VALID_BACKGROUNDS:
-        result["background_color"] = bg
-
-    accent = str(data.get("accent_color", "")).strip().lower()
-    if accent in VALID_ACCENTS:
-        result["accent_color"] = accent
-
-    radius = str(data.get("corner_radius", "")).strip().lower()
-    if radius in VALID_RADII:
-        result["corner_radius"] = radius
-
-    scale = str(data.get("font_scale", "")).strip().lower()
-    if scale in VALID_SCALES:
-        result["font_scale"] = scale
-
-    weight = str(data.get("font_weight", "")).strip().lower()
-    if weight in VALID_WEIGHTS:
-        result["font_weight"] = weight
-
-    if "animations_enabled" in data:
-        result["animations_enabled"] = bool(data["animations_enabled"])
-
-    if "hints_visible" in data:
-        result["hints_visible"] = bool(data["hints_visible"])
-
-    lang = str(data.get("language", "")).strip().lower()
-    if lang in VALID_LANGUAGES:
-        result["language"] = lang
-
-    geom = str(data.get("window_geometry", "")).strip()
-    if geom:
-        result["window_geometry"] = geom
-
-    compact_geom = str(data.get("saved_compact_geometry", "")).strip()
-    if compact_geom:
-        result["saved_compact_geometry"] = compact_geom
-
-    return result
+    for group in SETTINGS.groups().values():
+        for setting in group:
+            key = setting.key
+            if key not in data:
+                continue
+            if setting.kind == "bool":
+                data[key] = bool(data[key])
+            elif setting.kind == "choice":
+                data[key] = str(data[key]).strip().lower()
+                if key == "theme_preference":
+                    data[key] = data[key].replace("_", "-")
+            else:
+                data[key] = str(data[key] or "").strip()
+    values, _ = SETTINGS.normalize(data)
+    return values
 
 
 def load_settings(base_dir: str | Path | None = None) -> dict[str, Any]:

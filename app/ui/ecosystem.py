@@ -1,0 +1,350 @@
+"""STEPS views composed with the portable Glide Shell and Bento contracts."""
+from __future__ import annotations
+
+import tkinter as tk
+import webbrowser
+from collections.abc import Callable
+
+from glide_bento import (
+    BentoActions, BentoCard, BentoCardSpec, BentoContext, BentoDivider,
+    BentoEmptyState, BentoGrid, BentoMetric,
+)
+from glide_bento.charts import BentoTable
+from glide_bento.data import series
+from glide_bento.marketing import PortfolioView
+from glide_bento.showcase import bento_entries
+from glide_shell import action_picker
+from glide_shell.controls import SearchField, ShellButton
+from glide_shell.custom_controls import ThemedAutoScrollbar
+from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
+from glide_shell.software_catalog import system_info
+from glide_shell.window_lifetime import scope_for
+
+from app.ui.dialog_support import ModalDialog
+from app.ui.theme import ecosystem_catalog, theme_roles
+from src.steps import __version__
+
+
+def bento_context(theme, parent: tk.Misc) -> BentoContext:
+    def make_button(master, text, callback, role):
+        variant = "primary" if role in {"accent", "primary"} else "secondary"
+        return ShellButton(
+            master, text, callback, theme_roles(theme), variant=variant,
+            font=theme.font_spec(theme.typography.size_sm),
+        )
+
+    return BentoContext.for_host(
+        theme_provider=lambda: theme_roles(theme),
+        token_provider=lambda: {"card_radius": theme.corner_radius},
+        font_provider=lambda size, weight: theme.font_spec(size, weight),
+        after_scope=scope_for(parent),
+        button_factory=make_button,
+    )
+
+
+class BentoViewport(tk.Frame):
+    """Viewport for a Bento grid whose content may outgrow the window."""
+
+    def __init__(self, master, context: BentoContext):
+        self.context = context
+        bg = context.resolve_color("canvas_bg")
+        super().__init__(master, bg=bg)
+        self.canvas = tk.Canvas(self, bg=bg, borderwidth=0, highlightthickness=0, takefocus=True)
+        self.scrollbar = ThemedAutoScrollbar(
+            self, bg_color=bg, track_color=bg,
+            thumb_color=context.resolve_color("card_border"),
+            active_thumb_color=context.resolve_color("accent"), orient="vertical",
+        )
+        self.scrollbar.set_command(self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.scrollbar.set)
+        self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.content = tk.Frame(self.canvas, bg=bg)
+        region = self.canvas.create_window((0, 0), window=self.content, anchor=tk.NW)
+        self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(region, width=event.width))
+        self.content.bind("<Configure>", lambda _event: self.canvas.configure(scrollregion=self.canvas.bbox(region)))
+        for key, direction in (("Prior", -1), ("Next", 1)):
+            self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self._scroll(delta, "pages"))
+
+    def _scroll(self, delta, unit="units"):
+        self.canvas.yview_scroll(delta, unit)
+        return "break"
+
+    def bind_scrolling(self):
+        def bind_children(widget):
+            # Inherited widget bindings (charts, text fields) keep precedence.
+            for sequence, direction in (("<Button-4>", -1), ("<Button-5>", 1)):
+                if not widget.bind(sequence):
+                    widget.bind(sequence, lambda _event, delta=direction: self._scroll(delta))
+            if not widget.bind("<MouseWheel>"):
+                widget.bind("<MouseWheel>", lambda event: self._scroll(
+                    (-1 if event.delta > 0 else 1) * max(1, abs(event.delta) // 120)
+                ) if event.delta else None)
+            for child in widget.winfo_children():
+                bind_children(child)
+
+        bind_children(self.canvas)
+
+    def set_theme(self, _roles):
+        self.context.refresh_from_host()
+        bg = self.context.resolve_color("canvas_bg")
+        for widget in (self, self.canvas, self.content):
+            widget.configure(bg=bg)
+        self.scrollbar.set_theme(
+            bg_color=bg, track_color=bg, thumb_color=self.context.resolve_color("card_border"),
+            active_thumb_color=self.context.resolve_color("accent"),
+        )
+
+
+class StartPage(BentoViewport):
+    def __init__(self, master, window, open_workspace: Callable[[], None]):
+        self.window = window
+        self.open_workspace = open_workspace
+        super().__init__(master, bento_context(window.theme, master))
+        self.grid_view = BentoGrid(self.content, context=self.context)
+        self.grid_view.pack(fill=tk.BOTH, expand=True)
+        self._displayed = None
+        self.window.controller.add_listener(self._refresh_if_visible)
+        self.bind("<Destroy>", self._unsubscribe, add="+")
+
+    def _unsubscribe(self, event):
+        if event.widget is self:
+            self.window.controller.remove_listener(self._refresh_if_visible)
+
+    def _refresh_if_visible(self):
+        if self.winfo_ismapped():
+            self.on_show()
+
+    def on_show(self):
+        title = self.window.controller.session.state.title
+        chords = tuple(self.window.controller.session.chords)
+        key = (self.window.i18n.language, title, chords)
+        if key == self._displayed:
+            return
+        self._displayed = key
+        t = self.window.i18n.translate
+        self.grid_view.clear()
+        main = self._card("progression", "home.progression", subtitle=title if chords else None, span=2, weight=4)
+        if chords:
+            BentoMetric(main.body, self.context, value=len(chords), label=t("home.chord_count")).pack(anchor=tk.W)
+            BentoDivider(main.body, self.context).pack(fill=tk.X)
+            names = series("progression", title or t("home.progression"),
+                           [(str(chord), index) for index, chord in enumerate(chords[:4], start=1)])
+            BentoTable(
+                main.body, self.context,
+                [('position', t('home.position'), 'number'), ('chord', t('home.chord'), 'text')],
+                [{"id": p.id, "position": p.value, "chord": p.label} for p in names.points],
+            ).pack(fill=tk.X)
+        else:
+            BentoEmptyState(main.body, self.context, title=t("home.empty")).pack(fill=tk.X)
+        self._actions(main, ("home.edit", self.open_workspace, "primary"),
+                      ("file.open", self._open_project, "secondary"))
+        keyboard = self._card("keyboard", "home.keyboard", weight=3)
+        self._actions(keyboard, ("keyboard.open", self.window._on_open_keyboard, "primary"))
+        harmony = self._card("harmony", "home.harmony", weight=2)
+        self._actions(harmony, ("voice.lab.open", self.window._on_open_voice_leading_lab, "secondary"))
+        library = self._card("library", "home.library", weight=2)
+        self._actions(library, ("file.browse_reviewed", self.window._on_browse_reviewed_library, "secondary"))
+        tools = self._card("tools", "home.tools", weight=1, variant="compact")
+        self._actions(tools, ("settings.appearance", self.window._on_open_appearance_dialog, "secondary"),
+                      ("home.more_apps", lambda: show_portfolio(self.window), "secondary"))
+        self.canvas.yview_moveto(0)
+        self.bind_scrolling()
+
+    def set_theme(self, roles):
+        super().set_theme(roles)
+        self.grid_view.update_theme(self.context)
+        self._displayed = None
+        self.on_show()
+
+    def _open_project(self):
+        if self.window._on_open_project():
+            self.open_workspace()
+
+    def _card(self, identifier, label, *, span=1, weight, variant="standard", subtitle=None):
+        spec = BentoCardSpec(
+            identifier, title=self.window.i18n.translate(label), subtitle=subtitle, span=span,
+            weight=weight, variant=variant,
+        )
+        card = BentoCard(self.grid_view, context=self.context, spec=spec, auto_height=True)
+        self.grid_view.add_card(card)
+        return card
+
+    def _actions(self, card, *entries):
+        t = self.window.i18n.translate
+        BentoActions(
+            card.body, self.context, align="fill",
+            actions=[(t(label), callback, role) for label, callback, role in entries],
+        ).pack(fill=tk.X)
+
+
+def show_portfolio(window):
+    """Open the shared catalog and local runtime diagnostics from STEPS."""
+    dialog = ModalDialog(window.root)
+    t = window.i18n.translate
+    dialog.window.title(t("home.more_apps"))
+    dialog.window.geometry("900x690")
+    dialog.window.minsize(360, 420)
+    context = bento_context(window.theme, dialog.window)
+    viewport = BentoViewport(dialog.window, context)
+    viewport.pack(fill=tk.BOTH, expand=True)
+    diagnostics = BentoGrid(viewport.content, context=context)
+    diagnostics.pack(fill=tk.X)
+    card = BentoCard(
+        diagnostics, context=context, auto_height=True,
+        spec=BentoCardSpec("system", title=t("home.about"), span="full"),
+    )
+    diagnostics.add_card(card)
+    details = system_info(window.root)
+    BentoTable(
+        card.body, context, [("component", t("home.component"), "text"), ("version", t("home.version"), "text")],
+        [{"id": key, "component": key, "version": value or "—"} for key, value in {
+            "STEPS": __version__, "Python": details["python"], "Tk": details["tk"], "OS": details["os"],
+            "Glide Shell": details["glide_shell"], "Glide Bento": details["glide_bento"],
+        }.items()],
+    ).pack(fill=tk.X)
+    portfolio = PortfolioView(
+        viewport.content, context, ecosystem_catalog(), current_id="steps", include_current=True,
+        language=window.i18n.language, on_link=webbrowser.open,
+    )
+    portfolio.pack(fill=tk.X)
+    viewport.bind_scrolling()
+    dialog._show(viewport.canvas)
+    return dialog
+
+
+def show_component_gallery(window):
+    """Inspect portable components and example compositions on demand."""
+    dialog = ModalDialog(window.root)
+    t = window.i18n.translate
+    dialog.window.title(t("home.gallery"))
+    dialog.window.geometry("900x690")
+    context = bento_context(window.theme, dialog.window)
+    roles = theme_roles(window.theme)
+    registry = ShowcaseRegistry((*shell_entries(), *bento_entries()))
+    body = tk.Frame(dialog.window, bg=roles["bg"])
+    body.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
+    buttons = tk.Listbox(body, exportselection=False, bg=roles["card"], fg=roles["text"], width=28)
+    viewport = BentoViewport(body, context)
+    shown = []
+
+    def filter_components(query):
+        shown[:] = registry.search(query)
+        buttons.delete(0, tk.END)
+        for entry in shown:
+            buttons.insert(tk.END, entry.name)
+
+    def preview(_event):
+        indexes = buttons.curselection()
+        if not indexes:
+            return
+        for child in viewport.content.winfo_children():
+            child.destroy()
+        entry = shown[indexes[0]]
+        if entry.build is not None:
+            env = ShowcaseEnv(roles, context.resolve_font, {"bento_context": context})
+            entry.build(viewport.content, env).pack(fill=tk.X)
+            viewport.bind_scrolling()
+        else:
+            tk.Label(
+                viewport.content, text=entry.summary, bg=roles["bg"], fg=roles["text"],
+                justify=tk.LEFT, wraplength=430,
+            ).pack(anchor=tk.W)
+
+    search = SearchField(body, roles, placeholder=t("home.gallery.search"), on_change=filter_components)
+    search.pack(fill=tk.X)
+    buttons.pack(side=tk.LEFT, fill=tk.Y)
+    viewport.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+    buttons.bind("<<ListboxSelect>>", preview)
+    filter_components("")
+    dialog._show(search)
+    search.focus_entry()
+    return dialog
+
+
+def show_action_picker(window):
+    """Search the current menus and invoke the original enabled command."""
+    dialog = ModalDialog(window.root)
+    t = window.i18n.translate
+    title = t("home.action_picker")
+    dialog.window.title(title)
+    dialog.window.geometry("575x460")
+    roles = theme_roles(window.theme)
+    content = tk.Frame(dialog.window, bg=roles["bg"])
+    content.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
+    menu_rows = []
+    commands = {}
+
+    def visit(menu, path=(), indices=()):
+        last = menu.index(tk.END)
+        if last is None:
+            return
+        for index in range(last + 1):
+            item_type = menu.type(index)
+            if item_type in {"separator", "tearoff"}:
+                continue
+            label = menu.entrycget(index, "label")
+            key = (*indices, index)
+            enabled = menu.entrycget(index, "state") != tk.DISABLED
+            if item_type == "cascade" and enabled:
+                visit(menu.nametowidget(menu.entrycget(index, "menu")), (*path, label), key)
+            elif item_type in {"command", "radiobutton", "checkbutton"} and label != title:
+                menu_rows.append((key, label, path, enabled, 0, "command"))
+                commands[key] = (menu, index)
+
+    visit(window.menu_bar)
+    entries = action_picker.entries(menu_rows)
+    matches = []
+    results = tk.Listbox(
+        content, exportselection=False, bg=roles["card"], fg=roles["text"],
+        selectbackground=roles["selection"], selectforeground=roles["selection_text"],
+    )
+
+    def update(query):
+        matches[:] = action_picker.search(entries, query)
+        results.delete(0, tk.END)
+        for index, item in enumerate(matches):
+            results.insert(tk.END, f"{item.location}  ›  {item.label}")
+            if not item.enabled:
+                results.itemconfigure(index, foreground=roles["muted"])
+        first = next((index for index, item in enumerate(matches) if item.enabled), None)
+        if first is not None:
+            results.selection_set(first)
+            results.see(first)
+
+    def invoke(_event=None):
+        selection = results.curselection()
+        if selection and matches[selection[0]].enabled:
+            entry = matches[selection[0]]
+            menu, index = commands[entry.key]
+            if menu.entrycget(index, "state") != tk.DISABLED:
+                dialog._close()
+                menu.invoke(index)
+        return "break"
+
+    def focus_results(_event):
+        search.flush()
+        if results.size():
+            results.focus_set()
+        return "break"
+
+    def clear_or_close(event):
+        if not search.get():
+            return dialog._cancel(event)
+        search.clear()
+        search.flush()
+        return "break"
+
+    search = SearchField(content, roles, placeholder=title, on_change=update, on_submit=invoke)
+    search.pack(fill=tk.X, pady=(0, 8))
+    search.entry.bind("<Down>", focus_results)
+    search.entry.bind("<Escape>", clear_or_close)
+    scrollbar = tk.Scrollbar(content, orient=tk.VERTICAL, command=results.yview)
+    scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+    results.configure(yscrollcommand=scrollbar.set)
+    results.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+    results.bind("<Return>", invoke)
+    results.bind("<Double-Button-1>", invoke)
+    update("")
+    dialog._show(search.entry)
+    return dialog

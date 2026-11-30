@@ -15,9 +15,11 @@ import tkinter as tk
 from functools import partial
 from pathlib import Path
 from tkinter import filedialog, messagebox
+from collections.abc import Callable
 from typing import Literal, Optional
 
 from glide_shell import app_host, custom_controls, desktop_adapter, window_lifetime
+from glide_shell.workspaces import Workspace, WorkspaceHost, WorkspaceRegistry
 
 from app.brand import apply_window_icon, load_in_app_logo
 from app.i18n import LocaleManager
@@ -25,6 +27,7 @@ from app.knowledge import get_reviewed_progression, list_reviewed_progressions
 from app.ui import layout_policy
 from app.ui.custom_widgets import RoundedSurfaceCard
 from app.ui.dialog_support import configure_readonly_preview
+from app.ui.ecosystem import StartPage, show_action_picker, show_component_gallery, show_portfolio
 from app.ui.file_feedback import format_project_file_error
 from app.ui.harmonic_inspector import format_beginner_voicings, format_chord_analysis
 from app.ui.midi_export_dialog import (
@@ -50,6 +53,7 @@ from app.ui.theme import (
     set_button_active,
     style_entry,
     style_surface_card,
+    theme_roles,
 )
 from glide_shell.custom_controls import ThemedAutoScrollbar
 from app.ui.keyboard_dialog import KeyboardDialog
@@ -111,8 +115,14 @@ class StepsMainWindow:
         controller: Optional[ProgressionSessionController] = None,
         theme: Optional[ThemeManager] = None,
         locale_manager: Optional[LocaleManager] = None,
+        *,
+        startup_workspace: Literal["home", "workspace"] | None = None,
+        shutdown: Callable[[], object] | None = None,
     ) -> None:
         self.root = root
+        self._startup_workspace = startup_workspace
+        self._shutdown = shutdown
+        self.workspace_host: WorkspaceHost | None = None
         self.controller = controller or ProgressionSessionController()
         self.theme = theme or default_theme
         self.i18n = locale_manager or LocaleManager()
@@ -128,6 +138,9 @@ class StepsMainWindow:
 
         # Load persisted appearance and user preferences (Glide parity)
         self._user_settings = load_settings()
+        if startup_workspace is not None:
+            self._sidebar_visible = self._user_settings.get("sidebar_visible", True)
+            self._sidebar_narrow = self._user_settings.get("sidebar_narrow", False)
         if locale_manager is None:
             saved_lang = self._user_settings.get("language", "system")
             if saved_lang in ("de", "en", "system"):
@@ -190,6 +203,9 @@ class StepsMainWindow:
         self._init_ui()
         self._localize_widgets()
         self._refresh_all()
+        if self.workspace_host is not None:
+            self.workspace_host.show(self._startup_workspace)
+            self._apply_sidebar_visibility()
 
     def _window_platform(self) -> str:
         try:
@@ -339,6 +355,14 @@ class StepsMainWindow:
             accelerator=f"{shortcut}Shift+K",
         )
         self.menu_bar.add_cascade(label="", menu=self.settings_menu)
+        if self._startup_workspace is not None:
+            self.view_menu = tk.Menu(self.menu_bar, tearoff=False)
+            self.view_menu.add_command(label="", command=lambda: self._show_workspace("home"))
+            self.view_menu.add_command(label="", command=lambda: self._show_workspace("workspace"))
+            self.view_menu.add_command(label="", command=self._open_action_picker, accelerator=f"{shortcut}Shift+P")
+            self.help_menu = tk.Menu(self.menu_bar, tearoff=False)
+            self.help_menu.add_command(label="", command=lambda: show_portfolio(self))
+            self.help_menu.add_command(label="", command=lambda: show_component_gallery(self))
         if not app_host.attach_menubar(self.root, self.menu_bar):
             self.root.configure(menu=self.menu_bar)
         shortcut_entries = []
@@ -356,6 +380,8 @@ class StepsMainWindow:
             shortcut_entries.extend(
                 app_host.primary_shortcuts(key, handler, app_host.MACOS, shift=shift)
             )
+        if self._startup_workspace is not None:
+            shortcut_entries.extend(app_host.primary_shortcuts("p", self._open_action_picker, app_host.MACOS, shift=True))
         app_host.bind_shortcuts(self.root, shortcut_entries, app_host.MACOS)
         app_host.install_close(
             self.root,
@@ -389,6 +415,14 @@ class StepsMainWindow:
         for index, key in enumerate(("next_chord.explore", "voice.lab.open", "midi.export", "keyboard.open")):
             self.tools_menu.entryconfigure(index, label=t(key))
         self.menu_bar.add_cascade(label=t("settings.menu"), menu=self.settings_menu)
+        if hasattr(self, "view_menu"):
+            self.menu_bar.add_cascade(label=t("home.view_menu"), menu=self.view_menu)
+            self.view_menu.entryconfigure(0, label=t("home.title"))
+            self.view_menu.entryconfigure(1, label=t("home.progression"))
+            self.view_menu.entryconfigure(2, label=t("home.action_picker"))
+            self.menu_bar.add_cascade(label=t("home.help_menu"), menu=self.help_menu)
+            self.help_menu.entryconfigure(0, label=t("home.more_apps"))
+            self.help_menu.entryconfigure(1, label=t("home.gallery"))
         if (
             callable(getattr(self.settings_menu, "index", None))
             and self.settings_menu.index(tk.END) is not None
@@ -476,6 +510,10 @@ class StepsMainWindow:
             )
             return
         self._localize_widgets()
+        if getattr(self, "workspace_host", None) is not None:
+            self.workspace_host.registry = self._workspace_registry()
+            self.workspace_host.set_theme(theme_roles(self.theme))
+            self._apply_sidebar_visibility()
         self._update_window_title()
         self._persist_settings()
         chords = self.controller.session.chords
@@ -513,6 +551,8 @@ class StepsMainWindow:
                 "language": self.i18n.preference,
                 "window_geometry": geom or self._user_settings.get("window_geometry", ""),
                 "saved_compact_geometry": getattr(self, "_saved_compact_geometry", ""),
+                "sidebar_visible": getattr(self, "_sidebar_visible", True),
+                "sidebar_narrow": getattr(self, "_sidebar_narrow", False),
             })
             save_settings(self._user_settings)
         except Exception:
@@ -534,17 +574,19 @@ class StepsMainWindow:
             animations_enabled: bool = True,
             hints_visible: bool = True,
         ) -> None:
+            self.theme.set_background_choice(bg_choice)
+            self.theme.set_radius_choice(radius_choice)
+            self.theme.set_font_scale_choice(scale_choice)
+            self.theme.set_accent_choice(accent_choice)
+            self.theme.set_font_weight_choice(weight_choice)
+            self.theme.set_animations_enabled(animations_enabled)
+            self.theme.set_hints_visible(hints_visible)
+            self.bg_var.set(bg_choice)
+            self.radius_var.set(radius_choice)
+            self.scale_var.set(scale_choice)
+            self.accent_var.set(accent_choice)
+            self.weight_var.set(weight_choice)
             self.set_theme_preference(theme_mode)
-            self._on_background_change(bg_choice)
-            self._on_radius_change(radius_choice)
-            self._on_scale_change(scale_choice)
-            self._on_accent_change(accent_choice)
-            self._on_weight_change(weight_choice)
-            if hasattr(self.theme, "set_animations_enabled"):
-                self.theme.set_animations_enabled(animations_enabled)
-            if hasattr(self.theme, "set_hints_visible"):
-                self.theme.set_hints_visible(hints_visible)
-            self._persist_settings()
 
         AppearanceDialog(
             parent=self.root,
@@ -806,7 +848,10 @@ class StepsMainWindow:
     def _on_close(self) -> None:
         if self._confirm_unsaved_changes():
             self._persist_settings()
-            self.root.destroy()
+            if getattr(self, "_shutdown", None) is None:
+                self.root.destroy()
+            else:
+                self._shutdown()
 
     def _on_toggle_sidebar_shortcut(self, _event: tk.Event) -> str:
         self.toggle_sidebar()
@@ -819,6 +864,26 @@ class StepsMainWindow:
     def _on_toggle_compact_shortcut(self, _event: tk.Event) -> str:
         self.toggle_compact_mode()
         return "break"
+
+    def _open_action_picker(self, _event=None) -> str:
+        show_action_picker(self)
+        return "break"
+
+    def _workspace_registry(self) -> WorkspaceRegistry:
+        t = self.i18n.translate
+        return WorkspaceRegistry((
+            Workspace("home", t("home.title"), lambda parent, _host: StartPage(
+                parent, self, lambda: self._show_workspace("workspace"),
+            )),
+            Workspace("workspace", t("home.progression"), lambda _parent, _host: self.paned),
+        ))
+
+    def _show_workspace(self, workspace: str) -> None:
+        if self.workspace_host is not None:
+            self.workspace_host.show(workspace)
+            self._apply_sidebar_visibility()
+        if workspace == "workspace":
+            self._focus_workspace()
 
     def _focus_workspace(self) -> None:
         if hasattr(self, "chord_listbox"):
@@ -949,13 +1014,14 @@ class StepsMainWindow:
         return "break"
 
     def _localize_sidebar_widgets(self) -> None:
-        if not hasattr(self, "sidebar_heading_lbl"):
-            return
         t = self.i18n.translate
-        self.sidebar_heading_lbl.configure(text=t("sidebar.heading"))
-        self.sidebar_toggle_btn.configure(text=t("view.sidebar.button"))
+        if hasattr(self, "sidebar_toggle_btn"):
+            self.sidebar_toggle_btn.configure(text=t("view.sidebar.button"))
         if hasattr(self, "settings_btn"):
             self.settings_btn.configure(text=t("settings.button"))
+        if not hasattr(self, "sidebar_heading_lbl"):
+            return
+        self.sidebar_heading_lbl.configure(text=t("sidebar.heading"))
         self.sidebar_collapse_btn.configure(text=t("view.sidebar.collapse"))
         self.sidebar_expand_btn.configure(text=t("view.sidebar.expand"))
         for item_id, nav_key, rail_key, _callback in self._sidebar_nav_items():
@@ -994,6 +1060,26 @@ class StepsMainWindow:
         )
 
     def _apply_sidebar_visibility(self, width: Optional[int] = None) -> None:
+        host = getattr(self, "workspace_host", None)
+        if host is not None:
+            mode = self.effective_sidebar_mode(width)
+            sidebar = host.sidebar
+            if mode == "hidden":
+                sidebar.pack_forget()
+            else:
+                narrow = mode == "rail"
+                sidebar.configure(width=56 if narrow else 200)
+                if not sidebar.winfo_manager():
+                    sidebar.pack(side=tk.LEFT, fill=tk.Y, before=host.area.master)
+                for entry in host.registry.ordered():
+                    button = host.nav_buttons[entry.id]
+                    width = 40 if narrow else 184
+                    label = self.i18n.translate(f"home.rail.{entry.id}") if narrow else entry.title
+                    if int(button.cget("width")) != width:
+                        button.configure(width=width)
+                    if button.text != label:
+                        button.set_text(label)
+            return
         if not hasattr(self, "sidebar_frame") or not hasattr(self, "paned"):
             return
         sp = self.theme.spacing
@@ -1146,11 +1232,20 @@ class StepsMainWindow:
 
         self.shell_frame = tk.Frame(self.root, bg=colors.bg_window, bd=0)
         self.shell_frame.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=sp.sm)
-        self._build_sidebar()
+        if self._startup_workspace is None:
+            self._build_sidebar()
+            parent = self.shell_frame
+        else:
+            self.workspace_host = WorkspaceHost(
+                self.shell_frame, self._workspace_registry(), theme_roles(self.theme),
+            )
+            self.workspace_host.status.pack_forget()
+            self.workspace_host.pack(fill=tk.BOTH, expand=True)
+            parent = self.workspace_host.area
 
         # Main vertical PanedWindow (right workspace + theory split)
         self.paned = tk.PanedWindow(
-            self.shell_frame,
+            parent,
             orient=tk.VERTICAL,
             bg=colors.bg_window,
             bd=0,
@@ -1158,7 +1253,8 @@ class StepsMainWindow:
             sashwidth=sp.sm,
             sashpad=0,
         )
-        self.paned.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        if self.workspace_host is None:
+            self.paned.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         # ----------------------------------------------------
         # Area 1: Arbeitsbereich (Timeline & Progression)
@@ -1698,6 +1794,9 @@ class StepsMainWindow:
         self.root.configure(bg=colors.bg_window)
         self.shell_frame.configure(bg=colors.bg_window)
         self.paned.configure(bg=colors.bg_window)
+        if getattr(self, "workspace_host", None) is not None:
+            self.workspace_host.set_theme(theme_roles(self.theme))
+            self._apply_sidebar_visibility()
         for area in (self.work_area, self.info_area):
             area.configure(bg=colors.bg_window)
         for surface_bar in (
@@ -1711,13 +1810,15 @@ class StepsMainWindow:
         ):
             surface_bar.configure(bg=colors.bg_surface)
         for frame in (
-            self.sidebar_frame,
-            self.sidebar_rail_frame,
+            getattr(self, "sidebar_frame", None),
+            getattr(self, "sidebar_rail_frame", None),
             self.toolbar_card,
             self.prog_frame,
             self.info_header_card,
             self.detail_frame,
         ):
+            if frame is None:
+                continue
             if hasattr(frame, "set_theme") and callable(getattr(frame, "set_theme")):
                 frame.set_theme(
                     bg_color=colors.bg_window,
@@ -1753,7 +1854,8 @@ class StepsMainWindow:
         self.title_lbl.configure(font=title_font, fg=colors.harmonic_tonic, bg=colors.bg_surface)
         self.subtitle_lbl.configure(font=subtitle_font, fg=colors.text_secondary, bg=colors.bg_surface)
         self.info_lbl.configure(font=title_font, fg=colors.harmonic_dominant, bg=colors.bg_surface)
-        self.sidebar_heading_lbl.configure(font=heading_font, fg=colors.text_secondary, bg=colors.bg_surface)
+        if hasattr(self, "sidebar_heading_lbl"):
+            self.sidebar_heading_lbl.configure(font=heading_font, fg=colors.text_secondary, bg=colors.bg_surface)
         for lbl in (
             self.project_title_lbl,
             self.key_lbl,
@@ -1817,7 +1919,7 @@ class StepsMainWindow:
             highlightcolor=colors.border_focus,
         )
         self.next_chord_panel.apply_theme(self.theme)
-        for item_id in self._sidebar_buttons:
+        for item_id in getattr(self, "_sidebar_buttons", {}):
             is_ws = item_id == "workspace"
             for btn in (self._sidebar_buttons[item_id], self._rail_button_map[item_id]):
                 retheme_button(
@@ -1847,8 +1949,8 @@ class StepsMainWindow:
             colors,
         )
         for btn in (
-            self.sidebar_collapse_btn,
-            self.sidebar_expand_btn,
+            getattr(self, "sidebar_collapse_btn", None),
+            getattr(self, "sidebar_expand_btn", None),
             self.update_btn,
             self.remove_btn,
             self.move_up_btn,
@@ -1862,6 +1964,8 @@ class StepsMainWindow:
             self.voice_lab_btn,
             self.settings_btn,
         ):
+            if btn is None:
+                continue
             retheme_button(
                 btn,
                 colors,

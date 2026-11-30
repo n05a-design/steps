@@ -1,0 +1,194 @@
+"""Regression checks for the normal STEPS desktop flow and pinned packages."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import tkinter as tk
+import unittest
+from unittest.mock import patch
+
+from app.main import main
+from app.ui.ecosystem import StartPage, show_action_picker, show_component_gallery, show_portfolio
+from glide_bento.marketing import PortfolioView
+from glide_shell.app_host import AppHost
+from glide_shell.controls import SearchField, ShellButton
+from glide_shell.software_catalog import load_ecosystem
+from src.steps.progression.session import ProgressionSession
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def descendants(widget):
+    for child in widget.winfo_children():
+        yield child
+        yield from descendants(child)
+
+
+class EmptyProjectRegression(unittest.TestCase):
+    def test_insert_first_chord_at_tick_zero(self):
+        for position in (None, 0, -1, 4):
+            with self.subTest(position=position):
+                session = ProgressionSession(initial_chords=[])
+                session.add_chord("Cmaj7", position)
+                self.assertEqual(session.chords, ["Cmaj7"])
+                self.assertEqual(session.state.chord_event_timings, [(0, session.state.chord_duration_ticks)])
+                session.undo()
+                self.assertEqual(session.chords, [])
+                self.assertEqual(session.state.chord_event_timings, [])
+
+
+class GlideEcosystemDesktop(unittest.TestCase):
+    def setUp(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError as error:
+            if os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1":
+                self.fail(f"Tk is required: {error}")
+            self.skipTest("No Tk graphics display")
+        root.destroy()
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, {"STEPS_DATA_DIR": directory}))
+
+    def open(self, *arguments):
+        run = AppHost.run
+        hosts = []
+
+        def start(host, factory):
+            hosts.append(host)
+            self.addCleanup(host.shutdown)
+            return run(host, factory, mainloop=False)
+
+        with patch.object(AppHost, "run", start):
+            self.assertEqual(main(list(arguments)), 0)
+        return hosts[0]
+
+    def test_default_home_routes_to_editor_and_uses_shared_breakpoints(self):
+        host = self.open("--language", "en")
+        window = host.controller
+        root = host.root
+        root.update()
+        self.assertEqual(window.workspace_host.current, "home")
+        self.assertEqual(window.controller.session.chords, [])
+        home = window.workspace_host.view("home")
+        self.assertIsInstance(home, StartPage)
+        plans = ((500, 1), (840, 2), (1350, 3))
+        root.minsize(360, 420)
+        root.maxsize(1550, 900)
+        for width, columns in plans:
+            with self.subTest(width=width):
+                root.geometry(f"{width}x690+20+20")
+                root.update()
+                home.grid_view.reflow()
+                self.assertEqual(home.grid_view.current_columns, columns)
+        home.open_workspace()
+        self.assertEqual(window.workspace_host.current, "workspace")
+        window.controller.add_chord("Dm7")
+        picker = show_action_picker(window)
+        root.update()
+        search = next(widget for widget in descendants(picker.window) if isinstance(widget, SearchField))
+        results = next(widget for widget in descendants(picker.window) if isinstance(widget, tk.Listbox))
+        search.set("Home")
+        search.flush()
+        self.assertIn("Home", results.get(0))
+        results.event_generate("<Return>", when="tail")
+        root.update()
+        if window.workspace_host.current != "home":
+            results.focus_force()
+            results.event_generate("<Return>")
+        self.assertEqual(window.workspace_host.current, "home")
+        root.update()
+        self.assertIn("Dm7", [widget.cget("text") for widget in descendants(home)
+                              if isinstance(widget, tk.Label)])
+        keyboard_action = next(widget for widget in descendants(home)
+                               if isinstance(widget, ShellButton) and widget.text == "Keyboard")
+        keyboard_action.invoke()
+        root.update()
+        dialogs = [widget for widget in root.winfo_children() if isinstance(widget, tk.Toplevel)]
+        self.assertTrue(any("Keyboard" in widget.title() for widget in dialogs))
+
+    def test_explicit_workspace_and_catalog_in_both_languages(self):
+        host = self.open("--workspace", "--language", "de")
+        window = host.controller
+        root = host.root
+        self.assertEqual(window.workspace_host.current, "workspace")
+        self.assertEqual(window.controller.session.chords, [])
+        catalog = load_ecosystem()
+        for theme, language in (("dark", "de"), ("light", "en")):
+            with self.subTest(theme=theme, language=language), patch("app.ui.ecosystem.webbrowser.open") as open_link:
+                window.apply_theme(theme)
+                window._on_language_change(language)
+                dialog = show_portfolio(window)
+                root.update()
+                portfolio = next(widget for widget in descendants(dialog.window) if isinstance(widget, PortfolioView))
+                self.assertEqual(list(portfolio.cards), ["glide", "steps", "chess-and-chains"])
+                for key, card in portfolio.cards.items():
+                    self.assertTrue(card.has_logo)
+                    self.assertGreater(card.logo_image.width(), 0)
+                    self.assertEqual(card.logo_image.width(), card.logo_image.height())
+                    self.assertEqual(card.current, key == "steps")
+                    self.assertEqual(card.description_label.cget("text"), catalog.get(key).description[language])
+                open_link.assert_not_called()
+                portfolio.cards["steps"].actions.buttons[0].invoke()
+                open_link.assert_called_once()
+                self.assertTrue(str(open_link.call_args.args[0]).startswith("https://"))
+                dialog._cancel(None)
+                self.assertFalse(dialog.window.winfo_exists())
+        gallery = show_component_gallery(window)
+        root.update()
+        picker = next(widget for widget in descendants(gallery.window) if isinstance(widget, tk.Listbox))
+        self.assertGreater(picker.size(), 25)
+        picker.selection_set(0)
+        picker.event_generate("<<ListboxSelect>>")
+        root.update()
+        gallery._cancel(None)
+
+
+class GlideManifestCounterexamples(unittest.TestCase):
+    def test_rejects_contract_and_package_defects(self):
+        with tempfile.TemporaryDirectory() as temp:
+            host = Path(temp)
+            originals = ("GLIDE_INTEGRATION_MANIFEST.json", "VERSION", "pyproject.toml")
+            for name in originals:
+                shutil.copyfile(ROOT / name, host / name)
+            for name in ("glide_shell", "glide_bento", "app", "src", "scripts", "manifests/glide",
+                         ".agents/skills/design-richtlinien", ".agents/skills/glide-aufbau",
+                         ".agents/skills/glide-shell", ".agents/skills/glide-bento", ".claude/skills",
+                         "docs/governance/glide"):
+                shutil.copytree(ROOT / name, host / name, ignore=shutil.ignore_patterns("__pycache__"))
+            cmd = [sys.executable, "-B", "scripts/check_glide_integration.py"]
+            result = subprocess.run(cmd, cwd=host, capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest = host / "GLIDE_INTEGRATION_MANIFEST.json"
+            altered = json.loads(manifest.read_bytes())
+            altered["approved_exceptions"] = [{"name": "unapproved divergence"}]
+            failures = (
+                ("glide_bento/__init__.py", None, "missing or redirected"),
+                ("glide_shell/brand_assets/steps.svg", b"changed", "bytes differ"),
+                (".agents/skills/design-richtlinien/SKILL.md", None, "missing or redirected"),
+                ("docs/governance/glide/upstream/DESIGN_RICHTLINIEN.md", None, "missing or redirected"),
+                ("app/ui/ecosystem.py", b"def wrong_home(): pass\n", "productive binding missing"),
+                ("VERSION", b"99.0.0-dev\n", "contradictory package version"),
+                ("GLIDE_INTEGRATION_MANIFEST.json", json.dumps(altered).encode(), "unapproved exception"),
+                ("glide_shell/SHELL_MANIFEST.json", b"{}", "FAIL"),
+                ("src/steps/__init__.py", b"import glide_bento\n__version__ = '0.9.0.dev0'\n", "music layer"),
+            )
+            for name, replacement, expected in failures:
+                with self.subTest(path=name):
+                    path = host / name
+                    original = path.read_bytes()
+                    try:
+                        if replacement is None:
+                            path.unlink()
+                        else:
+                            path.write_bytes(replacement)
+                        result = subprocess.run(cmd, cwd=host, capture_output=True, text=True, timeout=30)
+                        self.assertEqual(result.returncode, 1, result.stdout)
+                        self.assertIn(expected, result.stderr)
+                    finally:
+                        path.write_bytes(original)
+

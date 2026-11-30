@@ -283,7 +283,9 @@ class ProgressionSession:
         new_state = copy.deepcopy(self.state)
         new_state.chords = new_chords
         duration_ticks = new_state.chord_duration_ticks
-        if position is None:
+        if not new_state.chord_event_timings:
+            start_tick = 0
+        elif position is None:
             previous_start, previous_duration = new_state.chord_event_timings[insert_index - 1]
             start_tick = previous_start + previous_duration
         elif insert_index < len(new_state.chord_event_timings):
