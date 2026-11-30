@@ -560,5 +560,20 @@
   "keyboard.figure.none": "keine Generalbassziffer (Bass außerhalb der Dreiklang-/Septfaktoren)",
   "keyboard.inversion.other_tone": "Akkordton {role} im Bass (keine Standard-Umkehrungsbezifferung)",
   "keyboard.info.rotation_slash": "Hinweis: Die Umkehrungsvorschau verschiebt den notierten Bass von {symbol}; das Symbol selbst bleibt unverändert.",
-  "keyboard.add_error": "Der Akkord konnte nicht hinzugefügt werden: {error}"
+  "keyboard.add_error": "Der Akkord konnte nicht hinzugefügt werden: {error}",
+  "cli.music.request": "Führt eine strukturierte lokale Musikanfrage aus einer UTF-8-JSON-Datei aus.",
+  "cli.music.query": "Führt eine kurze unterstützte Anfrage auf Deutsch oder Englisch aus.",
+  "cli.music.notation": "Notationskonvention der Textanfrage, unabhängig von der Oberflächensprache.",
+  "cli.music.conflict": "Führe die Musikanfrage und den MIDI-Export in getrennten Aufrufen aus.",
+  "cli.music.result": "Die lokale Musikengine hat ein Ergebnis geliefert. Status und Herkunft stehen in den Ergebnisdaten.",
+  "cli.music.no_result": "Für diese Anfrage liegt kein Ergebnis vor.",
+  "cli.music.invalid": "Die lokale Musikanfrage ist ungültig.",
+  "practice.generated.notes": "Spiele {note}.",
+  "practice.generated.intervals": "Spiele {interval} über {note}.",
+  "practice.generated.scales": "Spiele die Tonklassen von {note} {scale}.",
+  "practice.generated.triads": "Spiele die Töne von {chord}.",
+  "practice.generated.sevenths": "Spiele die Töne von {chord}.",
+  "practice.generated.inversions": "Spiele {chord} in Umkehrung {inversion}.",
+  "practice.generated.voice_leading": "Löse den notierten Leitton {note} einen Halbton nach oben auf.",
+  "practice.generated.extensions": "Spiele alle theoretischen Töne von {chord}."
 }

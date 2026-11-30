@@ -560,5 +560,20 @@
   "keyboard.figure.none": "no figured-bass label (bass outside the triad/seventh factors)",
   "keyboard.inversion.other_tone": "chord tone {role} in the bass (no standard inversion figure)",
   "keyboard.info.rotation_slash": "Note: the inversion preview moves the written bass of {symbol}; the symbol itself is unchanged.",
-  "keyboard.add_error": "The chord could not be added: {error}"
+  "keyboard.add_error": "The chord could not be added: {error}",
+  "cli.music.request": "Execute a structured local music request from a UTF-8 JSON file.",
+  "cli.music.query": "Execute a short supported English or German music query.",
+  "cli.music.notation": "Notation convention for a text query, independent of interface language.",
+  "cli.music.conflict": "Use the music request and the MIDI export in separate calls.",
+  "cli.music.result": "The local music engine returned a result. See status and provenance.",
+  "cli.music.no_result": "No result is available for this request.",
+  "cli.music.invalid": "The local music request is invalid.",
+  "practice.generated.notes": "Play {note}.",
+  "practice.generated.intervals": "Play {interval} above {note}.",
+  "practice.generated.scales": "Play the pitch classes of {note} {scale}.",
+  "practice.generated.triads": "Play the tones of {chord}.",
+  "practice.generated.sevenths": "Play the tones of {chord}.",
+  "practice.generated.inversions": "Play {chord} in inversion {inversion}.",
+  "practice.generated.voice_leading": "Resolve the written leading tone {note} up by a semitone.",
+  "practice.generated.extensions": "Play all the theoretical tones of {chord}."
 }
