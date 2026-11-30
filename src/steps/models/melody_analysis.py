@@ -189,3 +189,124 @@ def compare_motifs(left: Sequence[TimelineEvent], right: Sequence[TimelineEvent]
         == tuple((e.start_tick-b[0].start_tick, e.duration_ticks) for e in b),
         la.contour == lb.contour,
     )
+
+
+@dataclass(frozen=True)
+class PhraseSegment:
+    index: int
+    start_tick: int
+    end_tick: int
+    event_ids: tuple[str, ...]
+    note_count: int
+    boundary_reason: str
+
+
+def segment_phrases(
+    notes: Sequence[TimelineEvent],
+    *,
+    rest_threshold_ticks: int = 480,
+    max_leap_break: int | None = None,
+) -> tuple[PhraseSegment, ...]:
+    """Segment monophonic NOTE events into phrases at rests or optional large leaps."""
+    if type(rest_threshold_ticks) is not int or rest_threshold_ticks <= 0:
+        raise ValueError("rest_threshold_ticks must be a positive integer.")
+    if max_leap_break is not None and (type(max_leap_break) is not int or max_leap_break <= 0):
+        raise ValueError("max_leap_break must be a positive integer when provided.")
+    if any(e.event_type != "NOTE" for e in notes):
+        raise ValueError("Only NOTE events can be segmented as melody.")
+    ordered = sorted(notes, key=lambda event: event.start_tick)
+    if not ordered:
+        return ()
+    if len({e.track_id for e in ordered}) > 1 or any(a.end_tick > b.start_tick for a, b in zip(ordered, ordered[1:])):
+        raise ValueError("Select a single monophonic melody track.")
+
+    phrases: list[PhraseSegment] = []
+    bucket: list[TimelineEvent] = [ordered[0]]
+    reason = "END_OF_MELODY"
+    for prev_ev, cur_ev in zip(ordered, ordered[1:]):
+        gap = cur_ev.start_tick - prev_ev.end_tick
+        leap = abs(_midi(cur_ev.payload) - _midi(prev_ev.payload))
+        split_reason = None
+        if gap >= rest_threshold_ticks:
+            split_reason = "REST_GAP"
+        elif max_leap_break is not None and leap >= max_leap_break:
+            split_reason = "LARGE_LEAP"
+        if split_reason is not None:
+            phrases.append(
+                PhraseSegment(
+                    index=len(phrases),
+                    start_tick=bucket[0].start_tick,
+                    end_tick=bucket[-1].end_tick,
+                    event_ids=tuple(e.event_id for e in bucket),
+                    note_count=len(bucket),
+                    boundary_reason=split_reason,
+                )
+            )
+            bucket = [cur_ev]
+        else:
+            bucket.append(cur_ev)
+    phrases.append(
+        PhraseSegment(
+            index=len(phrases),
+            start_tick=bucket[0].start_tick,
+            end_tick=bucket[-1].end_tick,
+            event_ids=tuple(e.event_id for e in bucket),
+            note_count=len(bucket),
+            boundary_reason=reason,
+        )
+    )
+    return tuple(phrases)
+
+
+def transform_motif(
+    notes: Sequence[TimelineEvent],
+    operation: str,
+    *,
+    pivot_midi: int | None = None,
+    semitones: int = 0,
+    factor_num: int = 1,
+    factor_den: int = 1,
+) -> tuple[TimelineEvent, ...]:
+    """Apply deterministic motif transformation (invert, retrograde, augment, diminish, sequence_shift)."""
+    if any(e.event_type != "NOTE" for e in notes):
+        raise ValueError("Only NOTE events can be transformed as motifs.")
+    ordered = sorted(notes, key=lambda event: event.start_tick)
+    if not ordered:
+        return ()
+    if operation == "sequence_shift":
+        return transpose_melody(ordered, semitones)
+    if operation == "invert":
+        axis = _midi(ordered[0].payload) if pivot_midi is None else _midi(pivot_midi)
+        inverted: list[TimelineEvent] = []
+        for ev in ordered:
+            m = 2 * axis - _midi(ev.payload)
+            midi_to_pitch_class(m)
+            inverted.append(replace(ev, payload=m))
+        return tuple(inverted)
+    if operation == "retrograde":
+        origin = ordered[0].start_tick
+        span = ordered[-1].end_tick - origin
+        retro: list[TimelineEvent] = []
+        for idx, ev in enumerate(reversed(ordered)):
+            new_start = origin + (span - (ev.end_tick - origin))
+            retro.append(replace(ev, event_id=f"{ev.event_id}_ret_{idx}", start_tick=new_start))
+        return tuple(retro)
+    if operation in {"augment", "diminish"}:
+        if type(factor_num) is not int or type(factor_den) is not int or factor_num <= 0 or factor_den <= 0:
+            raise ValueError("Time scaling requires positive integer numerator and denominator.")
+        num, den = (factor_num, factor_den) if operation == "augment" else (factor_den, factor_num)
+        origin = ordered[0].start_tick
+        scaled: list[TimelineEvent] = []
+        for ev in ordered:
+            rel_start = ev.start_tick - origin
+            if (rel_start * num) % den != 0 or (ev.duration_ticks * num) % den != 0:
+                raise ValueError("Rational scaling produces non-integer ticks.")
+            scaled.append(
+                replace(
+                    ev,
+                    start_tick=origin + (rel_start * num) // den,
+                    duration_ticks=(ev.duration_ticks * num) // den,
+                )
+            )
+        return tuple(scaled)
+    raise ValueError(f"Unsupported motif transformation: {operation!r}")
