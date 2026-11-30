@@ -57,6 +57,11 @@ def build_parser(i18n: Optional[LocaleManager] = None) -> argparse.ArgumentParse
         default=None,
         help=i18n.translate("cli.language.help"),
     )
+    music = parser.add_mutually_exclusive_group()
+    music.add_argument("--music-request", help=i18n.translate("cli.music.request"))
+    music.add_argument("--music-query", help=i18n.translate("cli.music.query"))
+    parser.add_argument("--music-notation", choices=("INT", "DE"), default="INT",
+                        help=i18n.translate("cli.music.notation"))
     return parser
 
 
@@ -71,6 +76,12 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     parser = build_parser(i18n)
     args = parser.parse_args(command_line)
+
+    if args.music_request is not None or args.music_query is not None:
+        from app.music_cli import run_music_request
+        if args.export_midi is not None:
+            parser.error(i18n.translate("cli.music.conflict"))
+        return run_music_request(i18n, path=args.music_request, phrase=args.music_query, notation=args.music_notation)
 
     controller = ProgressionSessionController()
 

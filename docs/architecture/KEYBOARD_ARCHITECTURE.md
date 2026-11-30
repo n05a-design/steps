@@ -134,3 +134,7 @@ Audience: the agent developing Glide Shell / Glide Bento. Nothing in this sectio
 **Lifecycle** – remove controller listeners on close; release all input on close and focus loss; no timers are used.
 
 **Possible Bento compositions** – keyboard tile + chord inspector tile; keyboard + progression strip (shared `selected_index`); practice tile (exercise list + keyboard + feedback); recognition tile for free input. Generic needs that could become framework features: a canvas-based "segmented instrument" widget with hit testing, a focusable canvas with roving key focus, and token roles for instrument surfaces. Musical components remain part of STEPS.
+
+## 9. Advanced headless consumers, 30 November 2026
+
+The workbench now exposes an optional typed report over its existing latched and active note state. Its supplemental interval readings, scale fits and extra-tone interpretations do not change the original recognition result. Generated exercises reuse the existing evaluation and reset contracts. Ordered and timed response policies run through the headless path. Device lifecycle integration remains governed by ADR-019. [Advanced implementation evidence](../audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md)

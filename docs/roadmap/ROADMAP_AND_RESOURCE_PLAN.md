@@ -135,3 +135,7 @@ Bei aufgebrauchtem Tokenbudget bleiben lokale deterministische Prüfskripte, Sou
 ## 7. Akzeptanz der Projektsteuerung
 
 Aktualisieren bei jedem Review: `manifests/REQUIREMENTS_TRACE_28.csv` (Status tatsächlicher Funktion, nicht bloß Dokument), `manifests/INVESTIGATION_COVERAGE_33_V2.csv`, ADRs, reproduzierbare Testbelege, Task-to-owner, Branch/Commit-SHAs und Scope-/Rechteentscheidungen. Historische D- und WA-Nummern in Glide nicht rückwirkend überschreiben.
+
+## Lokaler Entwicklungsnachweis vom 30.11.2026
+
+Der lokale Zweig für erweiterte Musikerkennung, Komposition, Klavierlernen und Assistenz ist anhand ausführbarer Headless-Szenarien dokumentiert. In den nächsten Produktentscheidungen bleiben Fachreview, Geräte- und DAW-Abnahme, ADR-019 und die getrennte Benchmark-Bereitschaft offen. [Funktionsnachweis und verbleibende Grenzen](../audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md)

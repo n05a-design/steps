@@ -699,10 +699,12 @@
         "candidate_id": "CAND-LOC-003",
         "approval_status": "DRAFT_UNAPPROVED",
         "knowledge_type": "mathematical_music_theory",
-        "statement": "In 12-TET teilen C# und Db dieselbe Tonklasse (pc=1), sind aber harmonisch und diatonisch verschieden (unterschiedliche Stammtonstufen C vs. D und Leitton-/Auflösungsrichtungen).",
+        "statement": "In 12-TET bilden Cis und Des in derselben klingenden Lage dieselbe Tonhöhe ab. Schreibweise und Intervallname hängen von der diatonischen Stufe ab. Die Auflösung folgt aus dem musikalischen Kontext.",
         "engine_verification": "C# (step=C, alt=+1, pc=1) != Db (step=D, alt=-1, pc=1); verified by src/steps/theory/pitch.py",
         "source_basis": "ADR-005 / Open Music Theory (Pitch and Enharmonic Equivalence) / ISO 16",
-        "work_needed": "Domain review sign-off & addition to knowledge/concepts/progressions/REVIEWED_PROGRESSIONS.md"
+        "work_needed": "Domain review sign-off & addition to knowledge/concepts/progressions/REVIEWED_PROGRESSIONS.md",
+        "review_example": "In D-Dur: Cis4→D4 ist eine kleine Sekunde aufwärts. Im Des-Dur-Dreiklang ist Des dagegen der stabile Grundton.",
+        "counterexample": "C–Cis und C–Des sind beide einen Halbton groß, aber übermäßige Prime bzw. kleine Sekunde."
       }
     },
     {
@@ -733,7 +735,9 @@
         "statement": "Die Stammtöne der C-Dur-Tonleiter lauten im deutschen Notationssystem: C, D, E, F, G, A, H (Tonklassen 0, 2, 4, 5, 7, 9, 11; 7. Stufe = H, nicht B).",
         "engine_verification": "Computed scale notes (DE): ['C', 'D', 'E', 'F', 'G', 'A', 'H']; verified against yale-key-names & ADR-005",
         "source_basis": "yale-key-names (approved) + ADR-005",
-        "work_needed": "Domain review sign-off & pilot catalog binding"
+        "work_needed": "Domain review sign-off & pilot catalog binding",
+        "review_example": "C-Dur in DE: C–D–E–F–G–A–H. In INT: C–D–E–F–G–A–B.",
+        "counterexample": "F-Dur in DE braucht B auf Stufe 4, also die Tonklasse 10. H würde dort den Modus ändern."
       }
     },
     {
@@ -761,10 +765,12 @@
         "candidate_id": "CAND-ALT-001",
         "approval_status": "DRAFT_UNAPPROVED",
         "knowledge_type": "musical_convention",
-        "statement": "Ein verminderter Septakkord (z. B. Bdim7: B–D–F–Ab) lässt sich mehrdeutig deuten: in der Stufentheorie als Leittonseptakkord vii°7 (Aldwell/Schachter), in der Funktionstheorie als verkürzter Dominantseptnonakkord ohne Grundton (Riemann); zudem enharmonisch symmetrisch in 4 Tonarten umdeutbar.",
+        "statement": "In INT ist Bdim7 B–D–F–A♭ (DE H–D–F–As). Vor C kann es ein Leittonseptakkord sein. In einem funktionstheoretischen Modell entspricht derselbe Vorrat dem G7(♭9) ohne G. Eine enharmonische Umdeutung verlangt neu geschriebene Töne und einen Kontext, der die Zieltonart trägt.",
         "engine_verification": "Symmetrical pitch classes {11, 2, 5, 8} (minor thirds = 3 semitones each)",
         "source_basis": "Aldwell & Schachter (Klasse E, local summary only) + Riemann function theory",
-        "work_needed": "Domain review sign-off preserving both analytical traditions without copyrighted fulltext quotes"
+        "work_needed": "Domain review sign-off preserving both analytical traditions without copyrighted fulltext quotes",
+        "review_example": "B°7→Cm: B3→C4, A♭4→G4 sind mögliche Auflösungen. G7(♭9) = G–B–D–F–A♭.",
+        "counterexample": "Vor E♭ kann derselbe Tonklassenvorrat als D–F–A♭–C♭ geschrieben werden. Ein gemeinsamer Ton oder eine andere Fortschreitung kann ein anderes Analysemodell erfordern."
       }
     },
     {
@@ -795,7 +801,9 @@
         "statement": "bVII (Bb-Dur in C-Dur) ist keine klassische authentische Kadenz (V–I), sondern je nach Stilkontext Modal Interchange (Entlehnung aus Mixolydisch/Moll) oder Rock-/Pop-Subtonika (z. B. bVII–I, bVI–bVII–I).",
         "engine_verification": "Bb major pcs {10, 2, 5} lacks leading tone B (pc=11) of C major",
         "source_basis": "omt-chromatic-subdominants / Open Music Theory (Pop/Rock Harmony)",
-        "work_needed": "Domain review sign-off on stylistic boundary & OMT locator"
+        "work_needed": "Domain review sign-off on stylistic boundary & OMT locator",
+        "review_example": "C–B♭–F–C kann als Mixolydian-beschriebene Rockfolge gelesen werden. Prüfe melodische Zentrierung vor der Wahl des Labels.",
+        "counterexample": "B♭–C allein liefert keine authentische V–I-Kadenz in C-Dur. In F-Dur ist B♭ Stufe IV."
       }
     },
     {
@@ -823,10 +831,12 @@
         "candidate_id": "CAND-ALT-003",
         "approval_status": "DRAFT_UNAPPROVED",
         "knowledge_type": "musical_convention",
-        "statement": "In C-Dur fungiert E7 (E–G#–B–D / deutsch E–Gis–H–D) als Zwischendominante V7/vi zur VI. Stufe a-Moll (Leitton G# strebt nach A, Septime D löst abwärts nach C auf).",
+        "statement": "E7–Am in etabliertem C-Dur lässt sich als V7/vi–vi lesen. E7 benennt die Akkordgestalt, V7/vi die kontextbezogene Funktion. Ein einzelnes E7 belegt keine Zieltonika.",
         "engine_verification": "E7 tones=['MIDI 52', 'MIDI 56', 'MIDI 59', 'MIDI 62', \"cand=['E7']\"]; G# (pc=8) -> A (pc=9), D (pc=2) -> C (pc=0)",
         "source_basis": "omt-roman-numerals / Open Music Theory (Tonicization)",
-        "work_needed": "Domain review sign-off & locator verification against approved OMT source"
+        "work_needed": "Domain review sign-off & locator verification against approved OMT source",
+        "review_example": "C–E7–Am–Dm–G7–C. In gewählter Lage Gis3→A3 und D4→C4.",
+        "counterexample": "E7–Am kann nach längerer Bestätigung von a-Moll V7–i sein; der Einzelübergang beweist keine Modulation."
       }
     },
     {
@@ -854,10 +864,12 @@
         "candidate_id": "CAND-ALT-004",
         "approval_status": "DRAFT_UNAPPROVED",
         "knowledge_type": "musical_convention",
-        "statement": "In a-Moll fungiert E7 (E–G#–B–D / deutsch E–Gis–H–D) durch den erhöhten Leitton G# (harmonisches Moll) als Hauptdominante V7 zur Tonika i (a-Moll).",
+        "statement": "In etabliertem a-Moll ist E7 vor Am die Hauptdominante V7. Gis ist die erhöhte siebte Stufe und der Leitton zu A. Die Skalenform ist eine Beschreibung der Tonwahl, keine Festlegung des ganzen Stücks auf harmonisch Moll.",
         "engine_verification": "E7 tones=['MIDI 52', 'MIDI 56', 'MIDI 59', 'MIDI 62', \"cand=['E7']\"]; V7 -> i resolution in A minor (pc 8->9, pc 2->0, bass pc 4->9)",
         "source_basis": "omt-roman-numerals / Open Music Theory (Minor Keys & Dominant Function)",
-        "work_needed": "Domain review sign-off & locator verification"
+        "work_needed": "Domain review sign-off & locator verification",
+        "review_example": "Am–Dm–E7–Am; Gis3→A3, D4→C4 in zwei konkret gewählten Stimmen.",
+        "counterexample": "Em enthält G statt Gis und ist in natürlichem a-Moll v, mit anderer Leittonwirkung."
       }
     },
     {
@@ -888,7 +900,9 @@
         "statement": "Die Tritonussubstitution Db7 für G7 (Grundtonabstand 6 Halbtöne = Tritonus) beruht auf den identischen Guide Tones F und B/Cb (Tonklassen 5 und 11), deren Rollen als Terz und Septime sich vertauschen.",
         "engine_verification": "Full theoretical chord definitions via parse_chord(): G7 pitch classes=[2, 5, 7, 11] (G-B-D-F) and Db7 pitch classes=[1, 5, 8, 11] (Db-F-Ab-Cb); shared tritone guide-tone pitch classes={5, 11} (F and B/Cb). Note: a 5th-omitted shell voicing of Db7 (Db-F-Cb) uses pitch classes [1, 5, 11], distinct from the full 4-note theoretical chord [1, 5, 8, 11].",
         "source_basis": "Open Music Theory (Substitutions) / M04 Jazz CST",
-        "work_needed": "Domain review sign-off & primary Jazz CST source locator"
+        "work_needed": "Domain review sign-off & primary Jazz CST source locator",
+        "review_example": "G7→C und D♭7→C vergleichen. B3/C♭4 (MIDI 59) kann nach C4 und F4 nach E4 gehen.",
+        "counterexample": "Die Grundtöne und Quinten unterscheiden sich; daher sind die vollständigen Akkorde weder gleich noch in jedem Kontext austauschbar."
       }
     },
     {
@@ -919,7 +933,9 @@
         "statement": "Der STEPS-Katalog führt Samba Batucada (PAT-029) als 2/2-Übungsmodell; traditionelle Bateria-Notationen nutzen häufig 2/4 (Geltungsbereich strikt trennen).",
         "engine_verification": "Cross-checked with knowledge/concepts/styles/GENRE_RESEARCH_LATIN.md & ENTSCHEIDUNG_CDR021_2026-11-16.md",
         "source_basis": "PAT-029 / ENTSCHEIDUNG_CDR021_2026-11-16.md",
-        "work_needed": "Domain & rhythmic practice sign-off (linked to KB-GRAPH-NODES CDR-021)"
+        "work_needed": "Domain & rhythmic practice sign-off (linked to KB-GRAPH-NODES CDR-021)",
+        "review_example": "PAT-029 als internes 2/2-Raster und das in CDR-021 belegte rollenbezogene 2/4-Beispiel getrennt anhören und beschriften.",
+        "counterexample": "Eine Taktart eines STEPS-Übungsrasters belegt weder die Taktart aller Aufnahmen noch einen dynamischen Akzent sämtlicher Surdos."
       }
     },
     {
@@ -947,10 +963,12 @@
         "candidate_id": "CAND-GEN-002",
         "approval_status": "DRAFT_UNAPPROVED",
         "knowledge_type": "project_technical_config",
-        "statement": "Das kanonische Standard-Zeitmodell in STEPS verwendet 480 PPQ (Pulses Per Quarter Note, ganzzahlig).",
+        "statement": "480 PPQ ist die STEPS-Standardauflösung für das metrische Zeitmodell. Ein Viertel umfasst bei diesem PPQ 480 Ticks, unabhängig vom Tempo. Millisekunden hängen von Tempo und Tempoverlauf ab.",
         "engine_verification": "Verified directly in src/steps/storage/project_io.py: Project().time_settings['ppq'] == 480",
         "source_basis": "ADR-007 / src/steps/storage/project_io.py#L53",
-        "work_needed": "Owner/architectural approval to expose internal ADR-007 config via KnowledgeAdapter"
+        "work_needed": "Owner/architectural approval to expose internal ADR-007 config via KnowledgeAdapter",
+        "review_example": "Bei 120 Vierteln/min: 480 Ticks = 500 ms, 240 Ticks = 250 ms. Bei 60 Vierteln/min: 480 Ticks = 1000 ms.",
+        "counterexample": "480 ist weder eine MIDI-weite Pflichtauflösung noch eine Millisekundenangabe. Ändert sich das Tempo innerhalb der Dauer, segmentweise umrechnen."
       }
     },
     {
@@ -981,7 +999,9 @@
         "statement": "Bossa-Nova-Batida bezeichnet im STEPS-Katalog eine Familie variierter Gitarrenbegleitungen (keine einzelne starre Figur); die Surdo-/Tamborim-Analogie wird als zugeschriebene Überlieferung (Baden Powell nach Reily/Cabral) ausgewiesen.",
         "engine_verification": "Consistent with NODE_DEFINITION_PROPOSALS.json (BOSSA_BATIDA & BRAZILIAN_TAMBORIM_SURDO_SYNTHESIS)",
         "source_basis": "ENTSCHEIDUNG_CDR014_CDR019_2026-11-16.md / Inayatullah (2016)",
-        "work_needed": "Primary source check (Cabral/Garcia/Schreiner) + domain sign-off"
+        "work_needed": "Primary source check (Cabral/Garcia/Schreiner) + domain sign-off",
+        "review_example": "Zwei in CDR-019 referenzierte Begleitvarianten nach Bass- und Akkordeinsätzen getrennt besprechen. Quellenmaterial nur im zulässigen Prüfkontext benutzen.",
+        "counterexample": "Eine Cross-Stick-Figur oder ein STEPS-Klavierpendel ersetzt weder die Gitarrenbegleitung noch belegt es deren Entstehung."
       }
     },
     {
@@ -1012,7 +1032,9 @@
         "statement": "Der STEPS-Montuno (STEPS_SYNCOPATED_PIANO_DRAFT_01) ist eine eigene didaktische Klavierübung ohne Anspruch auf historische afrokubanische Transkription.",
         "engine_verification": "Consistent with NODE_DEFINITION_PROPOSALS.json (PIANO_MONTUNO_GUAJEO)",
         "source_basis": "ENTSCHEIDUNG_CDR014_CDR019_2026-11-16.md",
-        "work_needed": "Notation, playability & clave domain review"
+        "work_needed": "Notation, playability & clave domain review",
+        "review_example": "Im STEPS-Beispiel Cm–Fm–G7–Fm Tonhöhen, Onsets und 2:3-Bezugsraster getrennt prüfen; unabhängige Spiel- und Hörprobe.",
+        "counterexample": "Ein 2:3-Raster allein beweist keine stilechte Clave-Beziehung oder historische Transkription."
       }
     },
     {
@@ -1043,7 +1065,9 @@
         "statement": "Für Swing-Verhältnisse bei exakt 130 BPM liegt im geprüften STEPS-Bestand kein direkter empirischer Messbeleg vor (GMD_SWING_DETAIL beobachtet 185 und 215 BPM; Swing-Ratio variiert tempo- und spielerabhängig).",
         "engine_verification": "Verified countercheck against GMD_SWING_DETAIL_2026-11-15.json",
         "source_basis": "Open empirical gap — requires cited 130 BPM jazz eighth-note study (e.g. Friberg & Sundström / Butterfield)",
-        "work_needed": "Empirical literature citation for 130 BPM + domain sign-off"
+        "work_needed": "Empirical literature citation for 130 BPM + domain sign-off",
+        "review_example": "Eine bei 130 BPM spielbare Modellrechnung getrennt von Originalmessungen behandeln. Für empirische Angaben Aufnahme, Instrument, Tempo, Ereignispaar-Definition und Streuung erfassen.",
+        "counterexample": "Weder eine fixe 2:1-Triolenregel noch Interpolation zwischen 185 und 215 BPM belegt ein empirisches Verhältnis bei 130 BPM."
       }
     },
     {
@@ -1071,10 +1095,12 @@
         "candidate_id": "CAND-LEG-003",
         "approval_status": "DRAFT_UNAPPROVED",
         "knowledge_type": "legal_license",
-        "statement": "'Understanding Basic Music Theory' von Catherine Schmidt-Jones steht unter Creative Commons Attribution 2.0 (CC BY 2.0).",
+        "statement": "Der im lokalen Audit erfasste Connexions-Sammelband col10363/1.3 (© 2007, F00637/F02061) weist auf Sammlungsebene CC BY 2.0 aus. Lizenz und Attribution konkreter Module, Abbildungen und Bearbeitungen sind einzeln zu prüfen.",
         "engine_verification": "Checked against knowledge/sources/registry.yaml and historical metadata audit W01–W03",
         "source_basis": "QUELLENMETADATEN_UND_CLAIMS_W01_W03_2026-11-16.md",
-        "work_needed": "Rights curator confirmation & KnowledgeAdapter exposure approval"
+        "work_needed": "Rights curator confirmation & KnowledgeAdapter exposure approval",
+        "review_example": "Sammelband-Fundstelle mit dem Attributionsverzeichnis für das gewünschte Modul vergleichen.",
+        "counterexample": "Ein gleichnamiger LibreTexts- oder Hongkong-Nachdruck kann einen eigenen Lizenzhinweis tragen. Der Buchtitel genügt nicht als Versions- oder Rechtenachweis."
       }
     }
   ],
