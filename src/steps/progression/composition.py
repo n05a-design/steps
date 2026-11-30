@@ -192,3 +192,105 @@ def apply_variation(session: ProgressionSession, variation: ProgressionVariation
     if variation.source != _source(session) or variation.source_timings != tuple(session.state.chord_event_timings):
         raise ValueError("The source progression or timing changed.")
     session.apply_progression_edit(variation.symbols, variation.timings, variation.key_root)
+
+
+@dataclass(frozen=True)
+class ProgressionTemplate:
+    template_id: str
+    title: str
+    is_minor: bool
+    semitone_offsets: tuple[int, ...]
+    qualities: tuple[str, ...]
+    description: str
+
+
+COMPOSITION_TEMPLATES: dict[str, ProgressionTemplate] = {
+    "ii_V_I_major": ProgressionTemplate(
+        "ii_V_I_major", "Jazz ii-V-I (Major)", False, (2, 7, 0), ("m7", "7", "maj7"),
+        "Standard major-key ii7-V7-Imaj7 cadence.",
+    ),
+    "I_V_vi_IV": ProgressionTemplate(
+        "I_V_vi_IV", "Axis Progression", False, (0, 7, 9, 5), ("", "", "m", ""),
+        "Four-chord diatonic loop I-V-vi-IV.",
+    ),
+    "i_iv_V_i_minor": ProgressionTemplate(
+        "i_iv_V_i_minor", "Minor Authentic Cadence", True, (0, 5, 7, 0), ("m", "m", "7", "m"),
+        "Natural/harmonic minor i-iv-V7-i.",
+    ),
+    "turnaround_I_vi_ii_V": ProgressionTemplate(
+        "turnaround_I_vi_ii_V", "Rhythm Turnaround", False, (0, 9, 2, 7), ("maj7", "m7", "m7", "7"),
+        "Classic I-vi-ii-V turnaround.",
+    ),
+}
+
+
+def list_progression_templates() -> tuple[ProgressionTemplate, ...]:
+    """Return all registered reusable composition templates (E06)."""
+    return tuple(COMPOSITION_TEMPLATES[k] for k in sorted(COMPOSITION_TEMPLATES))
+
+
+def instantiate_progression_template(
+    template_id: str,
+    key_root: str = "C",
+    *,
+    convention: str = "INT",
+    bpm: float = 120.0,
+) -> ProgressionSession:
+    """Instantiate a reusable composition template as a ProgressionSession in any key."""
+    if template_id not in COMPOSITION_TEMPLATES:
+        raise ValueError(f"Unknown progression template: {template_id!r}")
+    tpl = COMPOSITION_TEMPLATES[template_id]
+    root_spelling = parse_spelling(key_root, convention)
+    symbols: list[str] = []
+    for offset, qual in zip(tpl.semitone_offsets, tpl.qualities, strict=True):
+        chord_root = root_spelling.transpose_chromatic(offset)
+        pitch_name = chord_root.render(convention).rstrip("0123456789-")
+        chord_sym = f"{pitch_name}{qual}"
+        parse_chord(chord_sym, convention)
+        symbols.append(chord_sym)
+    return ProgressionSession(symbols, key_root=key_root, is_minor=tpl.is_minor, convention=convention, bpm=bpm)
+
+
+def solve_constrained_progression(
+    start_symbol: str,
+    end_symbol: str,
+    *,
+    key_root: str = "C",
+    is_minor: bool = False,
+    convention: str = "INT",
+    steps: int = 2,
+    max_complexity: int = 5,
+    bass_pcs: tuple[int, ...] | None = None,
+    width: int = 12,
+) -> tuple[Continuation, ...]:
+    """Bounded search for continuations from start_symbol ending on end_symbol under constraints (R02)."""
+    if type(steps) is not int or not 1 <= steps <= 4:
+        raise ValueError("Constrained solver supports 1..4 continuation steps.")
+    if type(max_complexity) is not int or max_complexity < 3:
+        raise ValueError("max_complexity must be an integer >= 3.")
+    target_chord = parse_chord(end_symbol, convention)
+    if bass_pcs is not None and len(bass_pcs) != steps:
+        raise ValueError("bass_pcs length must match steps.")
+    seed_session = ProgressionSession([start_symbol], key_root=key_root, is_minor=is_minor, convention=convention)
+    raw = extend_progression(seed_session, steps=steps, width=min(24, max(width * 2, 12)), goal="open")
+    matched: list[Continuation] = []
+    for cand in raw:
+        last_chord = parse_chord(cand.steps[-1].symbol, convention)
+        if last_chord.root.pitch_class != target_chord.root.pitch_class or last_chord.quality != target_chord.quality:
+            continue
+        if any(len(parse_chord(st.symbol, convention).pitch_class_set) > max_complexity for st in cand.steps):
+            continue
+        if bass_pcs is not None:
+            ok_bass = True
+            for st, req_pc in zip(cand.steps, bass_pcs, strict=True):
+                ch = parse_chord(st.symbol, convention)
+                actual_pc = int((ch.bass or ch.root).pitch_class)
+                if actual_pc != (req_pc % 12):
+                    ok_bass = False
+                    break
+            if not ok_bass:
+                continue
+        matched.append(cand)
+        if len(matched) >= width:
+            break
+    return tuple(matched)
