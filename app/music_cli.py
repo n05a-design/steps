@@ -6,8 +6,9 @@ import json
 from pathlib import Path
 
 from src.steps.assistant import (
-    KeyboardQuery, KnowledgeQuery, PracticeQuery, ProgressionQuery, TheoryQuery, TimelineQuery,
-    VoicingQuery, assist, assist_text,
+    KeyCompareQuery, KeyboardQuery, KnowledgeQuery, PatternQuery, PracticeQuery,
+    ProgressionQuery, ProjectQuery, TheoryQuery, TimelineQuery, VoicingQuery,
+    WorksheetQuery, assist, assist_text,
 )
 from src.steps.keyboard.piano_voicing import PianoConstraints
 from src.steps.models.timeline import TimeSignature, Timeline, TimelineEvent
@@ -69,6 +70,18 @@ def _decode(payload):
         return TimelineQuery(timeline=Timeline(events=events, **settings), **values)
     if kind == "knowledge":
         return KnowledgeQuery(**values)
+    if kind == "key_compare":
+        _tuple_fields(values, "symbols")
+        return KeyCompareQuery(**values)
+    if kind == "project":
+        _tuple_fields(values, "symbols")
+        return ProjectQuery(**values)
+    if kind == "worksheet":
+        _tuple_fields(values, "objectives")
+        return WorksheetQuery(**values)
+    if kind == "patterns":
+        _tuple_fields(values, "symbols")
+        return PatternQuery(**values)
     raise ValueError("Unsupported request kind.")
 
 
@@ -90,7 +103,9 @@ def run_music_request(i18n, *, path=None, phrase=None, notation="INT") -> int:
                 raw = fh.read(_MAX_BYTES + 1)
             if len(raw) > _MAX_BYTES:
                 raise ValueError("Request file exceeds maximum size.")
-            result = assist(_decode(json.loads(raw.decode("utf-8-sig"))))
+            payload = json.loads(raw.decode("utf-8-sig"))
+            depth = payload.pop("depth", "standard") if isinstance(payload, dict) else "standard"
+            result = assist(_decode(payload), depth=depth)
     except (OSError, ValueError, TypeError, AttributeError, KeyError, MusicTheoryError) as exc:
         # Do not include arbitrary input text or local file paths in the public error response.
         print(json.dumps({"status": "INVALID_INPUT", "message": i18n.translate("cli.music.invalid"),
