@@ -58,9 +58,11 @@ def rank_scale_fits(
     pitch_classes: Iterable[int], *, tonic: NoteSpelling | None = None, limit: int = 24,
 ) -> tuple[ScaleFit, ...]:
     """Order by outside tones, then unobserved tones. This is set fit, independent of tonality."""
-    notes = frozenset(pitch_classes)
-    if any(type(note) is not int or not 0 <= note <= 11 for note in notes):
-        raise ValueError("Expected integer pitch classes in 0..11.")
+    notes = set()
+    for note in pitch_classes:
+        if type(note) is not int or not 0 <= note <= 11:
+            raise ValueError("Expected integer pitch classes in 0..11.")
+        notes.add(note)
     if type(limit) is not int or not 1 <= limit <= 128:
         raise ValueError("Scale candidate limit must be in 1..128.")
     if not notes:
