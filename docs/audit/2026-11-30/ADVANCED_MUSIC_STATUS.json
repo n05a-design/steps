@@ -1,0 +1,388 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "base": "5e811f8fbb33a5c82af2c7eb8f223e0cc0348918",
+  "code_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+  "historical_benchmark": "7972f1357f63bda05cd91f8aa8eaa8f2171e37e8",
+  "branch": "codex/steps-advanced-music-development",
+  "packages": [
+    {
+      "id": "03",
+      "package": "Theory",
+      "status": "IMPLEMENTED_VERIFIED",
+      "implemented": "Chord-role inspection, distinct spellings and voicings, scale fit, theoretical chord-scale overlap.",
+      "files": [
+        "src/steps/keyboard/harmony.py",
+        "src/steps/theory/scale_analysis.py"
+      ],
+      "tests": [
+        "tests/test_advanced_theory.py"
+      ],
+      "evidence": "Cmaj7/E, C6 vs Am7/C, tritone spelling and relative mode candidates.",
+      "remaining": "Canonical symbol/scale vocabulary; no unique function from set fit.",
+      "initial_state": "Canonical theory and keyboard labels existed; no structured cross-chord comparison or scale ranking.",
+      "commits": [
+        "85876c71d85e647ec3ac96aba6a59632462b1849",
+        "a08cd773a9f542bb61c957e63ea18038585c1432"
+      ]
+    },
+    {
+      "id": "04",
+      "package": "Tonal context",
+      "status": "IMPLEMENTED_PENDING_HUMAN_REVIEW",
+      "implemented": "Ordinal tonal candidates, written root degrees, applied dominant and leading-tone evidence, structural cadences.",
+      "files": [
+        "src/steps/progression/context.py"
+      ],
+      "tests": [
+        "tests/test_advanced_context.py"
+      ],
+      "evidence": "Axis loop, E7–Am and Dm7–G7/B–Cmaj7.",
+      "remaining": "Perceptual center, complete cadence style or modulations need additional evidence.",
+      "initial_state": "Given-key Roman analysis existed; no explanatory candidate keys and cadences for unknown context.",
+      "commits": [
+        "b402f3ef8a266bcf9cf6bb74d33e1f17672acd6e"
+      ]
+    },
+    {
+      "id": "05",
+      "package": "Composition",
+      "status": "IMPLEMENTED_PENDING_HUMAN_REVIEW",
+      "implemented": "Bounded existing-rule continuations, reversible variations, dual-context progression comparison.",
+      "files": [
+        "src/steps/progression/composition.py",
+        "src/steps/progression/session.py"
+      ],
+      "tests": [
+        "tests/test_advanced_composition.py",
+        "tests/test_advanced_integration.py"
+      ],
+      "evidence": "Atomic append, undo/redo, transposition, replacement and exact time scaling.",
+      "remaining": "Rule beam can omit paths; variants are suggestions.",
+      "initial_state": "Single-edge Next Chord Explorer and editable sessions existed; no bounded multi-edge search or atomic candidate application.",
+      "commits": [
+        "7858587b628d1b48d34b38c3e6faf16ead53952e"
+      ]
+    },
+    {
+      "id": "06",
+      "package": "Piano voicings",
+      "status": "IMPLEMENTED_PENDING_HUMAN_REVIEW",
+      "implemented": "Range and hand filters, explicit bass and soprano, globally minimized bounded piano paths.",
+      "files": [
+        "src/steps/keyboard/piano_voicing.py"
+      ],
+      "tests": [
+        "tests/test_advanced_composition.py"
+      ],
+      "evidence": "Exhaustive small trellis and impossible outer voice.",
+      "remaining": "Heuristic spans, contiguous hands, equal register-paired voices, native playability review open.",
+      "initial_state": "Canonical voicing types and local movement analysis existed; no two-hand constraints and bounded global path.",
+      "commits": [
+        "7858587b628d1b48d34b38c3e6faf16ead53952e"
+      ]
+    },
+    {
+      "id": "07",
+      "package": "Keyboard",
+      "status": "IMPLEMENTED_VERIFIED",
+      "implemented": "Workbench inspection, retained recognition and separate MIDI intervals, alternate scales, extra-tone readings.",
+      "files": [
+        "src/steps/keyboard/inspection.py",
+        "src/steps/keyboard/workbench.py"
+      ],
+      "tests": [
+        "tests/test_advanced_keyboard_learning.py"
+      ],
+      "evidence": "Adds C from C–E–G plus off-chord pitch without altering exact result; generated reset.",
+      "remaining": "Advanced reports headless; native hardware and new dedicated desktop views open.",
+      "initial_state": "Workbench, latch/sustain and recognition existed; supplemental interval/overlay and extra-tone analysis absent.",
+      "commits": [
+        "bb6a7efc3556767dec3a65c971ed41e1766c3b8d",
+        "7ca01b4a958990bf83b7020dd5a17062f890802c"
+      ]
+    },
+    {
+      "id": "08",
+      "package": "Piano learning",
+      "status": "IMPLEMENTED_PENDING_HUMAN_REVIEW",
+      "implemented": "Ten local learning objectives, seeded exercises, wrong bass, ordered scale and tick feedback, adaptive practice.",
+      "files": [
+        "src/steps/keyboard/practice.py",
+        "src/steps/keyboard/curriculum.py"
+      ],
+      "tests": [
+        "tests/test_advanced_keyboard_learning.py",
+        "tests/test_advanced_integration.py"
+      ],
+      "evidence": "DE B3, first inversion, 6/8 pulse, applied minor cadence, next task.",
+      "remaining": "Headless rhythm/sequence answers, in-memory progress; no human curriculum validation.",
+      "initial_state": "Six draft built-in exercises and fixed feedback; no seeded curriculum, sequence/rhythm feedback or adaptive state.",
+      "commits": [
+        "7145cc9af275b1397348ce6d31ed103212d0ad30",
+        "7ca01b4a958990bf83b7020dd5a17062f890802c"
+      ]
+    },
+    {
+      "id": "09",
+      "package": "Melody",
+      "status": "EXPERIMENTAL_VERIFIED",
+      "implemented": "Monophonic features, partial temporal chord overlap, non-chord candidates, motif comparison, targets and transposition.",
+      "files": [
+        "src/steps/models/melody_analysis.py"
+      ],
+      "tests": [
+        "tests/test_advanced_timeline.py",
+        "tests/test_advanced_integration.py"
+      ],
+      "evidence": "Passing motion, note over chord change, 11-semitone versus written pitch examples via core.",
+      "remaining": "Possible roles are not stylistic assertions; polyphonic melody and advanced composition open.",
+      "initial_state": "Common absolute-tick timeline existed; no dedicated melody-versus-harmony readout.",
+      "commits": [
+        "7858587b628d1b48d34b38c3e6faf16ead53952e"
+      ]
+    },
+    {
+      "id": "10",
+      "package": "Rhythm",
+      "status": "EXPERIMENTAL_VERIFIED",
+      "implemented": "Exact metric positions, harmonic rhythm by CHORD events, rational retiming and drum hit/velocity diagnostics.",
+      "files": [
+        "src/steps/models/rhythm_analysis.py"
+      ],
+      "tests": [
+        "tests/test_advanced_timeline.py",
+        "tests/test_advanced_integration.py"
+      ],
+      "evidence": "6/8 grouped beats, 2:1 observed timing, 8-tick drum offset.",
+      "remaining": "Headless drum scope; no style verdict, inferred accent or automatic pickup detection.",
+      "initial_state": "Timeline, Swing and drum renderer existed; no generic metric event diagnostics and exact reversible timing functions.",
+      "commits": [
+        "a08cd773a9f542bb61c957e63ea18038585c1432"
+      ]
+    },
+    {
+      "id": "11",
+      "package": "Knowledge and didactics",
+      "status": "PARTIALLY_IMPLEMENTED",
+      "implemented": "Curated lookup via the existing adapter and code-backed glossary exercises.",
+      "files": [
+        "src/steps/assistant.py",
+        "knowledge/glossary/README.md"
+      ],
+      "tests": [
+        "tests/test_advanced_assistant.py"
+      ],
+      "evidence": "Grounded PROG-003 example and unsupported-query abstention.",
+      "remaining": "Independent didactic/source review and unresolved historical concepts remain open.",
+      "initial_state": "Existing curated adapter and glossary entry point; no integration into deterministic assistance.",
+      "commits": [
+        "7ca01b4a958990bf83b7020dd5a17062f890802c",
+        "c3e3b43d624ccb986042c17c7981aca4f7e316db"
+      ]
+    },
+    {
+      "id": "12",
+      "package": "Deterministic assistant",
+      "status": "IMPLEMENTED_VERIFIED",
+      "implemented": "Typed domain requests, structured JSON and bounded EN/DE phrase syntax in the current CLI.",
+      "files": [
+        "src/steps/assistant.py",
+        "app/music_cli.py",
+        "app/main.py",
+        "app/locales/de.json",
+        "app/locales/en.json"
+      ],
+      "tests": [
+        "tests/test_advanced_assistant.py",
+        "tests/test_advanced_integration.py",
+        "tests/test_i18n.py"
+      ],
+      "evidence": "Ten synthetic requests and invalid MIDI rejection through app.main.",
+      "remaining": "No general language parsing; model hookup and provider benchmarking open.",
+      "initial_state": "Existing headless CLI and benchmark adapters; no typed local music request surface.",
+      "commits": [
+        "7ca01b4a958990bf83b7020dd5a17062f890802c",
+        "05edcdd8cf2a94b5eb73d67b0ef425df76121296"
+      ]
+    },
+    {
+      "id": "13",
+      "package": "Performance",
+      "status": "IMPLEMENTED_VERIFIED",
+      "implemented": "Small bounded caches, numeric trellis costs with representative calibration.",
+      "files": [
+        "src/steps/keyboard/piano_voicing.py",
+        "src/steps/theory/scale_analysis.py",
+        "src/steps/progression/composition.py"
+      ],
+      "tests": [
+        "tests/test_advanced_composition.py"
+      ],
+      "evidence": "Four calls on repeated 16-chord progression: 70.478 ms before, 2.993 ms after, local averages.",
+      "remaining": "Small local timing sample; no GUI, GPU or cross-platform performance claim.",
+      "initial_state": "Existing canonical voicing and comparison calls; new trellis initially constructed rich comparison objects per edge.",
+      "commits": [
+        "7858587b628d1b48d34b38c3e6faf16ead53952e",
+        "a08cd773a9f542bb61c957e63ea18038585c1432"
+      ]
+    },
+    {
+      "id": "14",
+      "package": "Integration",
+      "status": "IMPLEMENTED_VERIFIED",
+      "implemented": "Project, undo/redo, save/load, melody, rhythm and MIDI file export through real public interfaces.",
+      "files": [
+        "src/steps/progression/composition.py",
+        "src/steps/progression/session.py",
+        "app/music_cli.py"
+      ],
+      "tests": [
+        "tests/test_advanced_integration.py"
+      ],
+      "evidence": "MIDI onsets at 240, 1200 and 3120 ticks parsed back from exported file.",
+      "remaining": "No native MIDI device, audio, production drum editor or advanced desktop navigation accepted.",
+      "initial_state": "Individual project/keyboard/MIDI features existed; no test connecting the new suggestion, timing, undo and file contracts.",
+      "commits": [
+        "7858587b628d1b48d34b38c3e6faf16ead53952e",
+        "05edcdd8cf2a94b5eb73d67b0ef425df76121296"
+      ]
+    },
+    {
+      "id": "17-REF",
+      "package": "Benchmark reference",
+      "status": "ALREADY_IMPLEMENTED",
+      "implemented": "Historical checkpoint and fingerprints preserved under historical Git references.",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md"
+      ],
+      "tests": [],
+      "evidence": "Verified historical and readiness ancestry.",
+      "remaining": "Use original checkout for pilot V1; advanced development is separate.",
+      "initial_state": "Earlier benchmark reference and runtime evidence already pinned.",
+      "commits": [
+        "5e811f8fbb33a5c82af2c7eb8f223e0cc0348918"
+      ]
+    },
+    {
+      "id": "17-ACL",
+      "package": "Windows privacy remediation",
+      "status": "BLOCKED_PRIVACY",
+      "implemented": "Targeted Inspect, Apply and Restore commands, native synthetic backup and rollback proof.",
+      "files": [
+        "scripts/protect_local_pilot_acl.ps1",
+        "docs/audit/2026-11-30/PRIVATE_PILOT_ACL.md"
+      ],
+      "tests": [
+        "tests/test_advanced_acl.py"
+      ],
+      "evidence": "Two dummy inputs and six dummy subtrees, current owner and SYSTEM, unrelated sibling untouched.",
+      "remaining": "Real changes require owner authorization. Runtime logging verification remains pending.",
+      "initial_state": "Additional inherited read access previously observed for two inputs and six trees; remediation mode unverified.",
+      "commits": [
+        "aa3e65206b0d625b800ee3cb5932eb06c37f188a"
+      ]
+    },
+    {
+      "id": "17-PILOT",
+      "package": "Private pilot",
+      "status": "NOT_RUN",
+      "implemented": "No task execution; private data excluded.",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_EVALUATION_GUIDE.md"
+      ],
+      "tests": [],
+      "evidence": "Authorization remains closed.",
+      "remaining": "Private pilot unavailable.",
+      "initial_state": "Private execution unauthorized and NOT_READY.",
+      "commits": [
+        "5e811f8fbb33a5c82af2c7eb8f223e0cc0348918"
+      ]
+    },
+    {
+      "id": "18",
+      "package": "Storage/model",
+      "status": "NOT_RUN",
+      "implemented": "Metadata-only observation confirmed the GGUF and projector have final filenames at the target.",
+      "files": [
+        "docs/audit/2026-11-29/LOCAL_AI_CALIBRATION_RECOVERY_CHECKPOINT.md"
+      ],
+      "tests": [],
+      "evidence": "No .part name was visible for these files in the target folder at the final name-only check.",
+      "remaining": "Storage integrity, model checksum, loaded binding and current calibration remain unverified.",
+      "initial_state": "Last readiness observation showed a partial download on F:.",
+      "commits": [
+        "3c24a3a5d8fa6175aab5c5cf509c7bd8b0b1e207"
+      ]
+    },
+    {
+      "id": "ADR",
+      "package": "Live audio/MIDI and production drum editor",
+      "status": "BLOCKED_ADR",
+      "implemented": "Headless analysis only within ADR-007/013/019 scope.",
+      "files": [
+        "decisions/ADR-007-audio-nur-dateiexport-v01.md",
+        "decisions/ADR-013-v01-umfang-akkorde-und-midi-export.md",
+        "decisions/ADR-019-live-audio-preview-and-midi-input.md"
+      ],
+      "tests": [],
+      "evidence": "Project MIDI file export performed in synthetic workflow.",
+      "remaining": "Activation is an owner decision.",
+      "initial_state": "ADR-007/013 accepted agreed limitations; ADR-019 proposed.",
+      "commits": [
+        "05555ba9c436a3eb79dbe69fad3f4106c8be20a8",
+        "742fb9bb9cc7f7cea472cf9a92b6bf4b0da4c74b",
+        "8fe7163006d154638bdd5181963ccf70ce261868"
+      ]
+    },
+    {
+      "id": "E01–E20",
+      "package": "Conditional extensions",
+      "status": "PARTIALLY_IMPLEMENTED",
+      "implemented": "Implemented useful parts of E01, E02, E03, E04, E08, E09, E10, E14, E15, E16, E17 and E18 in the main development.",
+      "files": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_integration.py"
+      ],
+      "evidence": "Piano outer voices, motif comparison and executable synthetic scenarios.",
+      "remaining": "Remaining scope: explicit pivot/modulation, bassline generation, general phrase segmentation, reusable composition library, solfège, SMF import analytics, worksheet packaging, richer chained series and independent public evaluation V2. No E20 finding was promoted without evidence.",
+      "initial_state": "Conditional extension list; several subsets shared the main development use cases.",
+      "commits": [
+        "this documentation commit"
+      ]
+    }
+  ],
+  "performance_ms": {
+    "recognition_4_mean": 0.3817,
+    "scale_7_mean": 1.1874,
+    "tonal_64_mean": 27.8924,
+    "piano_16_before": 70.4779,
+    "piano_16_after": 2.9934
+  },
+  "verification": {
+    "full_regression": {
+      "command": "python -B -m unittest discover -s tests",
+      "revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "platform": "Windows, CPython 3.15.1",
+      "total": 1115,
+      "passed": 1113,
+      "failed": 0,
+      "skipped": 2,
+      "elapsed_seconds": 108.909,
+      "skip_reasons": [
+        "POSIX mode/symlink test excluded on Windows",
+        "optional Hypothesis dependency unavailable"
+      ]
+    },
+    "documentation": {
+      "links": 429,
+      "status": "PASS"
+    },
+    "frozen_mvve": {
+      "resolved_witnesses": 56,
+      "cohort_changed": false
+    }
+  }
+}
