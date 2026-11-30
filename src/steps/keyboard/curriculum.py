@@ -24,6 +24,7 @@ OBJECTIVES = (
     LearningObjective("notes", 1, (), "EXACT_KEY"),
     LearningObjective("intervals", 2, ("notes",), "WRITTEN_INTERVAL"),
     LearningObjective("scales", 3, ("intervals",), "SCALE_PITCH_CLASSES"),
+    LearningObjective("solfege_degree", 3, ("scales",), "SOLFEGE_SCALE_DEGREE"),
     LearningObjective("triads", 4, ("intervals",), "TRIAD_PITCH_CLASSES"),
     LearningObjective("sevenths", 5, ("triads",), "SEVENTH_PITCH_CLASSES"),
     LearningObjective("inversions", 6, ("sevenths",), "CHORD_AND_BASS"),
@@ -81,6 +82,13 @@ def generate_exercise(
         pcs = tuple(map(int, scale.pitch_classes))
         policy = EvaluationPolicy.ORDERED_PITCH_CLASSES if ordered else EvaluationPolicy.PITCH_CLASSES
         parameters["scale"] = scale.name
+    elif objective_id == "solfege_degree":
+        solfege_syllables = ("do", "re", "mi", "fa", "sol", "la", "ti")
+        scale = construct_scale(tonic, scale_name)
+        degree_idx = rng.randrange(0, 7)
+        target_note = tonic.transpose_diatonic(degree_idx, scale.intervals[degree_idx])
+        pitches = (target_note.midi_number,)
+        parameters.update(scale=scale.name, degree=str(degree_idx + 1), solfege=solfege_syllables[degree_idx])
     elif objective_id == "voice_leading":
         # Exact written leading-tone exercise: degree seven to tonic in a fixed register.
         target = tonic.transpose_diatonic(7, 12)
@@ -170,3 +178,180 @@ class PracticeProgress:
         if stalled:
             return _BY_ID[stalled[0].prerequisites[-1]] if stalled[0].prerequisites else stalled[0]
         return next((o for o in eligible if o.objective_id not in passed), eligible[-1])
+
+
+@dataclass(frozen=True)
+class ExerciseSeries:
+    series_id: str
+    title: str
+    notation: str
+    tasks: tuple[PracticeTask, ...]
+
+
+def generate_exercise_series(
+    objective_ids: Iterable[str],
+    tonic: NoteSpelling,
+    *,
+    notation: str = "INT",
+    seed: int = 0,
+    title: str = "STEPS Practice Series",
+) -> ExerciseSeries:
+    """Build a reproducible chained sequence of practice tasks (E13)."""
+    ids = tuple(objective_ids)
+    if not ids or len(ids) > 24:
+        raise ValueError("Exercise series requires 1..24 objectives.")
+    tasks = tuple(
+        generate_exercise(obj_id, tonic, notation=notation, seed=seed + idx)
+        for idx, obj_id in enumerate(ids)
+    )
+    return ExerciseSeries(series_id=f"SERIES-{tonic.render(notation)}-{seed}", title=title, notation=notation, tasks=tasks)
+
+
+def export_offline_worksheet(
+    series: ExerciseSeries,
+    *,
+    fmt: str = "markdown",
+    include_answer_key: bool = False,
+) -> str:
+    """Export an offline deterministic music theory worksheet in Markdown or JSON (E12)."""
+    if fmt not in ("markdown", "json"):
+        raise ValueError("Worksheet format must be 'markdown' or 'json'.")
+    if fmt == "json":
+        import json
+        rows = []
+        for idx, task in enumerate(series.tasks, start=1):
+            row = {
+                "item": idx,
+                "objective": task.objective.objective_id,
+                "difficulty": task.exercise.difficulty,
+                "notation": task.notation,
+                "parameters": dict(task.prompt_parameters),
+                "policy": task.exercise.policy.value,
+            }
+            if include_answer_key:
+                row["expected_pitches"] = list(task.exercise.expected_pitches)
+                row["expected_pitch_classes"] = list(task.exercise.expected_pitch_classes)
+                row["expected_bass_pitch_class"] = task.exercise.expected_bass_pitch_class
+                row["expected_onsets"] = list(task.exercise.expected_onsets)
+            rows.append(row)
+        return json.dumps({"series_id": series.series_id, "title": series.title, "items": rows}, indent=2)
+
+    lines = [f"# {series.title} (`{series.series_id}`)", "", f"- Notation: `{series.notation}`", f"- Items: {len(series.tasks)}", ""]
+    for idx, task in enumerate(series.tasks, start=1):
+        params = ", ".join(f"{k}={v}" for k, v in task.prompt_parameters)
+        lines.append(f"{idx}. **{task.objective.objective_id}** (difficulty {task.exercise.difficulty}): {params}")
+        if include_answer_key:
+            lines.append(
+                f"   - Answer key: pitches={task.exercise.expected_pitches}, "
+                f"pcs={task.exercise.expected_pitch_classes}, bass_pc={task.exercise.expected_bass_pitch_class}, "
+                f"onsets={task.exercise.expected_onsets}"
+            )
+    return "\n".join(lines) + "\n"
+
+
+@dataclass(frozen=True)
+class PracticeAnalyticsSummary:
+    total_attempts: int
+    correct_count: int
+    partial_count: int
+    wrong_count: int
+    error_by_objective: tuple[tuple[str, int], ...]
+    recommended_retry_objectives: tuple[str, ...]
+
+
+def analyze_practice_history(progress: PracticeProgress) -> PracticeAnalyticsSummary:
+    """Cluster errors and suggest explainable error-oriented retry objectives (E08, R04)."""
+    from collections import Counter
+    correct = sum(1 for a in progress.history if a.feedback.verdict is Verdict.CORRECT and a.written_answer_matches is not False)
+    partial = sum(1 for a in progress.history if a.feedback.verdict is Verdict.PARTIAL)
+    wrong = len(progress.history) - correct - partial
+    err_counts: Counter[str] = Counter()
+    for a in progress.history:
+        if a.feedback.verdict is not Verdict.CORRECT or a.written_answer_matches is False:
+            err_counts[a.task.objective.objective_id] += 1
+    ranked_errors = tuple(sorted(err_counts.items(), key=lambda kv: (-kv[1], kv[0])))
+    retries = tuple(obj for obj, _ in ranked_errors[:3])
+    return PracticeAnalyticsSummary(
+        total_attempts=len(progress.history),
+        correct_count=correct,
+        partial_count=partial,
+        wrong_count=wrong,
+        error_by_objective=ranked_errors,
+        recommended_retry_objectives=retries,
+    )
+
+
+@dataclass(frozen=True)
+class TheoryExerciseItem:
+    kind: str
+    notation: str
+    prompt_data: dict[str, object]
+    expected_answer: dict[str, object]
+
+
+EXTENDED_THEORY_EXERCISE_KINDS = (
+    "repair_chord_symbol",
+    "complete_chord_tones",
+    "distinguish_ambiguous_chord",
+    "compare_roman_numerals",
+    "bass_vs_root",
+    "evaluate_voice_leading",
+)
+
+
+def generate_extended_theory_exercise(
+    kind: str,
+    tonic: NoteSpelling,
+    *,
+    notation: str = "INT",
+    seed: int = 0,
+) -> TheoryExerciseItem:
+    """Generate deterministic extended theory exercises (R07)."""
+    if kind not in EXTENDED_THEORY_EXERCISE_KINDS or notation not in ("INT", "DE"):
+        raise ValueError(f"Unsupported extended theory exercise kind or notation: {kind!r}, {notation!r}")
+    root = tonic.render(notation).rstrip("0123456789-")
+    if kind == "repair_chord_symbol":
+        return TheoryExerciseItem(
+            kind=kind,
+            notation=notation,
+            prompt_data={"faulty_symbol": f"{root}maj7b3", "midi_notes": [48, 52, 55, 59]},
+            expected_answer={"repaired_symbol": "Cmaj7" if notation == "INT" else f"{root}maj7"},
+        )
+    if kind == "complete_chord_tones":
+        ch = parse_chord(f"{root}m7", notation)
+        pcs = sorted(ch.pitch_class_set)
+        return TheoryExerciseItem(
+            kind=kind,
+            notation=notation,
+            prompt_data={"chord": ch.symbol, "given_pitch_classes": pcs[:-1]},
+            expected_answer={"missing_pitch_class": pcs[-1], "all_pitch_classes": pcs},
+        )
+    if kind == "distinguish_ambiguous_chord":
+        return TheoryExerciseItem(
+            kind=kind,
+            notation=notation,
+            prompt_data={"midi_notes": [48, 52, 55, 57]},
+            expected_answer={"candidates": ["C6", "Am7/C"], "actual_bass_midi": 48},
+        )
+    if kind == "compare_roman_numerals":
+        return TheoryExerciseItem(
+            kind=kind,
+            notation=notation,
+            prompt_data={"chord": "Am", "contexts": ["C major", "G major"]},
+            expected_answer={"C major": "vi", "G major": "ii"},
+        )
+    if kind == "bass_vs_root":
+        ch = parse_chord(f"{root}maj7", notation)
+        third_pc = (int(ch.root.pitch_class) + 4) % 12
+        return TheoryExerciseItem(
+            kind=kind,
+            notation=notation,
+            prompt_data={"chord_root_pc": int(ch.root.pitch_class), "actual_bass_pc": third_pc},
+            expected_answer={"bass_is_root": False, "inversion": "first_inversion"},
+        )
+    return TheoryExerciseItem(
+        kind="evaluate_voice_leading",
+        notation=notation,
+        prompt_data={"from_voicing": [48, 52, 55, 59], "to_voicing_a": [47, 52, 55, 60], "to_voicing_b": [60, 64, 67, 71]},
+        expected_answer={"smoother_voicing": "to_voicing_a", "total_motion_a": 2, "total_motion_b": 48},
+    )
