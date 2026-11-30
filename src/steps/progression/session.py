@@ -12,6 +12,7 @@ Adheres to:
 from __future__ import annotations
 
 import copy
+from collections.abc import Iterable
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -268,6 +269,22 @@ class ProgressionSession:
         new_state.chords = new_chords
         self._push_mutation(new_state)
 
+    def append_chords(self, symbols: Iterable[str]) -> None:
+        """Append a validated sequence as a single undoable operation."""
+        additions = tuple(symbols)
+        if not additions:
+            return
+        for symbol in additions:
+            parse_chord(symbol, convention=self.convention)
+        new_state = copy.deepcopy(self.state)
+        new_state.chords.extend(additions)
+        duration = new_state.chord_duration_ticks
+        start = max((a + b for a, b in new_state.chord_event_timings), default=0)
+        new_state.chord_event_timings.extend(
+            (start + index * duration, duration) for index in range(len(additions))
+        )
+        self._push_mutation(new_state)
+
     def add_chord(self, symbol: str, position: Optional[int] = None) -> None:
         """Appends or inserts a chord."""
         parse_chord(symbol, convention=self.convention)
@@ -283,7 +300,9 @@ class ProgressionSession:
         new_state = copy.deepcopy(self.state)
         new_state.chords = new_chords
         duration_ticks = new_state.chord_duration_ticks
-        if position is None:
+        if not new_state.chord_event_timings:
+            start_tick = 0
+        elif position is None:
             previous_start, previous_duration = new_state.chord_event_timings[insert_index - 1]
             start_tick = previous_start + previous_duration
         elif insert_index < len(new_state.chord_event_timings):
