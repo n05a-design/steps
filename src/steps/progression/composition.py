@@ -2,9 +2,12 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
+from fractions import Fraction
 from itertools import zip_longest
 from typing import Literal
 
+from ..models.rhythm_analysis import retime_events
+from ..models.timeline import TempoMap, TempoPoint, TimeSignature, Timeline, TimelineEvent
 from ..theory.chord import parse_chord
 from ..theory.exceptions import MusicTheoryError
 from ..theory.pitch import parse_spelling
@@ -139,3 +142,53 @@ def apply_continuation(session: ProgressionSession, continuation: Continuation) 
     if continuation.source != _source(session):
         raise ValueError("The source progression or analysis context changed.")
     session.append_chords(step.symbol for step in continuation.steps)
+
+
+def chord_timeline(session: ProgressionSession) -> Timeline:
+    """Read the same absolute timings, PPQ and meter used by supported project export."""
+    ppq = session.state.ppq
+    events = [
+        TimelineEvent(f"chord-{index}", "trk_chords", "CHORD", *session.get_chord_event_timing(index),
+                      parse_chord(symbol, session.convention))
+        for index, symbol in enumerate(session.chords)
+    ]
+    return Timeline(sorted(events, key=lambda event: event.start_tick), ppq,
+                    TempoMap([TempoPoint(0, session.bpm)], ppq), TimeSignature(*session.time_signature))
+
+
+@dataclass(frozen=True)
+class ProgressionVariation:
+    source: tuple[tuple[str, ...], str, bool, str, str]
+    source_timings: tuple[tuple[int, int], ...]
+    symbols: tuple[str, ...]
+    timings: tuple[tuple[int, int], ...]
+    key_root: str
+
+
+def propose_variation(
+    session: ProgressionSession, *, semitones: int = 0, replacement: tuple[int, str] | None = None,
+    time_scale: Fraction = Fraction(1), time_shift: int = 0,
+) -> ProgressionVariation:
+    """Derive transposed, substituted and retimed alternatives without editing the source."""
+    scratch = ProgressionSession(session.chords, session.key_root, session.is_minor, session.convention,
+                                 session.bpm, session.voice_leading_style)
+    timing = tuple(session.get_chord_event_timing(i) for i in range(len(session.chords)))
+    for i, (start, duration) in enumerate(timing):
+        scratch.set_chord_event_timing(i, start, duration)
+    if replacement is not None:
+        scratch.set_chord(*replacement)
+    scratch.transpose(semitones)
+    # Maintain editor slot order even when events are intentionally entered out of time order.
+    events = (TimelineEvent(str(i), "trk_chords", "CHORD", start, duration, symbol)
+              for i, (symbol, (start, duration)) in enumerate(zip(scratch.chords, timing, strict=True)))
+    transformed = sorted(retime_events(tuple(events), scale=time_scale, shift=time_shift),
+                         key=lambda event: int(event.event_id))
+    new_times = tuple((event.start_tick, event.duration_ticks) for event in transformed)
+    return ProgressionVariation(_source(session), timing, tuple(scratch.chords), new_times, scratch.key_root)
+
+
+def apply_variation(session: ProgressionSession, variation: ProgressionVariation) -> None:
+    """Apply a variation only while its source symbols, key and timings are still current."""
+    if variation.source != _source(session) or variation.source_timings != tuple(session.state.chord_event_timings):
+        raise ValueError("The source progression or timing changed.")
+    session.apply_progression_edit(variation.symbols, variation.timings, variation.key_root)

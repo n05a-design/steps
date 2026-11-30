@@ -1,6 +1,7 @@
 """Bounded two-hand layouts and progression optimization over canonical voicings."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Sequence
 
 from ..theory.chord import ChordDefinition, Voicing
@@ -114,18 +115,23 @@ def optimize_piano_path(
         if key not in cache:
             cache[key] = piano_layouts(chord, settings, profile=profile, limit=limit)
         rows.append(cache[key])
-    paths = [(0, 0, (shape,), ()) for shape in rows[0]]
+    @lru_cache(maxsize=2048)
+    def edge_cost(first: tuple[int, ...], second: tuple[int, ...]) -> tuple[int, int]:
+        distances = tuple(abs(b - a) for a, b in zip(first, second, strict=True))
+        return sum(distances), max(distances)
+
+    paths = [(0, 0, (shape,)) for shape in rows[0]]
     for row in rows[1:]:
         next_paths = []
         for shape in row:
             best = None
-            for total, peak, sequence, comparisons in paths:
-                motion = compare_voicings(sequence[-1].voicing.notes, shape.voicing.notes)
-                if motion.total_movement is None:
+            notes = shape.voicing.notes
+            for total, peak, sequence in paths:
+                previous = sequence[-1].voicing.notes
+                if len(previous) != len(notes):
                     continue
-                biggest = max(abs(m.semitones) for m in motion.motions)
-                candidate = (total + motion.total_movement, max(peak, biggest),
-                             sequence + (shape,), comparisons + (motion,))
+                movement, biggest = edge_cost(previous, notes)
+                candidate = (total + movement, max(peak, biggest), sequence + (shape,))
                 if best is None or candidate[:2] < best[:2]:
                     best = candidate
             if best is not None:
@@ -135,5 +141,6 @@ def optimize_piano_path(
             return None
     if not paths:
         return None
-    total, peak, sequence, comparisons = min(paths, key=lambda path: path[:2])
+    total, peak, sequence = min(paths, key=lambda path: path[:2])
+    comparisons = tuple(compare_voicings(a.voicing.notes, b.voicing.notes) for a, b in zip(sequence, sequence[1:]))
     return PianoPath(sequence, comparisons, total, peak)

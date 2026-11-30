@@ -4,7 +4,6 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Sequence
 
-from ..keyboard.voice_motion import Direction
 from ..theory.chord import ChordDefinition, parse_chord
 from ..theory.exceptions import MusicTheoryError
 from ..theory.interval import DiatonicInterval, interval_between_spellings
@@ -75,8 +74,7 @@ def analyze_melody(
     steps = []
     for i, (a,b) in enumerate(zip(midi, midi[1:])):
         step = b-a
-        direction = Direction.UP if step > 0 else Direction.DOWN if step < 0 else Direction.NONE
-        changes.append(direction.value)
+        changes.append('UP' if step > 0 else 'DOWN' if step < 0 else 'NONE')
         try:
             diatonic = interval_between_spellings(written[i], written[i+1]) if all(
                 isinstance(p, NoteSpelling) for p in written[i:i+2]) else None
@@ -160,3 +158,34 @@ def transpose_melody(
             _midi(moved)
         result.append(replace(event, payload=moved))
     return tuple(result)
+
+
+def melodic_targets(
+    harmony: Sequence[TimelineEvent], tick: int, near_midi: int, *,
+    low: int = 48, high: int = 84, convention: str = "INT",
+) -> tuple[tuple[int, tuple[str, ...]], ...]:
+    """Offer playable chord tones nearest the given pitch at a specified instant."""
+    if type(tick) is not int or tick < 0 or any(type(v) is not int for v in (low, high)) or not 0 <= low <= high <= 127:
+        raise ValueError("Use a nonnegative tick and an ordered MIDI range in 0..127.")
+    _midi(near_midi)
+    if len(harmony) > 4096 or any(e.event_type != "CHORD" for e in harmony):
+        raise ValueError("Use a bounded sequence of CHORD events.")
+    at_tick = [(e.event_id, (e.payload if isinstance(e.payload, ChordDefinition) else parse_chord(e.payload, convention)).pitch_class_set)
+               for e in harmony if e.start_tick <= tick < e.end_tick]
+    candidates = ((midi, tuple(identity for identity, pcs in at_tick if midi % 12 in pcs))
+                  for midi in sorted(range(low, high + 1), key=lambda n: (abs(n - near_midi), n)))
+    return tuple((midi, positions) for midi, positions in candidates if positions)
+
+
+def compare_motifs(left: Sequence[TimelineEvent], right: Sequence[TimelineEvent]) -> tuple[bool, bool, bool]:
+    """Compare signed intervals, relative onsets and durations for transposition-aware motifs."""
+    a, b = (sorted(events, key=lambda event: event.start_tick) for events in (left, right))
+    la, lb = analyze_melody(a), analyze_melody(b)
+    if not a or not b:
+        raise ValueError("Supply two nonempty monophonic motifs.")
+    return (
+        tuple(step.semitones for step in la.steps) == tuple(step.semitones for step in lb.steps),
+        tuple((e.start_tick-a[0].start_tick, e.duration_ticks) for e in a)
+        == tuple((e.start_tick-b[0].start_tick, e.duration_ticks) for e in b),
+        la.contour == lb.contour,
+    )
