@@ -15,6 +15,15 @@
 # Ein CRLF-Pre-commit-Hook (`#!/bin/sh\r`) ließ sich unter macOS nicht starten.
 *.sh text eol=lf
 scripts/git-hooks/* text eol=lf
+LICENSE text eol=lf
+VERSION text eol=lf
+
+# Glide Shell & Bento byte- und zeilenenden-stabil halten (analog zu Glide & Chess & Chains).
+glide_shell/** text eol=lf
+glide_shell/brand_assets/*.png binary
+glide_bento/** text eol=lf
+glide_bento/BENTO_DESIGN_CONTRACT.md whitespace=-blank-at-eol
+GLIDE_INTEGRATION_MANIFEST.json text eol=lf
 
 # Binärformate nie konvertieren und nicht textuell mergen.
 *.png binary

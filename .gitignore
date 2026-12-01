@@ -273,3 +273,23 @@ credentials.json
 
 # Local Glide 1.0.2 reference checkout (not part of the STEPS repo or runtime wheel)
 /src/Glide-Shell-Framework/
+
+# --- Sicherheit: Schlüssel, Zertifikate, Zugangsdaten (analog zu Glide) -----
+.env
+.env.*
+.envrc
+.netrc
+.pypirc
+*.p8
+*.p12
+*.pfx
+*.cer
+*.crt
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile
+*credentials*.json
+*secret*.json
+*token*.txt
+*.tmp
