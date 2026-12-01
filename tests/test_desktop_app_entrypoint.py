@@ -425,17 +425,8 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             window.file_menu.invoke(0)
             prompt.reset_mock()
             prompt.return_value = None
-            window.chord_entry.delete(0, tk.END)
-            window.chord_entry.insert(0, "!")
-            window.update_btn.invoke()
-            errors.assert_called_once()
-            self.assertFalse(controller.session.is_dirty)
-            errors.reset_mock()
-
-            window.chord_entry.delete(0, tk.END)
-            window.chord_entry.insert(0, "Dm7")
-            window.update_btn.invoke()
-            self.assertTrue(controller.session.is_dirty)
+            self.assertEqual(controller.session.chords, [])
+            self.assertEqual(window.update_btn.cget("state"), "disabled")
             window.chord_entry.focus_force()
             root.update()
             window.file_menu.invoke(4)
@@ -547,10 +538,6 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             self.assertIsNone(menu.index(tk.END))
             field.set("jazz")
             field.flush()
-            button(library, "library.load").invoke()
-            self.assertTrue(library.winfo_exists())
-            self.assertEqual(controller.session.chords[0], "Dm7")
-            prompt.return_value = False
             button(library, "library.load").invoke()
             self.assertFalse(library.winfo_exists())
             self.assertEqual(controller.session.chords, ["Dm7", "G7", "Cmaj7"])
@@ -887,6 +874,7 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
 
             reopened.controller.set_chord(0, "Cm")
             dirty_state = session.state
+            prompt.return_value = False
             with (
                 patch("app.ui.main_window.filedialog.askopenfilename", return_value=str(future_path)),
                 self.assertLogs("app.ui.main_window", level="WARNING"),

@@ -381,7 +381,7 @@ class TestWorkbenchSessionIntegration(unittest.TestCase):
         self.assertEqual(wb.chord_info(4).symbol, "Am")
         self.controller.new_project()
         wb.sync()
-        self.assertEqual(wb.chord_info().symbol, self.controller.session.chords[wb.selected_index])
+        self.assertIsNone(wb.chord_info())
         replacement = ProgressionSession(["E"], key_root="E")
         self.controller._session = replacement
         wb.sync()

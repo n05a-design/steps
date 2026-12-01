@@ -177,12 +177,9 @@ class ProgressionSession:
         return True
 
     def reset_to_defaults(self) -> None:
-        """Replaces the active session with a clean default project."""
-        init_state = SessionState()
-        init_state.chord_event_timings = [
-            (index * init_state.chord_duration_ticks, init_state.chord_duration_ticks)
-            for index in range(len(init_state.chords))
-        ]
+        """Replaces the active session with a genuinely empty project."""
+        init_state = SessionState(chords=[], title="My Progression")
+        init_state.chord_event_timings = []
         self._undo_stack = UndoStack[SessionState](init_state, max_depth=50)
         self.last_load_recovered_from_backup = False
         self.last_loaded_backup_path = None
@@ -366,9 +363,7 @@ class ProgressionSession:
         return new_index
 
     def remove_chord(self, index: int) -> None:
-        """Removes chord at index. Requires at least one chord to remain."""
-        if len(self.chords) <= 1:
-            raise ValueError("Progression must contain at least one chord.")
+        """Removes one chord event, including the final event."""
         if not (0 <= index < len(self.chords)):
             raise IndexError(f"Chord index {index} out of range")
         new_chords = list(self.chords)

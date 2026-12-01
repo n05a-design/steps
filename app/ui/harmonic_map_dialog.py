@@ -1,0 +1,277 @@
+"""STEPS Harmonic Map: deterministic composition and preview workspace."""
+
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import messagebox
+from typing import Callable
+
+from app.i18n import LocaleManager
+from app.ui.dialog_support import ModalDialog, configure_readonly_preview
+from app.ui.session_controller import ProgressionSessionController
+from app.ui.theme import ThemeManager, apply_window_geometry, create_button
+from src.steps.progression.harmonic_map import HARMONIC_MAP_MODES, HarmonicMapNode
+
+
+TONIC_OPTIONS = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+TONIC_OPTIONS_DE = ("C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H")
+
+
+class HarmonicMapDialog(ModalDialog):
+    def __init__(
+        self,
+        parent: tk.Misc,
+        controller: ProgressionSessionController,
+        i18n: LocaleManager,
+        theme: ThemeManager,
+        on_project_change: Callable[[int | None], None] | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.controller = controller
+        self.i18n = i18n
+        self.theme = theme
+        self.on_project_change = on_project_change
+        self.selected_node: HarmonicMapNode | None = None
+
+        self.window.title(i18n.translate("harmony.map.title"))
+        apply_window_geometry(self.window, 920, 680, 760, 520)
+        self.window.minsize(720, 500)
+        colors = theme.colors
+        spacing = theme.spacing
+        self.window.configure(bg=colors.bg_window)
+
+        context = tk.Frame(self.window, bg=colors.bg_surface, padx=spacing.md, pady=spacing.sm)
+        context.pack(fill=tk.X, padx=spacing.md, pady=(spacing.md, spacing.sm))
+        tk.Label(
+            context, text=i18n.translate("harmony.tonic"), fg=colors.text_primary,
+            bg=colors.bg_surface,
+        ).pack(side=tk.LEFT, padx=(0, spacing.xs))
+        tonic_options = TONIC_OPTIONS_DE if controller.session.convention == "DE" else TONIC_OPTIONS
+        self.tonic_var = tk.StringVar(context, value=self.controller.session.key_root)
+        self.tonic_menu = tk.OptionMenu(context, self.tonic_var, *tonic_options, command=self._refresh_map)
+        self.tonic_menu.configure(bg=colors.bg_active, fg=colors.text_primary, highlightthickness=0)
+        self.tonic_menu.pack(side=tk.LEFT, padx=(0, spacing.md))
+        tk.Label(
+            context, text=i18n.translate("harmony.mode"), fg=colors.text_primary,
+            bg=colors.bg_surface,
+        ).pack(side=tk.LEFT, padx=(0, spacing.xs))
+        self.mode_var = tk.StringVar(context, value="aeolian" if controller.session.is_minor else "ionian")
+        self.mode_menu = tk.OptionMenu(context, self.mode_var, *HARMONIC_MAP_MODES, command=self._refresh_map)
+        self.mode_menu.configure(bg=colors.bg_active, fg=colors.text_primary, highlightthickness=0)
+        self.mode_menu.pack(side=tk.LEFT)
+
+        body = tk.Frame(self.window, bg=colors.bg_window)
+        body.pack(fill=tk.BOTH, expand=True, padx=spacing.md, pady=(0, spacing.md))
+        body.columnconfigure(0, weight=3)
+        body.columnconfigure(1, weight=2)
+        body.rowconfigure(0, weight=1)
+
+        self.map_frame = theme.make_surface_card(body, radius=theme.corner_radius, padding=spacing.sm)
+        self.map_frame.grid(row=0, column=0, sticky="nsew", padx=(0, spacing.sm))
+        self.map_canvas = tk.Canvas(
+            self.map_frame.inner, bg=colors.bg_surface, highlightthickness=0,
+            takefocus=True,
+        )
+        self.map_canvas.pack(fill=tk.BOTH, expand=True)
+        self.map_canvas.bind("<Configure>", lambda _event: self._draw_map())
+        self.map_canvas.bind("<Left>", lambda event: self._move_selection(-1))
+        self.map_canvas.bind("<Right>", lambda event: self._move_selection(1))
+        self.map_canvas.bind("<Up>", lambda event: self._move_selection(-1))
+        self.map_canvas.bind("<Down>", lambda event: self._move_selection(1))
+        self.map_canvas.bind("<Return>", lambda event: self._apply_selected())
+        self.node_list = tk.Listbox(
+            self.map_frame.inner,
+            height=7,
+            exportselection=False,
+            activestyle="dotbox",
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+            selectbackground=colors.harmonic_tonic,
+            selectforeground=colors.text_inverted,
+            highlightthickness=2,
+            highlightbackground=colors.bg_surface,
+            highlightcolor=colors.border_focus,
+            font=theme.font_spec(theme.typography.size_sm),
+        )
+        self.node_list.pack(fill=tk.X, pady=(spacing.xs, 0))
+        self.node_list.bind("<<ListboxSelect>>", self._list_selection)
+        self.node_list.bind("<Return>", lambda _event: self._apply_selected())
+        self.legend = tk.Label(
+            self.map_frame.inner,
+            text=i18n.translate("harmony.legend"),
+            bg=colors.bg_surface,
+            fg=colors.text_secondary,
+            font=theme.font_spec(theme.typography.size_sm),
+            wraplength=520,
+            justify=tk.LEFT,
+        )
+        self.legend.pack(fill=tk.X, pady=(spacing.xs, 0))
+
+        detail_frame = theme.make_surface_card(body, radius=theme.corner_radius, padding=spacing.sm)
+        detail_frame.grid(row=0, column=1, sticky="nsew")
+        self.detail_text = tk.Text(
+            detail_frame.inner, wrap=tk.WORD, relief=tk.FLAT, bd=0,
+            bg=colors.bg_surface, fg=colors.text_primary,
+            font=theme.font_spec(theme.typography.size_sm),
+            padx=spacing.sm, pady=spacing.sm,
+        )
+        configure_readonly_preview(self.detail_text, colors)
+        self.detail_text.pack(fill=tk.BOTH, expand=True)
+
+        actions = tk.Frame(detail_frame.inner, bg=colors.bg_surface)
+        actions.pack(fill=tk.X)
+        self.preview_var = tk.BooleanVar(actions, value=True)
+        tk.Label(
+            actions, text=i18n.translate("harmony.preview_only"),
+            bg=colors.bg_surface, fg=colors.text_secondary,
+        ).pack(side=tk.LEFT)
+        self.apply_button = create_button(
+            actions, text=i18n.translate("harmony.apply"),
+            command=self._apply_selected,
+            bg=colors.harmonic_tonic, fg=colors.text_inverted,
+            hover_bg=colors.harmonic_tonic, relief=tk.FLAT, padx=spacing.sm,
+            state=tk.DISABLED,
+        )
+        self.apply_button.pack(side=tk.RIGHT)
+        close_button = create_button(
+            actions, text=i18n.translate("library.close"), command=self._close,
+            bg=colors.bg_active, fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover, relief=tk.FLAT, padx=spacing.sm,
+        )
+        close_button.pack(side=tk.RIGHT, padx=(0, spacing.xs))
+
+        self._refresh_map()
+        self._show(self.map_canvas)
+
+    def _close(self) -> None:
+        ModalDialog._close(self)
+
+    def _refresh_map(self, _value: str | None = None) -> None:
+        try:
+            if self.controller.session.convention == "DE":
+                tonic = self.tonic_var.get()
+                convert = {"C#": "Cis", "Eb": "Es", "F#": "Fis", "Ab": "As", "Bb": "B"}
+                tonic = convert.get(tonic, tonic)
+            else:
+                tonic = self.tonic_var.get()
+            self.harmonic_map = self.controller.set_harmonic_preview_context(
+                tonic, self.mode_var.get(),
+            )
+        except Exception as exc:
+            messagebox.showerror(
+                self.i18n.translate("harmony.error.title"),
+                str(exc),
+                parent=self.window,
+            )
+            return
+        self.selected_node = self.harmonic_map.nodes[0]
+        self.node_list.delete(0, tk.END)
+        for node in self.harmonic_map.nodes:
+            self.node_list.insert(
+                tk.END,
+                f"{node.roman_seventh}  ·  {node.seventh_symbol}",
+            )
+        self.node_list.selection_clear(0, tk.END)
+        self.node_list.selection_set(0)
+        self.node_list.activate(0)
+        self._draw_map()
+        self._select_node(self.selected_node.degree)
+
+    def _list_selection(self, _event: tk.Event | None = None) -> str:
+        selection = self.node_list.curselection()
+        if selection:
+            self._select_node(selection[0] + 1)
+        return "break"
+
+    def _draw_map(self) -> None:
+        canvas = self.map_canvas
+        canvas.delete("all")
+        width = max(canvas.winfo_width(), 300)
+        height = max(canvas.winfo_height(), 300)
+        colors = self.theme.colors
+        nodes = self.harmonic_map.nodes
+        positions = (
+            (0.50, 0.18), (0.25, 0.32), (0.75, 0.32),
+            (0.18, 0.58), (0.82, 0.58), (0.32, 0.82), (0.68, 0.82),
+        )
+        for index, node in enumerate(nodes):
+            x, y = positions[index]
+            px, py = int(width * x), int(height * y)
+            selected = self.selected_node is not None and node.degree == self.selected_node.degree
+            fill = colors.harmonic_tonic if selected else (
+                colors.harmonic_dominant if node.relation == "TONIC" else colors.bg_active
+            )
+            outline = colors.border_focus if selected else colors.card_border
+            canvas.create_oval(px - 44, py - 44, px + 44, py + 44, fill=fill, outline=outline, width=3)
+            canvas.create_text(
+                px, py - 8, text=node.symbol,
+                fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_primary,
+                font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
+            )
+            canvas.create_text(
+                px, py + 16, text=node.roman_triad,
+                fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_secondary,
+                font=self.theme.font_spec(self.theme.typography.size_sm),
+            )
+            canvas.tag_bind(
+                canvas.find_all()[-1],
+                "<Button-1>",
+                lambda _event, degree=node.degree: self._select_node(degree),
+            )
+            canvas.tag_bind(
+                canvas.find_all()[-2],
+                "<Button-1>",
+                lambda _event, degree=node.degree: self._select_node(degree),
+            )
+
+    def _move_selection(self, delta: int) -> str:
+        if self.selected_node is None:
+            degree = 1
+        else:
+            degree = self.selected_node.degree - 1
+            degree = (degree + delta) % 7 + 1
+        self._select_node(degree)
+        return "break"
+
+    def _select_node(self, degree: int) -> None:
+        self.selected_node = next(node for node in self.harmonic_map.nodes if node.degree == degree)
+        if 0 <= degree - 1 < self.node_list.size():
+            self.node_list.selection_clear(0, tk.END)
+            self.node_list.selection_set(degree - 1)
+            self.node_list.activate(degree - 1)
+            self.node_list.see(degree - 1)
+        self.controller.set_preview_chord(self.selected_node.seventh_symbol)
+        self.apply_button.configure(state=tk.NORMAL)
+        t = self.i18n.translate
+        common = " · ".join(str(pc) for pc in self.selected_node.pitch_classes)
+        text = "\n".join((
+            t("harmony.detail.degree", roman=self.selected_node.roman_seventh),
+            t("harmony.detail.symbol", symbol=self.selected_node.seventh_symbol),
+            t("harmony.detail.relation", relation=self.selected_node.relation),
+            t("harmony.detail.pcs", pcs=common),
+            t("harmony.detail.scale", scale=" - ".join(self.harmonic_map.scale_notes)),
+        ))
+        self.detail_text.configure(state=tk.NORMAL)
+        self.detail_text.delete("1.0", tk.END)
+        self.detail_text.insert("1.0", text)
+        self.detail_text.configure(state=tk.DISABLED)
+        self._draw_map()
+
+    def _apply_selected(self, _event: tk.Event | None = None) -> str:
+        if self.selected_node is None:
+            return "break"
+        try:
+            symbol = self.controller.apply_harmonic_chord()
+        except (ValueError, Exception) as exc:
+            messagebox.showerror(
+                self.i18n.translate("harmony.error.title"),
+                str(exc),
+                parent=self.window,
+            )
+            return "break"
+        if self.on_project_change is not None:
+            self.on_project_change(len(self.controller.session.chords) - 1)
+        self.detail_text.configure(state=tk.NORMAL)
+        self.detail_text.insert(tk.END, "\n\n" + self.i18n.translate("harmony.added", symbol=symbol))
+        self.detail_text.configure(state=tk.DISABLED)
+        return "break"

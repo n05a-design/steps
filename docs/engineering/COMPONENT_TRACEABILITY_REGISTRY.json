@@ -89,6 +89,27 @@
       "known_limits": "Recommendations, learning-pilot, and musical-integration require human domain sign-off."
     },
     {
+      "id": "COMP-HARMONIC-MAP",
+      "category": "productive_core",
+      "package_root": "src/steps/progression",
+      "implementation_path": "src/steps/progression/harmonic_map.py",
+      "public_symbols": ["HarmonicMap", "HarmonicMapNode", "build_harmonic_map"],
+      "purpose": "Deterministic diatonic harmonic-map projections for composition exploration.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-PROGRESSION"],
+      "io_contract": "Tonic, supported mode and notation convention -> immutable map nodes and scale symbols",
+      "error_states": ["ValueError on unsupported mode", "MusicTheoryError on invalid tonic or spelling"],
+      "canonical_docs": ["docs/IMPLEMENTATION.md"],
+      "tests": ["tests/test_harmonic_map.py"],
+      "implementation_revision": "faaf2110ca142338b8adcaa448d30d3fd2abf8f4",
+      "last_tested_revision": "faaf2110ca142338b8adcaa448d30d3fd2abf8f4",
+      "verified_date": "2026-12-01",
+      "technical_status": "CORRECTED_AND_TESTED",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "BLOCKED",
+      "known_limits": "Seven diatonic modes are implemented; secondary dominants and modal interchange require supported domain evidence."
+    },
+    {
       "id": "COMP-KEYBOARD",
       "category": "productive_core",
       "package_root": "src/steps/keyboard",
