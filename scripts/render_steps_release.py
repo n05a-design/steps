@@ -50,6 +50,7 @@ def render(root: Path, revision: str, artifacts: dict[str, Path]) -> str:
         raise ValueError("Supply at least one asset of a supported kind")
 
     downloads, checksums, installation = [], [], []
+    expected_digests = {}
     for kind, (label, pattern) in ASSETS.items():
         if kind not in artifacts:
             continue
@@ -59,6 +60,7 @@ def render(root: Path, revision: str, artifacts: dict[str, Path]) -> str:
             raise ValueError(f"Missing, empty or incorrectly named artifact; expected {expected}")
         with path.open("rb") as handle:
             digest = file_digest(handle, "sha256").hexdigest()
+        expected_digests[path.name] = digest
         downloads.append(f"| {label} | [`{path.name}`]({REPO}/releases/download/v{app_version}/{path.name}) |")
         checksums.append(f"| `{path.name}` | `{digest}` |")
         installation.append(f"- {INSTALL[kind]}")
@@ -83,6 +85,17 @@ def render(root: Path, revision: str, artifacts: dict[str, Path]) -> str:
     body = template.substitute(values)
     if re.search(r"\$\{?[A-Za-z_]\w*|\b(?:TODO|TBD)\b|\b(?:signed|notarized)\b", body, re.I):
         raise ValueError("Release draft contains a placeholder or unverified signing claim")
+    if f'<h1 align="center">STEPS {app_version}</h1>' not in body:
+        raise ValueError("Release draft has the wrong product or version title")
+    if f"[Mozilla Public License 2.0]({ref}/LICENSE)" not in body:
+        raise ValueError("Release draft is missing the STEPS license link")
+    download_links = re.findall(r"https://github\.com/[^\s)<>]+/releases/download/[^\s)<>]+", body)
+    expected_links = [f"{REPO}/releases/download/v{app_version}/{name}" for name in expected_digests]
+    if download_links != expected_links:
+        raise ValueError("Release draft has unexpected or missing download URLs")
+    for name, digest in expected_digests.items():
+        if f"| `{name}` | `{digest}` |" not in body:
+            raise ValueError(f"Release draft is missing the checksum for {name}")
     return body
 
 

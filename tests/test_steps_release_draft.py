@@ -1,6 +1,7 @@
 """Exercise release-note validation without talking to GitHub."""
 from hashlib import sha256
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 
@@ -39,3 +40,33 @@ class ReleaseDraftTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "empty"):
             render(ROOT, "a" * 40, {"wheel": self.wheel})
 
+
+    def test_defective_template_and_missing_brand_resource_are_rejected(self):
+        root = self.release_dir / "repo"
+        template_name = "templates/steps_release.md.in"
+        logo_name = "glide_shell/brand_assets/steps.png"
+        for name in ("LICENSE", "CHANGELOG.md", "VERSION", "pyproject.toml", template_name,
+                     logo_name, "glide_shell/brand_assets/glide.png", "glide_shell/brand_assets/chess-and-chains.png"):
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, target)
+        template = root / template_name
+        source = template.read_text(encoding="utf-8")
+        scenarios = (
+            (source + "\nTODO\n", "placeholder"),
+            (source + "\nThis binary is signed.\n", "signing claim"),
+            (source.replace("STEPS $version", "Glide $version", 1), "product or version title"),
+            (source.replace("$checksums", ""), "missing the checksum"),
+            (source.replace("Mozilla Public License 2.0", "Wrong license"), "license link"),
+            (source + "\nhttps://github.com/n05a-design/glide-to-do/releases/download/v1.2.1/Glide.zip\n",
+             "download URLs"),
+        )
+        for unsafe, error in scenarios:
+            with self.subTest(error=error):
+                template.write_text(unsafe, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, error):
+                    render(root, "a" * 40, {"wheel": self.wheel})
+        template.write_text(source, encoding="utf-8")
+        (root / logo_name).unlink()
+        with self.assertRaisesRegex(ValueError, "Missing release resource"):
+            render(root, "a" * 40, {"wheel": self.wheel})
