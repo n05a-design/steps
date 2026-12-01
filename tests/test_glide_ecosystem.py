@@ -111,6 +111,34 @@ class GlideEcosystemDesktop(unittest.TestCase):
         dialogs = [widget for widget in root.winfo_children() if isinstance(widget, tk.Toplevel)]
         self.assertTrue(any("Keyboard" in widget.title() for widget in dialogs))
 
+    def test_resize_updates_only_changed_chrome_and_retains_canvas_surface(self):
+        host = self.open("--workspace", "--language", "en")
+        window, root = host.controller, host.root
+        root.geometry("1030x700")
+        root.update()
+        original_surface = window.toolbar_card.find_withtag("surface")
+        self.assertEqual(len(original_surface), 1)
+
+        with (
+            patch.object(window, "_apply_sidebar_visibility", wraps=window._apply_sidebar_visibility) as sidebar,
+            patch.object(window, "_sync_height_density", wraps=window._sync_height_density) as height,
+            patch.object(window, "sync_header_logo", wraps=window.sync_header_logo) as header,
+        ):
+            root.geometry("1060x720")
+            root.update()
+            sidebar.assert_not_called()
+            height.assert_not_called()
+            header.assert_not_called()
+            self.assertEqual(window.toolbar_card.find_withtag("surface"), original_surface)
+
+            root.geometry("880x800")
+            root.update()
+            sidebar.assert_called_once()
+            height.assert_called_once()
+            header.assert_called_once()
+            self.assertEqual(window.workspace_host.sidebar.winfo_width(), 56)
+            self.assertEqual(window.toolbar_card.find_withtag("surface"), original_surface)
+
     def test_explicit_workspace_and_catalog_in_both_languages(self):
         host = self.open("--workspace", "--language", "de")
         window = host.controller

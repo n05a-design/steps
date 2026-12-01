@@ -1061,15 +1061,20 @@ class StepsMainWindow:
 
     def _apply_sidebar_visibility(self, width: Optional[int] = None) -> None:
         host = getattr(self, "workspace_host", None)
+        mode = self.effective_sidebar_mode(width)
+        self._last_sidebar_mode = mode
         if host is not None:
-            mode = self.effective_sidebar_mode(width)
             sidebar = host.sidebar
+            visible = bool(sidebar.winfo_manager())
             if mode == "hidden":
-                sidebar.pack_forget()
+                if visible:
+                    sidebar.pack_forget()
             else:
                 narrow = mode == "rail"
-                sidebar.configure(width=56 if narrow else 200)
-                if not sidebar.winfo_manager():
+                sidebar_width = 56 if narrow else 200
+                if int(sidebar.cget("width")) != sidebar_width:
+                    sidebar.configure(width=sidebar_width)
+                if not visible:
                     sidebar.pack(side=tk.LEFT, fill=tk.Y, before=host.area.master)
                 for entry in host.registry.ordered():
                     button = host.nav_buttons[entry.id]
@@ -1083,7 +1088,6 @@ class StepsMainWindow:
         if not hasattr(self, "sidebar_frame") or not hasattr(self, "paned"):
             return
         sp = self.theme.spacing
-        mode = self.effective_sidebar_mode(width)
         if mode == "wide":
             self.sidebar_rail_frame.pack_forget()
             self.sidebar_frame.pack(side=tk.LEFT, fill=tk.Y, padx=(0, sp.sm), before=self.paned)
@@ -1218,11 +1222,17 @@ class StepsMainWindow:
         height = getattr(event, "height", 0) or self._current_window_height()
         if width <= 1 or height <= 1:
             return
+        previous_header = self._header_density
+        previous_height = self._height_density
+        previous_sidebar = getattr(self, "_last_sidebar_mode", None)
         self._header_density = layout_policy.header_density(width)
         self._height_density = layout_policy.height_density(height)
-        self.sync_header_logo()
-        self._sync_height_density()
-        self._apply_sidebar_visibility(width=width)
+        if (previous_header == "minimal") != (self._header_density == "minimal"):
+            self.sync_header_logo()
+        if (previous_height == "minimal") != (self._height_density == "minimal"):
+            self._sync_height_density()
+        if self.effective_sidebar_mode(width) != previous_sidebar:
+            self._apply_sidebar_visibility(width=width)
 
     def _init_ui(self) -> None:
         colors = self.theme.colors
@@ -1230,18 +1240,22 @@ class StepsMainWindow:
 
         self.root.configure(bg=colors.bg_window)
 
-        self.shell_frame = tk.Frame(self.root, bg=colors.bg_window, bd=0)
-        self.shell_frame.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=sp.sm)
         if self._startup_workspace is None:
+            self.shell_frame = tk.Frame(self.root, bg=colors.bg_window, bd=0)
             self._build_sidebar()
             parent = self.shell_frame
         else:
             self.workspace_host = WorkspaceHost(
-                self.shell_frame, self._workspace_registry(), theme_roles(self.theme),
+                self.root, self._workspace_registry(), theme_roles(self.theme),
             )
+            self.shell_frame = self.workspace_host
             self.workspace_host.status.pack_forget()
-            self.workspace_host.pack(fill=tk.BOTH, expand=True)
+            self.workspace_host.actionbar.pack_forget()
             parent = self.workspace_host.area
+            # The root allocates the workspace. Editor requests do not need to
+            # propagate back through the workspace during sash or window resize.
+            parent.pack_propagate(False)
+        self.shell_frame.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=sp.sm)
 
         # Main vertical PanedWindow (right workspace + theory split)
         self.paned = tk.PanedWindow(
@@ -1341,7 +1355,6 @@ class StepsMainWindow:
         self._height_density = layout_policy.height_density(h)
         self._apply_sidebar_visibility(width=w)
         self.sync_header_logo()
-        custom_controls.bind_resize(self.root, self._on_window_resize, add="+")
 
         # Add Chord Entry & Button
         self.chord_entry = tk.Entry(
@@ -1769,6 +1782,13 @@ class StepsMainWindow:
         self.detail_text.configure(yscrollcommand=self.detail_scrollbar.set)
         self.detail_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.detail_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self._sync_height_density()
+
+        # A regular toplevel bind also receives every descendant's Configure
+        # event. This bindtag belongs to the window alone.
+        resize_tag = f"StepsWindowResize:{self.root}"
+        self.root.bindtags((*self.root.bindtags(), resize_tag))
+        self.root.bind_class(resize_tag, "<Configure>", self._on_window_resize)
 
     def set_theme_preference(self, preference: str) -> str:
         """Switch UI appearance between themes or OS system mode via glide_shell."""
