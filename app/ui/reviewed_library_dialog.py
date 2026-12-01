@@ -10,7 +10,9 @@ from typing import Callable, Iterable, Literal
 from app.i18n import LocaleManager
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
 from app.ui.session_controller import reviewed_practice_session
-from app.ui.theme import ThemeManager, apply_window_geometry, create_button, style_entry
+from glide_shell.controls import SearchField
+
+from app.ui.theme import ThemeManager, apply_window_geometry, create_button, theme_roles
 from glide_shell.custom_controls import ThemedAutoScrollbar
 from src.steps.progression.engine import ReviewedProgression
 from src.steps.theory.exceptions import MusicTheoryError
@@ -164,16 +166,13 @@ class ReviewedProgressionLibraryDialog(ModalDialog):
             fg=colors.text_secondary,
             font=(typography.font_family_sans, typography.size_sm),
         ).pack(side=tk.LEFT, padx=(0, spacing.sm))
-        self._search_var = tk.StringVar(self.window)
-        self._search_entry = tk.Entry(
-            search_row,
-            textvariable=self._search_var,
-            font=(typography.font_family_sans, typography.size_md),
+        self._search = SearchField(
+            search_row, theme_roles(theme), on_change=self._refresh_list,
+            on_submit=self._focus_results, font=theme.font_spec(theme.typography.size_sm),
         )
-        style_entry(self._search_entry, colors)
-        self._search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        self._search_entry.bind("<Down>", self._focus_results)
-        self._search_var.trace_add("write", self._refresh_list)
+        self._search.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self._search.entry.bind("<Down>", self._focus_results)
+        self._search.entry.bind("<Escape>", self._escape_search)
 
         practice = tk.Frame(top_card.inner, bg=colors.bg_surface)
         practice.pack(fill=tk.X)
@@ -302,10 +301,16 @@ class ReviewedProgressionLibraryDialog(ModalDialog):
         self._load_button.pack(side=tk.RIGHT, padx=(0, spacing.sm))
 
         self._refresh_list()
-        self._show(self._search_entry)
+        self._show(self._search.entry)
 
-    def _refresh_list(self, *_args: object) -> None:
-        query = self._search_var.get()
+    def _escape_search(self, event: tk.Event) -> str:
+        if self._search.get():
+            self._search.clear()
+            self._search.flush()
+            return "break"
+        return self._cancel(event)
+
+    def _refresh_list(self, query: str = "") -> None:
         selected = self._selected
         self._visible_examples = tuple(
             example

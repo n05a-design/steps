@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "project_id": "steps",
+  "canonical_repository": "https://github.com/n05a-design/glide-to-do",
+  "checkpoint": {
+    "path": "manifests/glide/CHECKPOINT.json",
+    "snapshot": "75ec9e4f27811ea072702c1a6ab42e32e9a7034efb8abd27092593723a1f4c27",
+    "source_commit": "93bd1124a8d5e275edbe3d09365154b9ce327049",
+    "shell": "0.12.0",
+    "bento": "0.5.0",
+    "shell_compat_since": "0.6.2",
+    "bento_shell_min": "0.12.0",
+    "glide_system": "1.103",
+    "catalog": "2026.11.29",
+    "shell_manifest": "glide_shell/SHELL_MANIFEST.json",
+    "bento_manifest": "glide_bento/BENTO_MANIFEST.json",
+    "adopted_manifest_sha256": {
+      "shell": "7e564827061ed64fff488b97645bbc1ff307a964039430311c8e4bad5411161d",
+      "bento": "743d85bb63710aefc43e365717da1188371e46de9ea752be2637f659f2322bb8"
+    }
+  },
+  "standards": {
+    "commit": "9ec8f323709de1fe16f89d05de62b21a32e4115a",
+    "provenance": "docs/governance/glide/upstream/PROVENANCE.json",
+    "inventory": "docs/governance/glide/INVENTORY.json",
+    "release_source": "https://github.com/n05a-design/glide-to-do/releases/tag/v1.2.1"
+  },
+  "skills": [
+    "design-richtlinien",
+    "glide-aufbau",
+    "glide-shell",
+    "glide-bento"
+  ],
+  "design_contracts": [
+    "glide_shell/DESIGN_RICHTLINIEN.md",
+    "glide_bento/BENTO_DESIGN_CONTRACT.md",
+    "docs/governance/glide/upstream/DESIGN_RICHTLINIEN.md",
+    "docs/governance/glide/upstream/GLIDE_SHELL_KI_HANDBUCH.md",
+    "docs/governance/glide/upstream/GLIDE_SHELL_FRAMEWORK_KONZEPT.md",
+    "docs/governance/glide/upstream/GLIDE_BENTO_SYSTEM_KONZEPT.md"
+  ],
+  "productive_sites": {
+    "desktop": {
+      "file": "app/main.py",
+      "names": [
+        "create_desktop_host",
+        "StepsMainWindow"
+      ]
+    },
+    "navigation": {
+      "file": "app/ui/main_window.py",
+      "names": [
+        "WorkspaceHost",
+        "StartPage"
+      ]
+    },
+    "home": {
+      "file": "app/ui/ecosystem.py",
+      "names": [
+        "BentoGrid",
+        "BentoCard",
+        "BentoContext",
+        "BentoActions",
+        "BentoMetric",
+        "BentoEmptyState"
+      ]
+    },
+    "catalog": {
+      "file": "app/ui/ecosystem.py",
+      "names": [
+        "PortfolioView",
+        "ecosystem_catalog",
+        "system_info"
+      ]
+    },
+    "gallery": {
+      "file": "app/ui/ecosystem.py",
+      "names": [
+        "ShowcaseRegistry",
+        "SearchField"
+      ]
+    },
+    "settings": {
+      "file": "app/settings.py",
+      "names": [
+        "SettingsRegistry",
+        "Setting"
+      ]
+    }
+  },
+  "retired": [
+    "Default desktop demo progression",
+    "Independent settings value validation",
+    "Legacy flat sidebar in the normal desktop entry point"
+  ],
+  "approved_exceptions": [],
+  "checks": [
+    "python -B scripts/check_glide_integration.py",
+    "python -B -m glide_shell.selftest",
+    "python -B -m glide_bento.selftest",
+    "python -B -m unittest discover -s tests -p test_*.py"
+  ],
+  "release_gates": [
+    "Windows, Linux and macOS package proof where offered",
+    "Musical acceptance workflow",
+    "Design and keyboard acceptance",
+    "All shipped artifacts hashed",
+    "Owner approves draft publication"
+  ],
+  "update_contract": "glide_shell/AKTUALISIERUNG.md",
+  "feedback_contract": "docs/governance/glide/UPSTREAM_REQUESTS.md"
+}

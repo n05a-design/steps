@@ -9,16 +9,45 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Literal, Optional, TYPE_CHECKING
 
 from glide_shell import custom_controls, system_appearance, text_fit, window_geometry
+from glide_shell.color_roles import ThemeProvider
+from glide_shell.software_catalog import load_ecosystem
 
 if TYPE_CHECKING:
     import tkinter as tk
     from tkinter import ttk
 
 TOKENS_PATH = Path(__file__).resolve().parents[2] / "design/tokens/tokens.json"
+
+
+@lru_cache(maxsize=1)
+def ecosystem_catalog():
+    return load_ecosystem()
+
+
+def theme_roles(theme: ThemeManager) -> dict[str, str]:
+    colors = theme.colors
+    mode = "dark" if theme.is_dark else "light"
+    accent = ecosystem_catalog().get("steps").brand_color if theme.accent_choice == "accent" else colors.harmonic_tonic
+    return ThemeProvider(
+        mode=mode,
+        accent=accent,
+        overrides={mode: {
+            "bg": colors.bg_window,
+            "card": colors.bg_surface,
+            "text": colors.text_primary,
+            "muted": colors.text_secondary,
+            "line": colors.border,
+            "input": colors.bg_surface,
+            "input_border": colors.border,
+            "hover": colors.bg_surface_hover,
+            "focus": colors.border_focus,
+        }},
+    ).roles()
 
 
 def _primary_font_family(font_stack: str, fallback: str = "Helvetica") -> str:

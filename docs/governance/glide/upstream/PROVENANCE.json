@@ -1,0 +1,48 @@
+{
+  "repository": "https://github.com/n05a-design/glide-to-do",
+  "commit": "9ec8f323709de1fe16f89d05de62b21a32e4115a",
+  "license": "MPL-2.0",
+  "documents": {
+    "DESIGN_RICHTLINIEN.md": {
+      "upstream": "01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
+      "upstream_sha256": "a4c9e4a603aaa01e7c313b6e4670de09b5de39bd09119090e33b46af95d14603"
+    },
+    "GLIDE_SHELL_KI_HANDBUCH.md": {
+      "upstream": "01_Repository/Glide/docs/GLIDE_SHELL_KI_HANDBUCH.md",
+      "upstream_sha256": "62aa49b75b29f3f86eb28efa28d23df215744bf60f651fcb29e394d6da415c8d"
+    },
+    "GLIDE_SHELL_FRAMEWORK_KONZEPT.md": {
+      "upstream": "01_Repository/Glide/docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md",
+      "upstream_sha256": "159a2d8a5aa7e2c4be4740c0b031bc14c36d5a1b501dfb987fb4d56ecc2d48f1"
+    },
+    "GLIDE_BENTO_SYSTEM_KONZEPT.md": {
+      "upstream": "01_Repository/Glide/docs/GLIDE_BENTO_SYSTEM_KONZEPT.md",
+      "upstream_sha256": "b7618c6c077688de00c13ebbda60d3abaca90f4a66598f63d97506b368267c49"
+    },
+    "ARBEITSRICHTUNG.md": {
+      "upstream": "01_Repository/Glide/docs/ARBEITSRICHTUNG.md",
+      "upstream_sha256": "445cdd4a86541a934192f73ab5cb65ef53e01e29482468fb553252450fb395fe"
+    },
+    "DOKUMENTENPFLEGE.md": {
+      "upstream": "01_Repository/Glide/docs/DOKUMENTENPFLEGE.md",
+      "upstream_sha256": "972c837d77cb3cb90f4274cca411555e67ceb57d526fcf829a0914f8661a2313"
+    },
+    "05_QA_TESTPLAN.md": {
+      "upstream": "01_Repository/Glide/docs/05_QA_TESTPLAN.md",
+      "upstream_sha256": "187b6ef399e2951fd4bb809ccc18b69d4e612c18cb1980316f8d9a309c93bb34"
+    },
+    "07_QA_BERICHT.md": {
+      "upstream": "01_Repository/Glide/docs/07_QA_BERICHT.md",
+      "upstream_sha256": "1b19c443218b2fa79915c771eec5f63f5ad1ccfb739b61b7f848014ff184c10b"
+    },
+    "01_PRODUCT_CONSTRAINTS.md": {
+      "upstream": "01_Repository/Glide/docs/01_PRODUCT_CONSTRAINTS.md",
+      "upstream_sha256": "7e20c40e186ff16aa40605fb5453be5cd6613849476113f5a0d5fd35a73323f8"
+    }
+  },
+  "system_register": {
+    "upstream": "01_Repository/Glide/src/glide/README.md",
+    "sha256": "a0f02c763c47154c5d2c451799bea49117012948e003881cce2ba8acbc0e7434"
+  },
+  "transform": "Relative repository links in adopted guides resolve to local copies or the pinned upstream revision."
+}

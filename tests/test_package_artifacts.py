@@ -68,6 +68,12 @@ class TestPackageArtifacts(unittest.TestCase):
                 self.assertIn("glide_shell/__init__.py", names)
                 self.assertIn("glide_shell/SHELL_MANIFEST.json", names)
                 self.assertIn("glide_shell/LICENSE", names)
+                self.assertIn("glide_shell/ECOSYSTEM_CATALOG.json", names)
+                self.assertIn("glide_bento/BENTO_MANIFEST.json", names)
+                self.assertIn("glide_bento/BENTO_DESIGN_CONTRACT.md", names)
+                for product in ("glide", "steps", "chess-and-chains"):
+                    for extension in ("png", "svg"):
+                        self.assertIn(f"glide_shell/brand_assets/{product}.{extension}", names)
                 self.assertIn("glide_shell/DESIGN_RICHTLINIEN.md", names)
                 self.assertFalse(
                     any("Glide-Shell-Framework" in name for name in names),
@@ -116,14 +122,18 @@ class TestPackageArtifacts(unittest.TestCase):
                     "-c",
                     "import glide_shell; "
                     "from glide_shell import app_host, selftest; "
-                    "assert glide_shell.SHELL_VERSION == '0.6.2'; "
-                    "assert '23 files match manifest' in selftest.check_manifest(); "
+                    "assert glide_shell.SHELL_VERSION == '0.12.0'; "
+                    "assert '47 files match manifest' in selftest.check_manifest(); "
+                    "from glide_bento import BENTO_VERSION; "
+                    "from glide_shell.software_catalog import load_ecosystem; "
+                    "assert BENTO_VERSION == '0.5.0'; "
+                    "assert [p.id for p in load_ecosystem().products()] == ['glide', 'steps', 'chess-and-chains']; "
                     "from app.knowledge import list_reviewed_progressions; "
                     "from app.main import main, create_desktop_host; "
                     "from app.ui.theme import ThemeManager; "
                     "assert isinstance(create_desktop_host(ThemeManager()), app_host.AppHost); "
                     "assert len(list_reviewed_progressions()) == 3; "
-                    "raise SystemExit(main(['--headless']))",
+                    "raise SystemExit(main(['--headless', '--language', 'en']))",
                 ],
                 check=False,
                 cwd=wheel_dir,

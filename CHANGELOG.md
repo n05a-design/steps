@@ -1,8 +1,13 @@
 # Änderungsprotokoll
 
-## Unreleased – 0.8.0-dev (2026-11-29)
+## Unreleased – 0.9.0-dev (2026-11-30)
 
 ### Hinzugefügt / Geändert
+- **E07-A (30.11.2026):** Gemeinsamer Glide-Checkpoint (Shell 0.12.0, Bento 0.5.0),
+  produktive Bento-Startseite, gemeinsame Arbeitsbereichsnavigation sowie Software-
+  und Komponentengalerie. Einstellungen laufen durch das Glide-Register.
+  Der erste Akkord eines leeren Projekts beginnt bei Tick null.
+  [Integrationsstand](docs/governance/glide/ADOPTION_MATRIX.md).
 - **Privater 96-Fälle-Benchmark & Erweiterungspakete E01–E20 / R01–R10 (30.11.2026).** Vollständige Ausführung des privaten 96-Fälle-A/B/C/D-Benchmarks (`live-eb628a00e2c6`, `PRIVATE_PILOT_COMPLETE`, `BLINDED_REVIEW_READY`, `HUMAN_MUSIC_REVIEW_PENDING`) sowie nachgelagerte Implementierung von Tonart-/Pivot-Vergleich, Bass-/Oberstimmen-Generatoren, Phrasen-/Motivtransformationen, SMF-/Musteranalyse, Kompositionstemplates & Constraint-Solver, reversiblen Ausdrucksprofilen, Projektanalyse, Solfège-Übungen, Offline-Arbeitsblättern, Lernanalytik und mehrstufiger Assistenz. [Übergabebericht](docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md)
 - **Erweiterte lokale Musikfunktionen (30.11.2026).** Strukturierte Akkord- und Skalenanalyse, Tonartkandidaten, mehrstufige Akkordvorschläge und rückgängig machbare Variationen, begrenzte zweihändige Voicing-Suche, erzeugte Übungen, Melodie- und Rhythmusanalyse sowie typisierte Headless-Musikanfragen. [Entwicklungsnachweis](docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md)
 - **Dauerhafte MVVE-Mutationsreferenz & providerunabhängige KI-Evaluations-Engine (2026-11-29, Draft-PR #273):**

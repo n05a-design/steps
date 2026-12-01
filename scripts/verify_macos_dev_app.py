@@ -35,6 +35,11 @@ def verify(bundle: Path) -> dict:
     paths = (
         Path("LICENSE"), Path("app/locales/en.json"), Path("app/locales/de.json"),
         Path("design/tokens/tokens.json"), Path("knowledge/sources/registry.yaml"),
+        Path("glide_shell/SHELL_MANIFEST.json"), Path("glide_shell/ECOSYSTEM_CATALOG.json"),
+        Path("glide_shell/LICENSE"), Path("glide_bento/BENTO_MANIFEST.json"),
+        *(path.relative_to(ROOT) for package in ("glide_shell", "glide_bento")
+          for path in sorted((ROOT / package).glob("*.md"))),
+        *(path.relative_to(ROOT) for path in sorted((ROOT / "glide_shell/brand_assets").iterdir()) if path.is_file()),
         Path("src/steps/progression/reviewed_progressions.json"),
         Path("src/steps/progression/reviewed_progression_approvals.json"),
         *(path.relative_to(ROOT) for path in sorted((ROOT / "app/assets/brand").iterdir()) if path.is_file()),

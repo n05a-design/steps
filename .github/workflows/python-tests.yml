@@ -328,6 +328,9 @@ jobs:
       - name: Check active CLI text localization inventory
         run: python -B scripts/check_cli_text_inventory.py --check
 
+      - name: Check Glide snapshot, manifest, and host contract
+        run: python -B scripts/check_glide_integration.py
+
       - name: Check release and version consistency
         run: python -B scripts/check_release_consistency.py --check
 

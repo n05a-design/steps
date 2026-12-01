@@ -86,6 +86,9 @@ class RoundedSurfaceCard(tk.Canvas):
         self.auto_height = auto_height
         self._auto_height_value: Optional[int] = None
         self._draw_pending: Optional[str] = None
+        self._embedded_geometry = None
+        self._surface_style = None
+        self._surface_id = None
 
         self.inner = tk.Frame(self, bg=fill_color, bd=0, highlightthickness=0)
         self._window_id = self.create_window(
@@ -151,19 +154,16 @@ class RoundedSurfaceCard(tk.Canvas):
         pad_y = self._effective_pad_y()
         w = max(self.winfo_width(), pad_x * 2 + 2)
         h = max(self.winfo_height(), pad_y * 2 + 2)
-        try:
-            self.coords(self._window_id, pad_x, pad_y)
-            if self.auto_height:
-                self.itemconfigure(self._window_id, width=max(1, w - pad_x * 2), height=0)
-                self._sync_auto_height()
-            else:
-                self.itemconfigure(
-                    self._window_id,
-                    width=max(1, w - pad_x * 2),
-                    height=max(1, h - pad_y * 2),
-                )
-        except tk.TclError:
-            pass
+        geometry = (pad_x, pad_y, max(1, w - pad_x * 2), 0 if self.auto_height else max(1, h - pad_y * 2))
+        if geometry != self._embedded_geometry:
+            x, y, width, height = geometry
+            try:
+                self.coords(self._window_id, x, y)
+                self.itemconfigure(self._window_id, width=width, height=height)
+                self._embedded_geometry = geometry
+            except tk.TclError:
+                return
+        self._sync_auto_height()
         self._schedule_draw()
 
     def _schedule_draw(self) -> None:
@@ -180,32 +180,28 @@ class RoundedSurfaceCard(tk.Canvas):
 
     def _draw(self) -> None:
         try:
-            self.delete("surface")
             w = max(self.winfo_width(), 4)
             h = max(self.winfo_height(), 4)
             pad = 1
-            if self.radius > 0 and w > self.radius * 2 and h > self.radius * 2:
-                points = custom_controls.rounded_rect_points(
-                    pad, pad, w - pad, h - pad, self.radius
-                )
-                self.create_polygon(
-                    points,
-                    smooth=True,
-                    splinesteps=24,
-                    fill=self.fill_color,
-                    outline=self.outline_color,
-                    width=1,
-                    tags=("surface",),
-                )
+            rounded = self.radius > 0 and w > self.radius * 2 and h > self.radius * 2
+            points = (
+                custom_controls.rounded_rect_points(pad, pad, w - pad, h - pad, self.radius)
+                if rounded else (pad, pad, w - pad, h - pad)
+            )
+            previous = self._surface_style
+            style = (rounded, self.fill_color, self.outline_color)
+            if self._surface_id is None or previous[0] != rounded:
+                self.delete("surface")
+                create = self.create_polygon if rounded else self.create_rectangle
+                options = {"smooth": True, "splinesteps": 24} if rounded else {}
+                self._surface_id = create(points, fill=style[1], outline=style[2], width=1,
+                                          tags=("surface",), **options)
+                self.tag_lower(self._surface_id)
             else:
-                self.create_rectangle(
-                    pad, pad, w - pad, h - pad,
-                    fill=self.fill_color,
-                    outline=self.outline_color,
-                    width=1,
-                    tags=("surface",),
-                )
-            self.tag_lower("surface")
+                self.coords(self._surface_id, *points)
+                if previous != style:
+                    self.itemconfigure(self._surface_id, fill=style[1], outline=style[2])
+            self._surface_style = style
         except tk.TclError:
             pass
 

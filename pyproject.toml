@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "steps-music"
-version = "0.8.0.dev0"
+version = "0.9.0.dev0"
 description = "STEPS – Reine, testbare Musik- & Harmonielehre und Desktop Applikation"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -35,14 +35,15 @@ steps-desktop = "app.start:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["app*", "design*", "glide_shell*", "src*", "knowledge", "knowledge.sources"]
+include = ["app*", "design*", "glide_shell*", "glide_bento*", "src*", "knowledge", "knowledge.sources"]
 exclude = ["tests*", "src.Glide-Shell-Framework*"]
 namespaces = false
 
 [tool.setuptools.package-data]
 app = ["locales/*.json", "assets/brand/*"]
 "design.tokens" = ["tokens.json"]
-glide_shell = ["SHELL_MANIFEST.json", "LICENSE", "*.md"]
+glide_shell = ["*.json", "LICENSE", "*.md", "brand_assets/*.svg", "brand_assets/*.png"]
+glide_bento = ["BENTO_MANIFEST.json", "*.md"]
 "src.steps" = ["py.typed", "progression/*.json"]
 "knowledge.sources" = ["registry.yaml"]
 
