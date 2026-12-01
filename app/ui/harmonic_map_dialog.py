@@ -10,7 +10,11 @@ from app.i18n import LocaleManager
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
 from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, apply_window_geometry, create_button
-from src.steps.progression.harmonic_map import HARMONIC_MAP_MODES, HarmonicMapNode
+from src.steps.progression.harmonic_map import (
+    HARMONIC_MAP_MODES,
+    HarmonicMapNode,
+    harmonic_relationships,
+)
 
 
 TONIC_OPTIONS = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -56,9 +60,35 @@ class HarmonicMapDialog(ModalDialog):
             bg=colors.bg_surface,
         ).pack(side=tk.LEFT, padx=(0, spacing.xs))
         self.mode_var = tk.StringVar(context, value="aeolian" if controller.session.is_minor else "ionian")
-        self.mode_menu = tk.OptionMenu(context, self.mode_var, *HARMONIC_MAP_MODES, command=self._refresh_map)
+        self._mode_labels = {
+            mode: i18n.translate(f"harmony.mode.{mode}")
+            for mode in HARMONIC_MAP_MODES
+        }
+        self.mode_menu = tk.OptionMenu(
+            context,
+            tk.StringVar(context, value=self._mode_labels[self.mode_var.get()]),
+            *(self._mode_labels[mode] for mode in HARMONIC_MAP_MODES),
+            command=self._refresh_mode_choice,
+        )
         self.mode_menu.configure(bg=colors.bg_active, fg=colors.text_primary, highlightthickness=0)
         self.mode_menu.pack(side=tk.LEFT)
+        tk.Label(
+            context, text=i18n.translate("harmony.chord_type"),
+            bg=colors.bg_surface, fg=colors.text_primary,
+        ).pack(side=tk.LEFT, padx=(spacing.md, spacing.xs))
+        self.chord_type_var = tk.StringVar(context, value="seventh")
+        for value, key in (("triad", "harmony.chord_type.triad"), ("seventh", "harmony.chord_type.seventh")):
+            tk.Radiobutton(
+                context,
+                text=i18n.translate(key),
+                variable=self.chord_type_var,
+                value=value,
+                command=self._refresh_map,
+                bg=colors.bg_surface,
+                fg=colors.text_primary,
+                activebackground=colors.bg_surface,
+                selectcolor=colors.harmonic_tonic,
+            ).pack(side=tk.LEFT, padx=(0, spacing.xs))
 
         body = tk.Frame(self.window, bg=colors.bg_window)
         body.pack(fill=tk.BOTH, expand=True, padx=spacing.md, pady=(0, spacing.md))
@@ -146,6 +176,13 @@ class HarmonicMapDialog(ModalDialog):
     def _close(self) -> None:
         ModalDialog._close(self)
 
+    def _refresh_mode_choice(self, label: str) -> None:
+        for mode, translated in self._mode_labels.items():
+            if translated == label:
+                self.mode_var.set(mode)
+                self._refresh_map()
+                return
+
     def _refresh_map(self, _value: str | None = None) -> None:
         try:
             if self.controller.session.convention == "DE":
@@ -167,9 +204,11 @@ class HarmonicMapDialog(ModalDialog):
         self.selected_node = self.harmonic_map.nodes[0]
         self.node_list.delete(0, tk.END)
         for node in self.harmonic_map.nodes:
+            symbol = node.seventh_symbol if self.chord_type_var.get() == "seventh" else node.symbol
+            roman = node.roman_seventh if self.chord_type_var.get() == "seventh" else node.roman_triad
             self.node_list.insert(
                 tk.END,
-                f"{node.roman_seventh}  ·  {node.seventh_symbol}",
+                f"{roman}  ·  {symbol}",
             )
         self.node_list.selection_clear(0, tk.END)
         self.node_list.selection_set(0)
@@ -194,35 +233,35 @@ class HarmonicMapDialog(ModalDialog):
             (0.50, 0.18), (0.25, 0.32), (0.75, 0.32),
             (0.18, 0.58), (0.82, 0.58), (0.32, 0.82), (0.68, 0.82),
         )
+        chord_type = getattr(self, "chord_type_var", None)
+        use_seventh = chord_type is None or chord_type.get() == "seventh"
+        radius = max(34, min(44, int(min(width, height) * 0.09)))
         for index, node in enumerate(nodes):
             x, y = positions[index]
             px, py = int(width * x), int(height * y)
             selected = self.selected_node is not None and node.degree == self.selected_node.degree
+            symbol = node.seventh_symbol if use_seventh else node.symbol
+            roman = node.roman_seventh if use_seventh else node.roman_triad
             fill = colors.harmonic_tonic if selected else (
                 colors.harmonic_dominant if node.relation == "TONIC" else colors.bg_active
             )
             outline = colors.border_focus if selected else colors.card_border
-            canvas.create_oval(px - 44, py - 44, px + 44, py + 44, fill=fill, outline=outline, width=3)
-            canvas.create_text(
-                px, py - 8, text=node.symbol,
+            oval = canvas.create_oval(px - radius, py - radius, px + radius, py + radius, fill=fill, outline=outline, width=3)
+            symbol_text = canvas.create_text(
+                px, py - 8, text=symbol,
                 fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_primary,
                 font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
             )
-            canvas.create_text(
-                px, py + 16, text=node.roman_triad,
+            roman_text = canvas.create_text(
+                px, py + 16, text=roman,
                 fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_secondary,
                 font=self.theme.font_spec(self.theme.typography.size_sm),
             )
-            canvas.tag_bind(
-                canvas.find_all()[-1],
-                "<Button-1>",
-                lambda _event, degree=node.degree: self._select_node(degree),
-            )
-            canvas.tag_bind(
-                canvas.find_all()[-2],
-                "<Button-1>",
-                lambda _event, degree=node.degree: self._select_node(degree),
-            )
+            tag = f"node-{node.degree}"
+            canvas.addtag_withtag(tag, oval)
+            canvas.addtag_withtag(tag, symbol_text)
+            canvas.addtag_withtag(tag, roman_text)
+            canvas.tag_bind(tag, "<Button-1>", lambda _event, degree=node.degree: self._select_node(degree))
 
     def _move_selection(self, delta: int) -> str:
         if self.selected_node is None:
@@ -240,16 +279,33 @@ class HarmonicMapDialog(ModalDialog):
             self.node_list.selection_set(degree - 1)
             self.node_list.activate(degree - 1)
             self.node_list.see(degree - 1)
-        self.controller.set_preview_chord(self.selected_node.seventh_symbol)
+        chord_type = self.chord_type_var.get()
+        symbol = self.selected_node.seventh_symbol if chord_type == "seventh" else self.selected_node.symbol
+        roman = self.selected_node.roman_seventh if chord_type == "seventh" else self.selected_node.roman_triad
+        self.controller.set_preview_chord(
+            symbol,
+            chord_type=chord_type,
+            source="harmonic_map",
+        )
         self.apply_button.configure(state=tk.NORMAL)
         t = self.i18n.translate
         common = " · ".join(str(pc) for pc in self.selected_node.pitch_classes)
+        relationships = harmonic_relationships(
+            self.harmonic_map,
+            degree,
+            chord_type=chord_type,
+        )
+        relation_text = ", ".join(
+            f"{item.to_degree}: {item.shared_count}"
+            for item in relationships
+        )
         text = "\n".join((
-            t("harmony.detail.degree", roman=self.selected_node.roman_seventh),
-            t("harmony.detail.symbol", symbol=self.selected_node.seventh_symbol),
-            t("harmony.detail.relation", relation=self.selected_node.relation),
+            t("harmony.detail.degree", roman=roman),
+            t("harmony.detail.symbol", symbol=symbol),
+            t("harmony.detail.relation", relation=t(f"harmony.relation.{self.selected_node.relation.lower()}")),
             t("harmony.detail.pcs", pcs=common),
             t("harmony.detail.scale", scale=" - ".join(self.harmonic_map.scale_notes)),
+            t("harmony.detail.shared", relationships=relation_text),
         ))
         self.detail_text.configure(state=tk.NORMAL)
         self.detail_text.delete("1.0", tk.END)

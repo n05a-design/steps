@@ -38,6 +38,7 @@ KEY_SCALE = "__project_key__"
 
 class KeyboardMode(str, Enum):
     PROGRESSION = "PROGRESSION"  # follow the selected progression event (read-only preview)
+    HARMONIC_PREVIEW = "HARMONIC_PREVIEW"  # transient harmonic-map chord, never project state
     FREE_INPUT = "FREE_INPUT"  # explore: click keys, see recognition
     PRACTICE = "PRACTICE"  # pilot exercises; never touches the project
 
@@ -81,6 +82,7 @@ class KeyboardWorkbench:
     feedback: Optional[PracticeFeedback] = None
     show_practice_solution: bool = False
     exercises: tuple[Exercise, ...] = field(default_factory=pilot_exercises)
+    preview_symbol: Optional[str] = None
 
     # -- session access ------------------------------------------------------------
     @property
@@ -257,6 +259,19 @@ class KeyboardWorkbench:
                 if comparison is not None:
                     layers.comparison_notes = frozenset(comparison.start)
                     layers.comparison_held = frozenset(comparison.held_pitches)
+        if self.mode is KeyboardMode.HARMONIC_PREVIEW and self.preview_symbol:
+            try:
+                chord = parse_chord(self.preview_symbol, convention=self.convention)
+                voicing = chord.to_voicing(bass_octave=3, voicing_type=self.voicing_type)
+                labeled = label_voicing(chord, voicing)
+                layers.chord_notes = {note.midi: note.role for note in labeled.notes}
+                layers.chord_bass = labeled.bass.midi
+                layers.spellings = {
+                    note.midi: note.spelling for note in labeled.notes if note.spelling is not None
+                }
+            except (MusicTheoryError, ValueError):
+                layers.chord_notes = {}
+                layers.chord_bass = None
         if self.mode is KeyboardMode.FREE_INPUT and self.input.active_notes:
             # Spell entered keys from the first complete reading. Only names are
             # taken over (no role badges), because the reading may be ambiguous.

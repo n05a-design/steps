@@ -28,6 +28,14 @@ class HarmonicMapDomainTests(unittest.TestCase):
             tuple(node.seventh_symbol for node in harmonic_map.nodes),
             ("Cmaj7", "Dm7", "Em7", "Fmaj7", "G7", "Am7", "Bm7b5"),
         )
+        self.assertEqual(
+            tuple(node.roman_triad for node in harmonic_map.nodes),
+            ("I", "ii", "iii", "IV", "V", "vi", "vii°"),
+        )
+        self.assertEqual(
+            tuple(node.roman_seventh for node in harmonic_map.nodes),
+            ("Imaj7", "ii7", "iii7", "IVmaj7", "V7", "vi7", "viiø7"),
+        )
 
     def test_supported_modes_are_explicit_and_deterministic(self):
         first = build_harmonic_map("D", "dorian", "INT")
@@ -76,6 +84,48 @@ class HarmonicMapDomainTests(unittest.TestCase):
                 result = build_harmonic_map(tonic, mode, "INT")
                 self.assertEqual(tuple(node.symbol for node in result.nodes), expected)
 
+    def test_all_seven_modes_have_independent_golden_quality_and_degree_expectations(self):
+        golden = {
+            "ionian": ("I", "ii", "iii", "IV", "V", "vi", "vii°"),
+            "dorian": ("i", "ii", "III", "IV", "v", "vi°", "VII"),
+            "phrygian": ("i", "II", "III", "iv", "v°", "VI", "vii"),
+            "lydian": ("I", "II", "iii", "iv°", "V", "vi", "vii"),
+            "mixolydian": ("I", "ii", "iii°", "IV", "v", "vi", "VII"),
+            "aeolian": ("i", "ii°", "III", "iv", "v", "VI", "VII"),
+            "locrian": ("i°", "II", "iii", "iv", "V", "VI", "vii"),
+        }
+        for mode, expected in golden.items():
+            with self.subTest(mode=mode):
+                result = build_harmonic_map("C", mode, "INT")
+                self.assertEqual(tuple(node.roman_triad for node in result.nodes), expected)
+
+    def test_all_seven_modes_have_independent_golden_seventh_expectations(self):
+        golden = {
+            "ionian": ("Cmaj7", "Dm7", "Em7", "Fmaj7", "G7", "Am7", "Bm7b5"),
+            "dorian": ("Cm7", "Dm7", "Ebmaj7", "F7", "Gm7", "Am7b5", "Bbmaj7"),
+            "phrygian": ("Cm7", "Dbmaj7", "Eb7", "Fm7", "Gm7b5", "Abmaj7", "Bbm7"),
+            "lydian": ("Cmaj7", "D7", "Em7", "F#m7b5", "Gmaj7", "Am7", "Bm7"),
+            "mixolydian": ("C7", "Dm7", "Em7b5", "Fmaj7", "Gm7", "Am7", "Bbmaj7"),
+            "aeolian": ("Cm7", "Dm7b5", "Ebmaj7", "Fm7", "Gm7", "Abmaj7", "Bb7"),
+            "locrian": ("Cm7b5", "Dbmaj7", "Ebm7", "Fm7", "Gbmaj7", "Ab7", "Bbm7"),
+        }
+        for mode, expected in golden.items():
+            with self.subTest(mode=mode):
+                result = build_harmonic_map("C", mode, "INT")
+                self.assertEqual(tuple(node.seventh_symbol for node in result.nodes), expected)
+
+    def test_common_tone_relationships_are_deterministic_and_context_free(self):
+        from src.steps.progression.harmonic_map import harmonic_relationships
+
+        harmonic_map = build_harmonic_map("C", "ionian", "INT")
+        for chord_type in ("triad", "seventh"):
+            for degree in range(1, 8):
+                first = harmonic_relationships(harmonic_map, degree, chord_type=chord_type)
+                second = harmonic_relationships(harmonic_map, degree, chord_type=chord_type)
+                self.assertEqual(first, second)
+                self.assertEqual(len(first), 6)
+                self.assertTrue(all(item.shared_count == len(item.shared_pitch_classes) for item in first))
+
 
 class HarmonicMapControllerTests(unittest.TestCase):
     def test_preview_does_not_mutate_progression_and_apply_is_explicit(self):
@@ -88,6 +138,60 @@ class HarmonicMapControllerTests(unittest.TestCase):
         controller.apply_harmonic_chord()
         self.assertEqual(controller.session.chords, ["C", "G7"])
         self.assertTrue(controller.session.can_undo)
+
+    def test_preview_listener_is_separate_and_project_mutation_is_explicit(self):
+        session = ProgressionSession(initial_chords=["C"], key_root="C")
+        controller = ProgressionSessionController(session)
+        previews = []
+        listener = lambda: previews.append(controller.musical_preview)
+        controller.add_preview_listener(listener)
+        before_state = repr(session.state)
+        before_dirty = session.is_dirty
+        before_revision = controller.revision
+        harmonic_map = controller.set_harmonic_preview_context("C", "ionian")
+        controller.set_preview_chord(
+            harmonic_map.nodes[0].symbol,
+            chord_type="triad",
+            source="harmonic_map",
+        )
+        self.assertEqual(repr(session.state), before_state)
+        self.assertEqual(session.is_dirty, before_dirty)
+        self.assertEqual(controller.revision, before_revision)
+        self.assertEqual(controller.musical_preview.chord_type, "triad")
+        self.assertEqual(controller.musical_preview.selected_symbol, "C")
+        self.assertGreaterEqual(len(previews), 2)
+        controller.remove_preview_listener(listener)
+
+    def test_insert_and_replace_preserve_timing_contract(self):
+        session = ProgressionSession(
+            initial_chords=["C", "G"],
+            key_root="C",
+        )
+        session.set_chord_event_timing(0, 0, 480)
+        session.set_chord_event_timing(1, 480, 480)
+        controller = ProgressionSessionController(session)
+        harmonic_map = controller.set_harmonic_preview_context("C", "ionian")
+        controller.set_preview_chord(
+            harmonic_map.nodes[4].seventh_symbol,
+            chord_type="seventh",
+        )
+        controller.insert_harmonic_chord(1)
+        self.assertEqual(controller.session.chords, ["C", "G7", "G"])
+        timings = controller.session.state.chord_event_timings
+        controller.replace_harmonic_chord(1)
+        self.assertEqual(controller.session.chords[1], "G7")
+        self.assertEqual(controller.session.state.chord_event_timings, timings)
+
+    def test_project_lifecycle_invalidates_preview(self):
+        session = ProgressionSession(initial_chords=["C"], key_root="C")
+        controller = ProgressionSessionController(session)
+        harmonic_map = controller.set_harmonic_preview_context("F", "lydian")
+        controller.set_preview_chord(harmonic_map.nodes[0].seventh_symbol)
+        controller.new_project()
+        preview = controller.musical_preview
+        self.assertIsNone(preview.selected_symbol)
+        self.assertEqual(preview.tonic, "C")
+        self.assertEqual(preview.mode, "ionian")
 
 
 if __name__ == "__main__":

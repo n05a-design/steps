@@ -351,6 +351,15 @@ class TestWorkbenchSessionIntegration(unittest.TestCase):
         wb.view_model()
         self.assertEqual(self.snapshot(), before)
 
+    def test_harmonic_preview_is_transient_and_separate_from_project(self):
+        before = self.snapshot()
+        wb = self.workbench
+        wb.mode = KeyboardMode.HARMONIC_PREVIEW
+        wb.preview_symbol = "Fmaj7"
+        model = wb.view_model()
+        self.assertTrue(model.keys)
+        self.assertEqual(self.snapshot(), before)
+
     def test_unavailable_voicing_is_reported_not_invented(self):
         self.controller.add_chord("C")
         self.workbench.set_voicing_type("DROP2")

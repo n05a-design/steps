@@ -93,7 +93,13 @@
       "category": "productive_core",
       "package_root": "src/steps/progression",
       "implementation_path": "src/steps/progression/harmonic_map.py",
-      "public_symbols": ["HarmonicMap", "HarmonicMapNode", "build_harmonic_map"],
+      "public_symbols": [
+        "HarmonicMap",
+        "HarmonicMapNode",
+        "HarmonicRelationship",
+        "build_harmonic_map",
+        "harmonic_relationships"
+      ],
       "purpose": "Deterministic diatonic harmonic-map projections for composition exploration.",
       "owner_role": "Music Core Engineering",
       "dependencies": ["COMP-THEORY", "COMP-PROGRESSION"],

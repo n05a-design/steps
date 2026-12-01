@@ -98,6 +98,12 @@ def describe_workbench(workbench: KeyboardWorkbench, translate: Callable[..., st
         if workbench.compare_previous:
             lines.extend(_comparison_lines(workbench, translate))
         lines.append(translate("keyboard.info.preview_only"))
+    elif workbench.mode is KeyboardMode.HARMONIC_PREVIEW:
+        if workbench.preview_symbol:
+            lines.append(translate("harmony.keyboard.preview", symbol=workbench.preview_symbol))
+        else:
+            lines.append(translate("harmony.keyboard.harmonic_preview"))
+        lines.append(translate("keyboard.info.preview_only"))
     elif workbench.mode is KeyboardMode.FREE_INPUT:
         lines.extend(_recognition_lines(workbench, translate))
     else:

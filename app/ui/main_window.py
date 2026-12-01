@@ -31,6 +31,7 @@ from app.ui.ecosystem import StartPage, show_action_picker, show_component_galle
 from app.ui.file_feedback import format_project_file_error
 from app.ui.harmonic_inspector import format_beginner_voicings, format_chord_analysis
 from app.ui.harmonic_map_dialog import HarmonicMapDialog
+from app.ui.harmony_workspace import HarmonyWorkspace
 from app.ui.midi_export_dialog import (
     MidiExportOptions,
     MidiExportOptionsDialog,
@@ -884,6 +885,13 @@ class StepsMainWindow:
                 parent, self, lambda: self._show_workspace("workspace"),
             )),
             Workspace("workspace", t("home.progression"), lambda _parent, _host: self.paned),
+            Workspace("harmony", t("home.harmony"), lambda parent, _host: HarmonyWorkspace(
+                parent,
+                controller=self.controller,
+                i18n=self.i18n,
+                theme=self.theme,
+                on_project_change=lambda index: self._refresh_all(selected_index=index),
+            )),
         ))
 
     def _show_workspace(self, workspace: str) -> None:
@@ -900,6 +908,7 @@ class StepsMainWindow:
     def _sidebar_nav_items(self) -> tuple[tuple[str, str, str, object], ...]:
         return (
             ("workspace", "sidebar.nav.workspace", "sidebar.rail.workspace", self._focus_workspace),
+            ("harmony", "sidebar.nav.harmony", "sidebar.rail.harmony", self._on_open_harmony_workspace),
             ("explorer", "sidebar.nav.explorer", "sidebar.rail.explorer", self._on_explore_next),
             ("voice_lab", "sidebar.nav.voice_lab", "sidebar.rail.voice_lab", self._on_open_voice_leading_lab),
             ("keyboard", "sidebar.nav.keyboard", "sidebar.rail.keyboard", self._on_open_keyboard),
@@ -2247,6 +2256,9 @@ class StepsMainWindow:
             on_project_change=lambda index: self._refresh_all(selected_index=index),
             selected_index=self._selected_chord_index(),
         )
+
+    def _on_open_harmony_workspace(self) -> None:
+        self._show_workspace("harmony")
 
     def _on_open_harmonic_map(self) -> HarmonicMapDialog:
         return HarmonicMapDialog(

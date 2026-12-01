@@ -57,6 +57,17 @@ class VoiceLeadingStyleProfile:
     midi_notes: Tuple[Tuple[int, ...], ...]
 
 
+@dataclass(frozen=True)
+class MusicalPreviewContext:
+    """Typed transient state for harmonic and instrument previews."""
+
+    tonic: str
+    mode: str
+    chord_type: Literal["triad", "seventh"]
+    selected_symbol: str | None
+    source: Literal["project", "harmonic_map", "keyboard", "free_input"]
+
+
 class ProgressionSessionController:
     """
     Observable controller mediating between desktop views and progression session.
@@ -66,10 +77,13 @@ class ProgressionSessionController:
     def __init__(self, session: Optional[ProgressionSession] = None):
         self._session = session or ProgressionSession()
         self._listeners: List[Callable[[], None]] = []
+        self._preview_listeners: List[Callable[[], None]] = []
         self._revision = 0
         self._harmonic_tonic = self._session.key_root
         self._harmonic_mode = "aeolian" if self._session.is_minor else "ionian"
         self._preview_chord: str | None = None
+        self._preview_chord_type: Literal["triad", "seventh"] = "seventh"
+        self._preview_source: Literal["project", "harmonic_map", "keyboard", "free_input"] = "project"
 
     @property
     def session(self) -> ProgressionSession:
@@ -89,6 +103,14 @@ class ProgressionSessionController:
         if callback in self._listeners:
             self._listeners.remove(callback)
 
+    def add_preview_listener(self, callback: Callable[[], None]) -> None:
+        if callback not in self._preview_listeners:
+            self._preview_listeners.append(callback)
+
+    def remove_preview_listener(self, callback: Callable[[], None]) -> None:
+        if callback in self._preview_listeners:
+            self._preview_listeners.remove(callback)
+
     def _notify(self) -> None:
         """Notifies registered listeners."""
         self._revision += 1
@@ -97,6 +119,32 @@ class ProgressionSessionController:
                 cb()
             except Exception:
                 logger.exception("Progression session listener callback failed")
+
+    def _notify_preview(self) -> None:
+        for cb in list(self._preview_listeners):
+            try:
+                cb()
+            except Exception:
+                logger.exception("Musical preview listener callback failed")
+
+    @property
+    def musical_preview(self) -> MusicalPreviewContext:
+        return MusicalPreviewContext(
+            tonic=self._harmonic_tonic,
+            mode=self._harmonic_mode,
+            chord_type=self._preview_chord_type,
+            selected_symbol=self._preview_chord,
+            source=self._preview_source,
+        )
+
+    def invalidate_musical_preview(self) -> None:
+        """Reset transient exploration without touching progression, dirty state or undo history."""
+        self._harmonic_tonic = self._session.key_root
+        self._harmonic_mode = "aeolian" if self._session.is_minor else "ionian"
+        self._preview_chord = None
+        self._preview_chord_type = "seventh"
+        self._preview_source = "project"
+        self._notify_preview()
 
     def get_view_model(self) -> Dict[str, Any]:
         """Produces a structured view-model dictionary ready for GUI rendering."""
@@ -192,6 +240,8 @@ class ProgressionSessionController:
 
     def remove_chord(self, index: int) -> None:
         self._session.remove_chord(index)
+        if not self._session.chords:
+            self.invalidate_musical_preview()
         self._notify()
 
     def move_chord(self, index: int, direction: Literal[-1, 1]) -> None:
@@ -207,6 +257,7 @@ class ProgressionSessionController:
         title: Optional[str] = None,
     ) -> None:
         self._session.set_context(key_root, is_minor, bpm, time_signature, title)
+        self.invalidate_musical_preview()
         self._notify()
 
     def set_harmonic_preview_context(self, tonic: str, mode: str) -> HarmonicMap:
@@ -218,6 +269,9 @@ class ProgressionSessionController:
         )
         self._harmonic_tonic = harmonic_map.tonic
         self._harmonic_mode = harmonic_map.mode
+        self._preview_chord = None
+        self._preview_source = "harmonic_map"
+        self._notify_preview()
         return harmonic_map
 
     def get_harmonic_map(self) -> HarmonicMap:
@@ -227,11 +281,20 @@ class ProgressionSessionController:
             convention=self._session.convention,
         )
 
-    def set_preview_chord(self, symbol: str) -> str:
+    def set_preview_chord(
+        self,
+        symbol: str,
+        *,
+        chord_type: Literal["triad", "seventh"] = "seventh",
+        source: Literal["project", "harmonic_map", "keyboard", "free_input"] = "harmonic_map",
+    ) -> str:
         """Stores a transient preview selection without changing the progression."""
         if not isinstance(symbol, str) or not symbol.strip():
             raise ValueError("A valid chord symbol is required.")
         self._preview_chord = symbol
+        self._preview_chord_type = chord_type
+        self._preview_source = source
+        self._notify_preview()
         return symbol
 
     def apply_harmonic_chord(self, position: int | None = None) -> str:
@@ -241,6 +304,29 @@ class ProgressionSessionController:
         symbol = self._preview_chord
         self._session.add_chord(symbol, position=position)
         self._notify()
+        self._preview_source = "project"
+        self._notify_preview()
+        return symbol
+
+    def insert_harmonic_chord(self, position: int) -> str:
+        """Insert the preview at an explicit position and preserve existing event data."""
+        if type(position) is not int or position < 0:
+            raise ValueError("An explicit insertion position is required.")
+        return self.apply_harmonic_chord(position)
+
+    def replace_harmonic_chord(self, index: int) -> str:
+        """Replace one selected progression event with the preview without changing timing."""
+        if type(index) is not int:
+            raise ValueError("A valid progression event index is required.")
+        if not 0 <= index < len(self._session.chords):
+            raise IndexError(f"Chord index {index} out of range")
+        if self._preview_chord is None:
+            raise ValueError("Select a chord in the Harmonic Map before replacing it.")
+        symbol = self._preview_chord
+        self._session.set_chord(index, symbol)
+        self._notify()
+        self._preview_source = "project"
+        self._notify_preview()
         return symbol
 
     def set_chord_event_timing(self, index: int, start_tick: int, duration_ticks: int) -> None:
@@ -249,6 +335,7 @@ class ProgressionSessionController:
 
     def transpose(self, semitones: int) -> None:
         self._session.transpose(semitones)
+        self.invalidate_musical_preview()
         self._notify()
 
     def set_voice_leading_style(self, style: Union[str, VoiceLeadingStyle]) -> None:
@@ -260,15 +347,18 @@ class ProgressionSessionController:
         """Explicitly converts and notifies views when musical notation convention changes."""
         changed = self._session.set_notation_convention(convention)
         if changed:
+            self.invalidate_musical_preview()
             self._notify()
         return changed
 
     def undo(self) -> None:
         self._session.undo()
+        self.invalidate_musical_preview()
         self._notify()
 
     def redo(self) -> None:
         self._session.redo()
+        self.invalidate_musical_preview()
         self._notify()
 
     def save(self, file_path: Path | str) -> Path:
@@ -278,10 +368,12 @@ class ProgressionSessionController:
 
     def load(self, file_path: Path | str) -> None:
         self._session.load_from_file(file_path)
+        self.invalidate_musical_preview()
         self._notify()
 
     def new_project(self) -> None:
         self._session.reset_to_defaults()
+        self.invalidate_musical_preview()
         self._notify()
 
     def new_reviewed_project(
@@ -289,6 +381,7 @@ class ProgressionSessionController:
     ) -> None:
         """Replaces the active session with an independent copy of a published example."""
         self._session = reviewed_practice_session(reviewed, semitones, convention)
+        self.invalidate_musical_preview()
         self._notify()
 
     def midi_voicing_failures(self) -> dict[Adr017Voicing, str]:
