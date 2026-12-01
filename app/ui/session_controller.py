@@ -380,6 +380,7 @@ class ProgressionSessionController:
             raise ValueError("Select a chord in the Harmonic Map before applying it.")
         symbol = self._preview_chord
         self._session.add_chord(symbol, position=position)
+        self._variation = None
         self._notify()
         self._preview_source = "project"
         self._notify_preview()
@@ -401,6 +402,7 @@ class ProgressionSessionController:
             raise ValueError("Select a chord in the Harmonic Map before replacing it.")
         symbol = self._preview_chord
         self._session.set_chord(index, symbol)
+        self._variation = None
         self._notify()
         self._preview_source = "project"
         self._notify_preview()

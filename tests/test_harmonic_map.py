@@ -239,6 +239,15 @@ class HarmonicMapControllerTests(unittest.TestCase):
         self.assertIsNone(controller.creative_variation.variation)
         self.assertEqual(repr(session.state), before_state)
 
+    def test_harmonic_apply_invalidates_variation_preview(self):
+        session = ProgressionSession(initial_chords=["C"], key_root="C")
+        controller = ProgressionSessionController(session)
+        controller.create_variation(semitones=2)
+        harmonic_map = controller.set_harmonic_preview_context("C", "ionian")
+        controller.set_preview_chord(harmonic_map.nodes[4].seventh_symbol)
+        controller.apply_harmonic_chord()
+        self.assertIsNone(controller.creative_variation.variation)
+
     def test_preview_does_not_mutate_progression_and_apply_is_explicit(self):
         session = ProgressionSession(initial_chords=["C"], key_root="C")
         controller = ProgressionSessionController(session)
