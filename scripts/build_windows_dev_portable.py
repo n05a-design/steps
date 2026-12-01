@@ -57,7 +57,7 @@ def build(output: Path) -> Path:
             sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--windowed",
             "--name", "STEPS", "--distpath", str(stage / "dist"),
             "--workpath", str(stage / "work"), "--specpath", str(stage),
-            "--paths", str(ROOT),
+            "--paths", str(ROOT), "--icon", str(ROOT / "app/assets/brand/steps.ico"),
         ]
         for relative in data:
             args += ["--add-data", f"{ROOT / relative}:{relative.parent.as_posix()}"]
