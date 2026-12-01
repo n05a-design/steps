@@ -13,9 +13,10 @@ explicit single pitches of note and interval tasks.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Iterable, Literal, Optional
+from functools import wraps
+from typing import Callable, Iterable, Literal, Optional
 
 from ..theory.chord import parse_chord
 from .model import sorted_unique_notes
@@ -27,6 +28,8 @@ class EvaluationPolicy(str, Enum):
     EXACT_PITCHES = "EXACT_PITCHES"  # same MIDI notes, nothing else (note / interval / voicing tasks)
     PITCH_CLASSES = "PITCH_CLASSES"  # any octave and doubling, all tones present, no foreign tone
     PITCH_CLASSES_WITH_BASS = "PITCH_CLASSES_WITH_BASS"  # as above plus required lowest pitch class
+    ORDERED_PITCH_CLASSES = "ORDERED_PITCH_CLASSES"  # a sequence of MIDI notes in performance order
+    ONSET_TICKS = "ONSET_TICKS"  # headless rhythm practice: sorted absolute tick positions
 
 
 class Verdict(str, Enum):
@@ -50,6 +53,7 @@ class Exercise:
     chord_symbol: Optional[str] = None  # INT symbol the expectation was derived from
     hint_keys: tuple[str, ...] = ()
     knowledge_refs: tuple[str, ...] = ()  # knowledge module ids, e.g. "M04"
+    expected_onsets: tuple[int, ...] = field(default=(), kw_only=True)
     review_status: ReviewStatus = "AI_DRAFT_UNREVIEWED"
     publishable: bool = False
     version: int = 1
@@ -65,8 +69,15 @@ class Exercise:
             raise ValueError("Expected pitch classes must be integers in 0..11.")
         if self.policy is EvaluationPolicy.EXACT_PITCHES and not self.expected_pitches:
             raise ValueError("EXACT_PITCHES exercises need expected_pitches.")
-        if self.policy is not EvaluationPolicy.EXACT_PITCHES and not self.expected_pitch_classes:
+        if self.policy in (EvaluationPolicy.PITCH_CLASSES, EvaluationPolicy.PITCH_CLASSES_WITH_BASS,
+                           EvaluationPolicy.ORDERED_PITCH_CLASSES) and not self.expected_pitch_classes:
             raise ValueError("Pitch-class exercises need expected_pitch_classes.")
+        if self.policy is EvaluationPolicy.ONSET_TICKS:
+            if (not self.expected_onsets or any(type(t) is not int or t < 0 for t in self.expected_onsets)
+                    or tuple(sorted(set(self.expected_onsets))) != self.expected_onsets):
+                raise ValueError("Rhythm exercises need unique ascending nonnegative onset ticks.")
+        elif self.expected_onsets:
+            raise ValueError("Only rhythm exercises may specify expected onsets.")
         if self.policy is EvaluationPolicy.PITCH_CLASSES_WITH_BASS and self.expected_bass_pitch_class is None:
             raise ValueError("Bass exercises need expected_bass_pitch_class.")
         if self.expected_bass_pitch_class is not None and (
@@ -106,12 +117,50 @@ class PracticeFeedback:
     extra_pitches: tuple[int, ...] = ()
     bass_correct: Optional[bool] = None
     message_key: str = ""
+    correct_onsets: tuple[int, ...] = ()
+    missing_onsets: tuple[int, ...] = ()
+    extra_onsets: tuple[int, ...] = ()
+    order_correct: bool | None = None
 
     @property
     def is_correct(self) -> bool:
         return self.verdict is Verdict.CORRECT
 
 
+def _with_sequence_policies(
+    evaluate_pitches: Callable[[Exercise, Iterable[int]], PracticeFeedback],
+) -> Callable[[Exercise, Iterable[int]], PracticeFeedback]:
+    """Add sequence policies at the entry point while retaining the pitch-set evaluator."""
+    @wraps(evaluate_pitches)
+    def evaluate_answer(exercise: Exercise, played: Iterable[int]) -> PracticeFeedback:
+        if exercise.policy is EvaluationPolicy.ONSET_TICKS:
+            onsets = tuple(played)
+            if any(type(t) is not int or t < 0 for t in onsets) or tuple(sorted(set(onsets))) != onsets:
+                raise ValueError("Rhythm answers must use unique ascending nonnegative onset ticks.")
+            expected, observed = set(exercise.expected_onsets), set(onsets)
+            common = expected & observed
+            verdict = (Verdict.CORRECT if observed == expected else Verdict.EMPTY if not observed else
+                       Verdict.PARTIAL if common else Verdict.INCORRECT)
+            return PracticeFeedback(exercise.exercise_id, verdict, (), (), (), (),
+                                    message_key=f"practice.feedback.rhythm_{verdict.value.lower()}",
+                                    correct_onsets=tuple(sorted(common)), missing_onsets=tuple(sorted(expected-observed)),
+                                    extra_onsets=tuple(sorted(observed-expected)))
+        if exercise.policy is EvaluationPolicy.ORDERED_PITCH_CLASSES:
+            ordered = tuple(played)
+            plain = replace(exercise, policy=EvaluationPolicy.PITCH_CLASSES)
+            feedback = evaluate_pitches(plain, ordered)
+            if feedback.verdict is Verdict.EMPTY:
+                return feedback
+            correct = tuple(n % 12 for n in ordered) == exercise.expected_pitch_classes
+            if feedback.is_correct and not correct:
+                return replace(feedback, verdict=Verdict.PARTIAL, order_correct=False,
+                               message_key="practice.feedback.wrong_order")
+            return replace(feedback, order_correct=correct)
+        return evaluate_pitches(exercise, played)
+    return evaluate_answer
+
+
+@_with_sequence_policies
 def evaluate(exercise: Exercise, played: Iterable[int]) -> PracticeFeedback:
     notes = sorted_unique_notes(played)
     played_pcs = {n % 12 for n in notes}

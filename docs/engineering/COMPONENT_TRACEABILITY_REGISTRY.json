@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_date": "2026-11-29",
+  "updated_date": "2026-11-30",
   "base_main_sha": "c00c7aaea3ec72ad908d24b30338d84d39105413",
   "last_full_suite_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
   "allowed_statuses": {
@@ -37,8 +37,14 @@
     "--dry-run",
     "--preflight",
     "--check-server",
-    "--score-reviews"
+    "--score-reviews",
+    "--questions",
+    "--out-dir",
+    "--repeats"
   ],
+  "cli_flags_ps1_exemptions": {
+    "--ceiling-usd": "Cloud budget option; the wrapper always selects the local LM Studio provider."
+  },
   "components": [
     {
       "id": "COMP-THEORY",
@@ -263,7 +269,7 @@
       "error_states": ["ValueError on SHA-256/schema/ID/path tampering", "NOT_APPLICABLE on ambiguous relocation", "Exit 1 on REVIEW_REQUIRED under --strict-generated"],
       "canonical_docs": ["docs/IMPLEMENTATION.md", "tests/fixtures/mvve/README.md"],
       "tests": ["tests/test_music_audit_harness.py"],
-      "implementation_revision": "ec97eb3",
+      "implementation_revision": "ec97eb385eb3abaf5acb20eb4f1ffe88d1bc20b1",
       "last_tested_revision": "a7bf1fb72852ad76558e5ead79bf8fbcfcaf79e2",
       "verified_date": "2026-11-29",
       "technical_status": "CORRECTED_AND_TESTED",
@@ -312,6 +318,628 @@
       "empirical_status": "NOT_RUN",
       "domain_release_status": "INTERNAL_TOOL_ONLY",
       "known_limits": "Requires Windows PowerShell 5.1+ and LM Studio running on 127.0.0.1:1234."
+    },
+    {
+      "id": "COMP-CHORD-INSPECTION",
+      "category": "headless_development",
+      "package_root": "src/steps/keyboard",
+      "implementation_path": "src/steps/keyboard/harmony.py",
+      "public_symbols": [
+        "ChordInspection",
+        "inspect_chord",
+        "ChordRelationship",
+        "compare_chords",
+        "chord_scale_fit"
+      ],
+      "purpose": "Chord and concrete voicing descriptions and comparisons.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-KEYBOARD",
+        "COMP-THEORY"
+      ],
+      "io_contract": "ChordDefinition + optional MIDI realization -> typed report",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_theory.py"
+      ],
+      "implementation_revision": "85876c71d85e647ec3ac96aba6a59632462b1849",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-SCALE-FIT",
+      "category": "headless_development",
+      "package_root": "src/steps/theory",
+      "implementation_path": "src/steps/theory/scale_analysis.py",
+      "public_symbols": [
+        "ScaleFit",
+        "ScaleComparison",
+        "compare_scales",
+        "scale_steps",
+        "rank_scale_fits"
+      ],
+      "purpose": "Scale membership, spacing and registered candidates.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-THEORY"
+      ],
+      "io_contract": "Pitch classes or two ScaleDefinitions -> typed comparisons",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_theory.py"
+      ],
+      "implementation_revision": "a08cd773a9f542bb61c957e63ea18038585c1432",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-TONAL-CONTEXT",
+      "category": "headless_development",
+      "package_root": "src/steps/progression",
+      "implementation_path": "src/steps/progression/context.py",
+      "public_symbols": [
+        "HarmonicEvent",
+        "CadenceCandidate",
+        "TonalCandidate",
+        "TonalAnalysis",
+        "analyze_in_context",
+        "analyze_tonal_context"
+      ],
+      "purpose": "Tonal candidates and structural cadences.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-PROGRESSION"
+      ],
+      "io_contract": "ChordDefinitions, context and timings -> ordinal evidence and structural explanations",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_context.py"
+      ],
+      "implementation_revision": "b402f3ef8a266bcf9cf6bb74d33e1f17672acd6e",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-COMPOSITION",
+      "category": "headless_development",
+      "package_root": "src/steps/progression",
+      "implementation_path": "src/steps/progression/composition.py",
+      "public_symbols": [
+        "CompositionStep",
+        "Continuation",
+        "ProgressionComparison",
+        "compare_progressions",
+        "extend_progression",
+        "apply_continuation",
+        "chord_timeline",
+        "ProgressionVariation",
+        "propose_variation",
+        "apply_variation"
+      ],
+      "purpose": "Bounded next chord search, variation, comparison and session application.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-PROGRESSION",
+        "COMP-TONAL-CONTEXT"
+      ],
+      "io_contract": "ProgressionSession -> proposals, comparison or shared timeline; explicit application",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_composition.py"
+      ],
+      "implementation_revision": "7858587b628d1b48d34b38c3e6faf16ead53952e",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-PIANO-VOICING",
+      "category": "headless_development",
+      "package_root": "src/steps/keyboard",
+      "implementation_path": "src/steps/keyboard/piano_voicing.py",
+      "public_symbols": [
+        "PianoConstraints",
+        "PianoLayout",
+        "PianoPath",
+        "piano_layouts",
+        "optimize_piano_path"
+      ],
+      "purpose": "Piano layouts and bounded global motion optimization.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-KEYBOARD",
+        "COMP-THEORY"
+      ],
+      "io_contract": "ChordDefinition and constraints -> layouts or piano path",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_composition.py"
+      ],
+      "implementation_revision": "7858587b628d1b48d34b38c3e6faf16ead53952e",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-KEYBOARD-INSPECTION",
+      "category": "headless_development",
+      "package_root": "src/steps/keyboard",
+      "implementation_path": "src/steps/keyboard/inspection.py",
+      "public_symbols": [
+        "IntervalReading",
+        "ExtraToneReading",
+        "KeyboardInspection",
+        "inspect_keyboard"
+      ],
+      "purpose": "Contextual keyboard readouts and supplemental extra-tone interpretations.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-KEYBOARD",
+        "COMP-CHORD-INSPECTION"
+      ],
+      "io_contract": "MIDI notes with optional key and scale -> recognitions and alternatives",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_keyboard_learning.py"
+      ],
+      "implementation_revision": "bb6a7efc3556767dec3a65c971ed41e1766c3b8d",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-PIANO-PRACTICE",
+      "category": "headless_development",
+      "package_root": "src/steps/keyboard",
+      "implementation_path": "src/steps/keyboard/curriculum.py",
+      "public_symbols": [
+        "LearningObjective",
+        "PracticeTask",
+        "PracticeAttempt",
+        "generate_exercise",
+        "assess_task",
+        "PracticeProgress"
+      ],
+      "purpose": "Seeded exercises and local practice progression.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-KEYBOARD"
+      ],
+      "io_contract": "Objective, notation, pitch, seed and answer -> exercise and structured evaluation",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_keyboard_learning.py"
+      ],
+      "implementation_revision": "7ca01b4a958990bf83b7020dd5a17062f890802c",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-MELODY-ANALYSIS",
+      "category": "headless_development",
+      "package_root": "src/steps/models",
+      "implementation_path": "src/steps/models/melody_analysis.py",
+      "public_symbols": [
+        "MelodyStep",
+        "HarmonicOverlap",
+        "MelodyNoteAnalysis",
+        "MelodyAnalysis",
+        "analyze_melody",
+        "transpose_melody",
+        "melodic_targets",
+        "compare_motifs"
+      ],
+      "purpose": "Melodic motion, overlaps and optional harmonic targets.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-MODELS",
+        "COMP-THEORY"
+      ],
+      "io_contract": "NOTE and CHORD timeline events -> monophonic melody analysis",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_timeline.py"
+      ],
+      "implementation_revision": "7858587b628d1b48d34b38c3e6faf16ead53952e",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-RHYTHM-ANALYSIS",
+      "category": "headless_development",
+      "package_root": "src/steps/models",
+      "implementation_path": "src/steps/models/rhythm_analysis.py",
+      "public_symbols": [
+        "MetricPosition",
+        "RhythmAnalysis",
+        "analyze_rhythm",
+        "retime_events",
+        "repeat_events",
+        "DrumTrackMetrics",
+        "analyze_drum_pattern"
+      ],
+      "purpose": "Meter, rational event transformations and drum-pattern measurements.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-MODELS"
+      ],
+      "io_contract": "Timeline and rendered drum pattern -> timed metrics and variants",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_timeline.py"
+      ],
+      "implementation_revision": "a08cd773a9f542bb61c957e63ea18038585c1432",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-MUSIC-ASSISTANT",
+      "category": "headless_development",
+      "package_root": "src/steps",
+      "implementation_path": "src/steps/assistant.py",
+      "public_symbols": [
+        "TheoryQuery",
+        "KeyboardQuery",
+        "ProgressionQuery",
+        "VoicingQuery",
+        "PracticeQuery",
+        "TimelineQuery",
+        "KnowledgeQuery",
+        "AssistantResult",
+        "assist",
+        "assist_text"
+      ],
+      "purpose": "Model-free typed music assistance bound to core and curated knowledge.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-KNOWLEDGE",
+        "COMP-THEORY",
+        "COMP-PIANO-PRACTICE",
+        "COMP-MELODY-ANALYSIS"
+      ],
+      "io_contract": "Typed request or bounded phrase -> status, provenance and result",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_assistant.py"
+      ],
+      "implementation_revision": "7ca01b4a958990bf83b7020dd5a17062f890802c",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-MUSIC-CLI",
+      "category": "headless_development",
+      "package_root": "app",
+      "implementation_path": "app/music_cli.py",
+      "public_symbols": [
+        "run_music_request"
+      ],
+      "purpose": "Existing CLI dispatch for local deterministic music analysis.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [
+        "COMP-APP",
+        "COMP-MUSIC-ASSISTANT"
+      ],
+      "io_contract": "EN/DE text or JSON file -> structured JSON response",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_integration.py"
+      ],
+      "implementation_revision": "05edcdd8cf2a94b5eb73d67b0ef425df76121296",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-PRIVATE-PILOT-ACL",
+      "category": "headless_development",
+      "package_root": "scripts",
+      "implementation_path": "scripts/protect_local_pilot_acl.ps1",
+      "public_symbols": [],
+      "purpose": "Scoped Windows pilot ACL inspection and owner-controlled remediation.",
+      "owner_role": "STEPS Engineering",
+      "dependencies": [],
+      "io_contract": "Explicit evidence root and mode -> access metadata or verified ACL change",
+      "error_states": [
+        "Invalid input or unsupported constraints"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md"
+      ],
+      "tests": [
+        "tests/test_advanced_acl.py"
+      ],
+      "implementation_revision": "aa3e65206b0d625b800ee3cb5932eb06c37f188a",
+      "last_tested_revision": "7145cc9af275b1397348ce6d31ed103212d0ad30",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "See the scoped implementation and review limits in the linked evidence."
+    },
+    {
+      "id": "COMP-TONAL-PIVOT",
+      "category": "productive_core",
+      "package_root": "src/steps/progression",
+      "implementation_path": "src/steps/progression/context.py",
+      "public_symbols": ["PivotChordCandidate", "KeyComparisonResult", "compare_keys_and_pivots"],
+      "purpose": "Compare two candidate keys and detect pivot chords without forcing artificial modulation certainty.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY"],
+      "io_contract": "Chords + two scales -> KeyComparisonResult",
+      "error_states": ["ValueError on invalid convention"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_tonal_voicing.py"],
+      "implementation_revision": "477250cad4bdfcd08091dca8e26cf0bd63e8ff6e",
+      "last_tested_revision": "477250cad4bdfcd08091dca8e26cf0bd63e8ff6e",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Awaits independent musician review."
+    },
+    {
+      "id": "COMP-OUTER-VOICE",
+      "category": "productive_core",
+      "package_root": "src/steps/keyboard",
+      "implementation_path": "src/steps/keyboard/piano_voicing.py",
+      "public_symbols": ["OuterVoiceCandidate", "generate_bassline_candidates", "generate_top_voice_candidates"],
+      "purpose": "Bounded bassline and soprano/guide-tone generators plus SPREAD_OCTAVE voicing catalog profile.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-KEYBOARD"],
+      "io_contract": "Chords + register/leap bounds -> OuterVoiceCandidate tuple",
+      "error_states": ["ValueError on invalid bounds or chord count > 32"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_tonal_voicing.py"],
+      "implementation_revision": "477250cad4bdfcd08091dca8e26cf0bd63e8ff6e",
+      "last_tested_revision": "477250cad4bdfcd08091dca8e26cf0bd63e8ff6e",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Heuristics; no universal ergonomic claim."
+    },
+    {
+      "id": "COMP-MELODY-PHRASE",
+      "category": "productive_core",
+      "package_root": "src/steps/models",
+      "implementation_path": "src/steps/models/melody_analysis.py",
+      "public_symbols": ["PhraseSegment", "segment_phrases", "transform_motif"],
+      "purpose": "Phrase boundary segmentation and rational-timeline motif transformations.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY"],
+      "io_contract": "NOTE TimelineEvents -> PhraseSegment tuple or transformed TimelineEvents",
+      "error_states": ["ValueError on invalid event types or non-integer rational ticks"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_melody_patterns_midi.py"],
+      "implementation_revision": "7933a3dc356614bfeab2fea9ec7fb32cef443e65",
+      "last_tested_revision": "7933a3dc356614bfeab2fea9ec7fb32cef443e65",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Monophonic track segmentation only."
+    },
+    {
+      "id": "COMP-PATTERN-SMF",
+      "category": "productive_core",
+      "package_root": "src/steps/models",
+      "implementation_path": "src/steps/models/pattern_analysis.py",
+      "public_symbols": ["RecurringPattern", "PatternAnalysisResult", "SMFChordWindow", "SMFAnalysisSummary", "analyze_music_patterns", "analyze_smf_bytes"],
+      "purpose": "Recurring harmonic/melodic/rhythmic n-gram pattern detection and SMF byte stream analysis.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-MIDI", "COMP-KEYBOARD"],
+      "io_contract": "Events/Chords or SMF bytes -> PatternAnalysisResult or SMFAnalysisSummary",
+      "error_states": ["MidiParseError on invalid SMF, ValueError on invalid n-gram bounds"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_melody_patterns_midi.py"],
+      "implementation_revision": "7933a3dc356614bfeab2fea9ec7fb32cef443e65",
+      "last_tested_revision": "7933a3dc356614bfeab2fea9ec7fb32cef443e65",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Windowed chord recognition on SMF up to max_windows."
+    },
+    {
+      "id": "COMP-COMPOSITION-SOLVER",
+      "category": "productive_core",
+      "package_root": "src/steps/progression",
+      "implementation_path": "src/steps/progression/composition.py",
+      "public_symbols": ["ProgressionTemplate", "list_progression_templates", "instantiate_progression_template", "solve_constrained_progression"],
+      "purpose": "Reusable progression templates and bounded constrained continuation solver.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-PROGRESSION"],
+      "io_contract": "Template ID or start/end chord constraints -> ProgressionSession or Continuation tuple",
+      "error_states": ["ValueError on unknown template or invalid step/complexity bounds"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_composition_expression_project.py"],
+      "implementation_revision": "ac6fd0ea5c9f9ef1fd5a7e4c2ab49a228c17055a",
+      "last_tested_revision": "ac6fd0ea5c9f9ef1fd5a7e4c2ab49a228c17055a",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Bounded 1..4 step beam search."
+    },
+    {
+      "id": "COMP-EXPRESSION",
+      "category": "productive_core",
+      "package_root": "src/steps/models",
+      "implementation_path": "src/steps/models/expression.py",
+      "public_symbols": ["ExpressionProfile", "ExpressedEvent", "apply_expression_profile", "revert_expression_profile"],
+      "purpose": "Reversible articulation, duration-ratio, and velocity profiles separated from core events.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": [],
+      "io_contract": "TimelineEvents + ExpressionProfile -> ExpressedEvent tuple (reversible)",
+      "error_states": ["ValueError on invalid velocity or ratio"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_composition_expression_project.py"],
+      "implementation_revision": "ac6fd0ea5c9f9ef1fd5a7e4c2ab49a228c17055a",
+      "last_tested_revision": "ac6fd0ea5c9f9ef1fd5a7e4c2ab49a228c17055a",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Does not alter core TimelineEvent storage."
+    },
+    {
+      "id": "COMP-PROJECT-ANALYSIS",
+      "category": "productive_core",
+      "package_root": "src/steps/models",
+      "implementation_path": "src/steps/models/project_analysis.py",
+      "public_symbols": ["ProjectAnalysisReport", "analyze_musical_project"],
+      "purpose": "Whole-project summary combining harmonic density, tonal candidates, patterns, and voice leading.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-PROGRESSION", "COMP-OUTER-VOICE", "COMP-PATTERN-SMF"],
+      "io_contract": "ProgressionSession + optional melody -> ProjectAnalysisReport",
+      "error_states": ["ValueError on invalid session chords"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_composition_expression_project.py"],
+      "implementation_revision": "ac6fd0ea5c9f9ef1fd5a7e4c2ab49a228c17055a",
+      "last_tested_revision": "ac6fd0ea5c9f9ef1fd5a7e4c2ab49a228c17055a",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Piano path summary computed for <= 32 chords."
+    },
+    {
+      "id": "COMP-CURRICULUM-EXT",
+      "category": "productive_core",
+      "package_root": "src/steps/keyboard",
+      "implementation_path": "src/steps/keyboard/curriculum.py",
+      "public_symbols": ["ExerciseSeries", "PracticeAnalyticsSummary", "TheoryExerciseItem", "generate_exercise_series", "export_offline_worksheet", "analyze_practice_history", "generate_extended_theory_exercise"],
+      "purpose": "Solfège degree drills, exercise series, offline Markdown/JSON worksheets, practice analytics, and extended theory items.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-KEYBOARD"],
+      "io_contract": "Objectives/progress -> ExerciseSeries, worksheet string, PracticeAnalyticsSummary, or TheoryExerciseItem",
+      "error_states": ["ValueError on unsupported objective, format, or kind"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_learning_worksheets.py"],
+      "implementation_revision": "57c6a9899d2f91a4ce2a6ed2b495ac6b31a11ed8",
+      "last_tested_revision": "57c6a9899d2f91a4ce2a6ed2b495ac6b31a11ed8",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Unreviewed generated exercises."
+    },
+    {
+      "id": "COMP-ASSISTANT-EXT",
+      "category": "productive_core",
+      "package_root": "src/steps",
+      "implementation_path": "src/steps/assistant.py",
+      "public_symbols": ["KeyCompareQuery", "ProjectQuery", "WorksheetQuery", "PatternQuery"],
+      "purpose": "Multi-depth deterministic assistant queries for key comparison, project analysis, worksheets, and patterns.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-TONAL-PIVOT", "COMP-PROJECT-ANALYSIS", "COMP-CURRICULUM-EXT", "COMP-PATTERN-SMF"],
+      "io_contract": "Typed Query + depth -> AssistantResult with provenance_tags and explanation_steps",
+      "error_states": ["ValueError on invalid depth or notation"],
+      "canonical_docs": ["docs/audit/2026-11-30/BENCHMARK_AND_DEVELOPMENT_HANDOVER.md"],
+      "tests": ["tests/test_extensions_assistant_edge_integration.py"],
+      "implementation_revision": "327e40bf13ae44892e7867c35153f26b22019e38",
+      "last_tested_revision": "327e40bf13ae44892e7867c35153f26b22019e38",
+      "verified_date": "2026-11-30",
+      "technical_status": "VERIFIED",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "INTERNAL_TOOL_ONLY",
+      "known_limits": "Deterministic structured queries only."
     }
   ],
   "auxiliary_scripts_classification": {
@@ -339,7 +967,7 @@
     {
       "id": "TRACE-001",
       "category": "code_to_docs_reverse_coverage",
-      "status": "OPEN_MAINTENANCE",
+      "status": "VERIFIED",
       "title": "Reverse check for newly added public functions/classes not listed in registry",
       "description": "Current AST check verifies forward existence of every listed public_symbols entry and every src/steps/* subpackage, but does not yet perform a reverse diff flagging newly introduced public top-level functions/classes in productive modules that are omitted from COMPONENT_TRACEABILITY_REGISTRY.json.",
       "target_files": ["scripts/check_documentation_consistency.py", "docs/engineering/COMPONENT_TRACEABILITY_REGISTRY.json"]
@@ -347,7 +975,7 @@
     {
       "id": "TRACE-002",
       "category": "cli_classification_completeness",
-      "status": "OPEN_MAINTENANCE",
+      "status": "VERIFIED",
       "title": "Complete CLI flag classification including explicit justified exemptions",
       "description": "required_cli_flags_ps1_parity covers the 29 forwarded benchmark flags, but remaining Python argparse flags (such as --check-server, --preflight, --dry-run, --score-reviews mapped via -Action or cloud-only flags) should be explicitly classified in the registry as either forwarded or exempted with reason so new runner flags cannot escape classification.",
       "target_files": ["scripts/check_documentation_consistency.py", "docs/engineering/COMPONENT_TRACEABILITY_REGISTRY.json"]
@@ -355,7 +983,7 @@
     {
       "id": "TRACE-003",
       "category": "powershell_argument_forwarding",
-      "status": "OPEN_MAINTENANCE",
+      "status": "VERIFIED",
       "title": "Verify actual PowerShell argument forwarding instead of substring presence",
       "description": "Current parity check checks substring occurrence of --flag in scripts/local_ai_benchmark.ps1; tighten to verify the flag is actually added to the invocation argument array (e.g. $pyArgs += '--flag') or tested via PowerShell AST / mock invocation so a comment-only mention cannot pass.",
       "target_files": ["scripts/check_documentation_consistency.py", "scripts/local_ai_benchmark.ps1", "tests/test_documentation_consistency.py"]
@@ -363,7 +991,7 @@
     {
       "id": "TRACE-004",
       "category": "revision_reference_validity",
-      "status": "OPEN_MAINTENANCE",
+      "status": "VERIFIED",
       "title": "Validate referenced implementation_revision and last_tested_revision commits",
       "description": "Extend check_traceability_registry() to verify that every implementation_revision and last_tested_revision in COMPONENT_TRACEABILITY_REGISTRY.json (other than explicit HEAD sentinel) resolves to an existing commit in the repository via git cat-file -e.",
       "target_files": ["scripts/check_documentation_consistency.py", "docs/engineering/COMPONENT_TRACEABILITY_REGISTRY.json", "tests/test_documentation_consistency.py"]

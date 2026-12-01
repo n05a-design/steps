@@ -364,9 +364,8 @@ class SkillBenchmarkContractTest(unittest.TestCase):
                 q1, tmp_path / "lm_mm", dry_run=False, provider="lm_studio", model="qwen3.5-4b-q4_k_m", repeats=1,
                 transport=lambda p, k: _stop_response("wrong model", model="some-other-model"),
             )
-            self.assertEqual(s_mm["status"], "ERROR")
-            mm_rows = [json.loads(l) for l in (tmp_path / "lm_mm" / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
-            self.assertEqual(mm_rows[0]["status"], "MODEL_MISMATCH")
+            self.assertEqual(s_mm["status"], "MODEL_MISMATCH")
+            self.assertEqual((tmp_path / "lm_mm" / "responses.jsonl").read_bytes(), b"")
 
             # Context limit guard (Section 15)
             s_ctx = runner.run_pilot(
@@ -539,9 +538,8 @@ class SkillBenchmarkContractTest(unittest.TestCase):
                 q1, tmp_path / "nomodel", dry_run=False, provider="lm_studio", model="qwen/qwen3.8-27b", repeats=1,
                 transport=lambda p, k: {"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": "hi"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 5}},
             )
-            self.assertEqual(s_nomodel["status"], "ERROR")
-            nm_rows = [json.loads(l) for l in (tmp_path / "nomodel" / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
-            self.assertEqual(nm_rows[0]["status"], "MODEL_IDENTITY_MISSING")
+            self.assertEqual(s_nomodel["status"], "MODEL_IDENTITY_MISSING")
+            self.assertEqual((tmp_path / "nomodel" / "responses.jsonl").read_bytes(), b"")
 
             # FINAL-009 & FINAL-010: Balanced Latin-square plan & human review scoring
             plan_ls = runner.build_plan([{"id": f"Q{i}", "prompt": "p"} for i in range(4)], repeats=1, arm_order_mode="latin_square")
@@ -580,6 +578,52 @@ class SkillBenchmarkContractTest(unittest.TestCase):
             ub_path.write_text(ub_path.read_text(encoding="utf-8") + " ", encoding="utf-8")
             with self.assertRaises(ValueError):
                 runner.score_blinded_reviews(rev_dir)  # tampered unblinding key SHA-256
+
+    def test_local_runtime_stop_and_export_failure_resume_without_duplicate_requests(self):
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            questions = root / "questions.json"
+            questions.write_text(json.dumps([{"id": "PUBLIC-SYNTH", "prompt": "Test."}]), encoding="utf-8")
+            out = root / "out"
+            calls = []
+
+            def transport(payload, _key):
+                calls.append(payload)
+                if len(calls) == 2:
+                    raise TimeoutError("synthetic timeout")
+                if len(calls) == 3:
+                    return {"model": "unexpected-model"}
+                return {
+                    "model": runner.DEFAULT_LOCAL_MODEL,
+                    "choices": [{"finish_reason": "stop", "message": {"content": "Fis\u2028Ges"}}],
+                }
+
+            kwargs = {"dry_run": False, "repeats": 1, "transport": transport}
+            first = runner.run_pilot(questions, out, **kwargs)
+            self.assertEqual(first["status"], "SERVER_UNREACHABLE")
+            self.assertEqual(first["transport_failure_type"], "TIMEOUT")
+            self.assertEqual(first["recorded"], 1)
+            mismatch = runner.run_pilot(questions, out, **kwargs)
+            self.assertEqual(mismatch["status"], "MODEL_MISMATCH")
+            self.assertEqual(mismatch["recorded"], 1)
+            journal = out / "responses.jsonl"
+            with patch.object(runner, "export_blinded_review", side_effect=PermissionError("locked")):
+                second = runner.run_pilot(questions, out, **kwargs)
+            self.assertEqual(second["status"], "EXPORT_FAILED")
+            self.assertEqual(second["recorded"], 4)
+            self.assertEqual(len(calls), 6)
+            before = journal.read_bytes()
+            third = runner.run_pilot(questions, out, **kwargs)
+            self.assertEqual(third["status"], "COMPLETED")
+            self.assertEqual(len(calls), 6)
+            self.assertEqual(journal.read_bytes(), before)
+            journal.write_bytes(before.rstrip(b"\n"))
+            fourth = runner.run_pilot(questions, out, **kwargs)
+            self.assertEqual(fourth["status"], "ERROR")
+            self.assertIn("unterminated", fourth["reason"])
+            self.assertEqual(len(calls), 6)
 
     def test_gap_001_native_two_process_stale_lock_race(self):
         import subprocess, sys

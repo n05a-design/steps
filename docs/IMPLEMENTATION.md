@@ -405,3 +405,7 @@ menschliche Freigaben für Änderungen am Prüfer, Workflow und den Reviewkonten
 über die Repository-Regeln absichern. Bei geänderter Basis oder widerrufenem
 Beleg vor der Freigabe einen frischen Lauf verlangen. Für einen Release den
 Belegcheck für den exakten Release-Commit ausführen.
+
+## Local advanced headless development, 30 November 2026
+
+Branch codex/steps-advanced-music-development adds structured harmony and scale inspection, tonal candidates and cadence evidence, reversible multi-chord variations, bounded piano layouts, generated practice, timeline diagnostics and typed music requests in the existing CLI. The integrated project scenario uses existing undo/redo, persistence and MIDI export. Human musical acceptance, native audio/MIDI and production drum editing remain separate gates. [Development evidence and run commands](audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md)

@@ -42,6 +42,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+$runner = Join-Path $PSScriptRoot "run_skill_benchmark_pilot.py"
 
 $commonArgs = @(
     "--provider", "lm_studio",
@@ -85,22 +86,23 @@ switch ($Action) {
         Write-Output "Vulkan DLL present: $vulkan"
         Write-Output "LM Studio installed: $(Test-Path $lmsExe)"
         Write-Output "LM Studio CLI (lms.exe) present: $(Test-Path $lmsCli)"
-        if (Test-Path $lmsCli) { & $lmsCli ls }
+        if (Test-Path $lmsCli) { & $lmsCli ls; exit $LASTEXITCODE }
+        exit 0
     }
 
     "check-server" {
-        & $Python -B scripts/run_skill_benchmark_pilot.py --provider lm_studio --base-url $BaseUrl --model $Model --timeout-seconds $TimeoutSeconds --check-server
+        & $Python -B $runner --provider lm_studio --base-url $BaseUrl --model $Model --timeout-seconds $TimeoutSeconds --check-server
     }
 
     "preflight" {
-        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs --preflight
+        & $Python -B $runner @commonArgs --preflight
     }
 
     "dry-run" {
         if (-not $QuestionsPath -or -not $OutDir) {
             throw "Parameters -QuestionsPath and -OutDir are required for dry-run."
         }
-        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs @pilotExtraArgs `
+        & $Python -B $runner @commonArgs @pilotExtraArgs `
             --questions $QuestionsPath --out-dir $OutDir `
             --dry-run --strict-pilot --repeats 2 `
             --expected-questions-sha256 $ExpectedQuestionsSha256 `
@@ -112,7 +114,7 @@ switch ($Action) {
         if (-not $QuestionsPath -or -not $OutDir -or -not $VerifyKeyFile) {
             throw "Parameters -QuestionsPath, -VerifyKeyFile, and -OutDir are required for run-local-pilot."
         }
-        & $Python -B scripts/run_skill_benchmark_pilot.py @commonArgs @pilotExtraArgs `
+        & $Python -B $runner @commonArgs @pilotExtraArgs `
             --questions $QuestionsPath --out-dir $OutDir `
             --strict-pilot --repeats 2 `
             --expected-questions-sha256 $ExpectedQuestionsSha256 `
@@ -124,6 +126,8 @@ switch ($Action) {
         if (-not $OutDir) {
             throw "Parameter -OutDir is required for score-reviews."
         }
-        & $Python -B scripts/run_skill_benchmark_pilot.py --score-reviews $OutDir
+        & $Python -B $runner --score-reviews $OutDir
     }
 }
+
+exit $LASTEXITCODE

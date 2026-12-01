@@ -420,3 +420,26 @@ die Standardintervalle unter Berücksichtigung des expliziten Basses.
 | `13` | `13`, `dom13` | `(0, 4, 7, 10, 14, 21)` | `(0, 4, 10, 14, 21)` |
 | `maj13` | `maj13`, `^13`, `M13` | `(0, 4, 7, 11, 14, 21)` | `(0, 4, 11, 14, 21)` |
 | `m11` | `m11`, `min11`, `-11` | `(0, 3, 7, 10, 14, 17)` | `(0, 3, 10, 14, 17)` |
+
+### Structured chord and scale inspection
+
+The headless API in src.steps.keyboard.harmony uses ChordDefinition and the
+existing keyboard tone roles. inspect_chord accepts a written chord and an
+optional MIDI realization. Its report identifies theoretical tones, the
+default realization, actual bass, missing roles and foreign notes. compare_chords
+compares pitch classes, spelling, chord extensions and shared MIDI pitches.
+chord_scale_fit compares theoretical tones with the supplied written scale.
+src.steps.theory.scale_analysis exposes scale_steps, compare_scales and
+rank_scale_fits. The latter compares pitch material and offers competing
+spellings or modes without interpreting a tonic.
+
+### Tonal context, variation and deterministic requests
+
+- src.steps.progression.context.analyze_tonal_context accepts written chord definitions and optional durations, cyclic context and melody-end evidence. The report gives mode candidates, ordinal criteria, event functions and structural cadences.
+- src.steps.progression.composition exposes extend_progression, compare_progressions, chord_timeline and reversible variation functions. Use apply_continuation or apply_variation to create one explicit undo entry. A stale candidate is rejected.
+- src.steps.keyboard.piano_voicing consumes canonical chord definitions and piano constraints. Display range, hand span and voice movement separately. A None result means there is no path in the bounded candidate set.
+- src.steps.models.melody_analysis and rhythm_analysis consume the existing TimelineEvent types. Pass NOTE events for monophonic analysis and CHORD events for overlap. Pitch input accepts NoteSpelling or MIDI. Retiming uses integral absolute ticks and exact Fractions.
+- src.steps.assistant.assist accepts typed requests, returning operation, status, provenance and data. The established app CLI supports --music-request and --music-query. JSON requests supply notation per request, while text-query notation uses --music-notation. UI language is set by --language.
+- Existing practice evaluation now supports ordered MIDI scales and exact onset positions. These policies use the headless answer channel; the KeyboardWorkbench continues to consume simultaneous-pitch exercises.
+
+[Advanced usage, limits and reproducible tests](../audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md)

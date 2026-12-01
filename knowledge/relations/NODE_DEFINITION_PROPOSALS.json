@@ -15,7 +15,8 @@
       "probe_id": "SAME_ROOT_SHIFT",
       "source_url": "https://viva.pressbooks.pub/openmusictheory/chapter/substitutions/",
       "source_scope": "Begriffe für angewandte Dominanten; konkrete Stimmbewegung ist eigene Rechnung des Projektbeispiels.",
-      "blocker": "Bedeutung am 16.11.2026 vom Inhaber festgelegt: II7 nach ii7 auf gleichem Grundton, wie ERR-033, PROG-024, Originaltext und REF-0077; TO_II7 gilt als historische Fehlbenennung, der alte Knoten wird nicht umbenannt. Offen bleibt die fachliche Abnahme der neuen Benennung und der Kante CDR-012."
+      "blocker": "Bedeutung am 16.11.2026 vom Inhaber festgelegt: II7 nach ii7 auf gleichem Grundton, wie ERR-033, PROG-024, Originaltext und REF-0077; TO_II7 gilt als historische Fehlbenennung, der alte Knoten wird nicht umbenannt. Offen bleibt die fachliche Abnahme der neuen Benennung und der Kante CDR-012.",
+      "review_example": "In C-Dur: D7 (D–Fis–A–C) → Dm7 (D–F–A–C). Bei festgehaltenem Register kann Fis4→F4 erfolgen. Gegenprobe D7→G7: anderer Zielgrundton, daher nicht dieselbe Operation; Funktionsanalyse separat."
     },
     {
       "historical_node_id": "PIANO_MONTUNO_GUAJEO",
@@ -80,7 +81,8 @@
       "probe_id": "SURDO_FLORIANOPOLIS_2010_ROLE_GRID",
       "source_url": "https://sistemabu.udesc.br/pergamumweb/vinculos/000000/000000000019/00001934.pdf",
       "source_scope": "Feldstudie, Text und Notation visuell geprüft. Onset-Rollen sind kein dynamischer Akzentbeleg; keine Rückübertragung in historische STEPS-Definition.",
-      "blocker": "Geltungsbereich am 16.11.2026 vom Inhaber festgelegt: Surdo de primeira (marcação) in der Bateria einer Escola de samba, 2/4; Akzent auf 2 dort durch Guimarães 2018, Pinto 2001 und Cunha 2013 beschrieben (docs/audit/fable-5.2/ENTSCHEIDUNG_CDR021_2026-11-16.md). Historischer Knoten ohne präzise Originaldefinition; Dynamikmessung und unabhängige Fach-/Spielabnahme offen."
+      "blocker": "Geltungsbereich am 16.11.2026 vom Inhaber festgelegt: Surdo de primeira (marcação) in der Bateria einer Escola de samba, 2/4; Akzent auf 2 dort durch Guimarães 2018, Pinto 2001 und Cunha 2013 beschrieben (docs/audit/fable-5.2/ENTSCHEIDUNG_CDR021_2026-11-16.md). Historischer Knoten ohne präzise Originaldefinition; Dynamikmessung und unabhängige Fach-/Spielabnahme offen.",
+      "review_example": "Onset auf Zählzeit 2 getrennt von relativer Lautstärke und Artikulation erfassen. Gleich laut gespielte Schläge auf 1 und 2 können denselben Onset-Befund liefern, aber keinen nachgewiesenen dynamischen Akzent auf 2."
     }
   ]
 }
