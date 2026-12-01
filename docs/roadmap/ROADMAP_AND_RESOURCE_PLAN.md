@@ -16,6 +16,8 @@
 
 > **Aktualisierung 01.12.2026:** Main `3cf9452a432063b2622081f4ba471967aad59784` ist der geprüfte Ausgangsstand für E08-D. Der feature-branch integrierte die Harmonic Map in eine bestehende Workspace-Registrierung, korrigierte explizite Major-/Moll-/verminderte römische Stufenbezeichnungen, trennte typisierte Vorschauzustände von Projektmutationen und synchronisierte Dreiklangs-/Septakkordauswahl, Beziehungen, Keyboard-Vorschau und Übernahmeaktionen. Die vollständige Suite besteht lokal mit 1156 Tests und 7 Plattform-/Abhängigkeits-Skips; GitHub- und Fachabnahmen bleiben offen.
 
+> **Aktualisierung 01.12.2026 E08-E:** Auf dem E08-D-Kopf wurden das wiederverwendbare einklappbare Instrument Panel, ein diagnostischer Voicing Inspector, konkrete Stimmbewegungsanzeigen und eine 480-PPQ-Progressions-Timeline integriert. Lokale Regressionsprüfungen bestehen mit 1158 Tests und 7 Skips. Individuelle persistente Voicings sind nicht gespeichert worden; ein gemeinsamer per-Event-Schema-, Migrations- und Exportvertrag bleibt nach Zustimmungsbedarf offen.
+
 ## 0. Aktueller Stand und nächste Etappen (21.11.2026)
 
 **MVVE V2.1, 28.11.2026.** Die Windows-Vollsuite ist im bytegetreuen Prüfcheckout durchgelaufen. Die verbleibenden drei Fehler im normalen CRLF-Checkout betreffen Shell- und Wheel-Integrität. Die [V2.1-Matrix](../audit/2026-11-28/MVVE_V21.md) dokumentiert weitere Parser-, Kombinations-, Mutations- und Oracle-Nachweise. Nächste Owner-Entscheidungen betreffen den Shell-Checkout-Vertrag, ADR-019, die GitHub-Statusprüfungen, Fachabnahmen und das Modellbudget für A/B/C/D.
