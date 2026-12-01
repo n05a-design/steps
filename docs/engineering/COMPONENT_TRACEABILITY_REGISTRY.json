@@ -120,7 +120,11 @@
       "category": "productive_core",
       "package_root": "src/steps/keyboard",
       "implementation_path": "src/steps/keyboard/recognition.py",
-      "public_symbols": ["recognize_chord", "RecognitionResult", "ChordCandidate"],
+      "public_symbols": [
+        "recognize_chord",
+        "RecognitionResult",
+        "ChordCandidate"
+      ],
       "purpose": "88-key keyboard model, ambiguity-preserving chord recognition, tone roles, voice motion, and practice exercises.",
       "owner_role": "Music Core Engineering",
       "dependencies": ["COMP-THEORY"],
@@ -135,6 +139,32 @@
       "empirical_status": "NOT_APPLICABLE",
       "domain_release_status": "BLOCKED",
       "known_limits": "Practice exercises (MVVE21-J04), playability (KB-M12), and Sus2/Sus4 ambiguity remain open."
+    },
+    {
+      "id": "COMP-VOICING-INSPECTOR",
+      "category": "productive_core",
+      "package_root": "src/steps/keyboard",
+      "implementation_path": "src/steps/keyboard/voicing_inspector.py",
+      "public_symbols": [
+        "VoicingInspection",
+        "VoicingVariantComparison",
+        "inspect_voicing",
+        "compare_voicing_variants"
+      ],
+      "purpose": "Diagnostic voicing inspection and concrete CLOSE/DROP2/ROOTLESS variant comparison without project mutation.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-PROGRESSION", "COMP-KEYBOARD"],
+      "io_contract": "Project event or preview symbol and voicing type -> concrete MIDI notes, bass, inversion and variant comparison",
+      "error_states": ["IndexError on missing event", "ValueError on unsupported voicing type"],
+      "canonical_docs": ["docs/IMPLEMENTATION.md", "docs/architecture/KEYBOARD_ARCHITECTURE.md"],
+      "tests": ["tests/test_keyboard_engine.py"],
+      "implementation_revision": "852430f5708efd45a9362999df7466b9f7ede91f",
+      "last_tested_revision": "852430f5708efd45a9362999df7466b9f7ede91f",
+      "verified_date": "2026-12-01",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "BLOCKED",
+      "known_limits": "Variant storage, save/reopen and per-event MIDI export require an explicit compatible ADR and schema contract."
     },
     {
       "id": "COMP-MODELS",

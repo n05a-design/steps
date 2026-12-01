@@ -360,6 +360,41 @@ class TestWorkbenchSessionIntegration(unittest.TestCase):
         self.assertTrue(model.keys)
         self.assertEqual(self.snapshot(), before)
 
+    def test_voicing_inspector_reports_exact_notes_without_mutation(self):
+        from src.steps.keyboard.voicing_inspector import inspect_voicing
+
+        before = self.snapshot()
+        inspection = inspect_voicing(
+            self.controller.session,
+            index=2,
+            voicing_type="CLOSE",
+        )
+        self.assertEqual(inspection.symbol, "Cmaj7")
+        self.assertEqual(inspection.root, "C")
+        self.assertEqual(inspection.bass, "C")
+        self.assertEqual(inspection.inversion, "ROOT_POSITION")
+        self.assertEqual(inspection.voice_count, len(inspection.midi_notes))
+        self.assertEqual((inspection.register_low, inspection.register_high),
+                         (min(inspection.midi_notes), max(inspection.midi_notes)))
+        self.assertEqual(self.snapshot(), before)
+
+    def test_drop2_and_rootless_variants_are_diagnostic(self):
+        from src.steps.keyboard.voicing_inspector import (
+            compare_voicing_variants,
+            inspect_voicing,
+        )
+
+        before = self.snapshot()
+        close = inspect_voicing(self.controller.session, index=2, voicing_type="CLOSE")
+        drop2 = inspect_voicing(self.controller.session, index=2, voicing_type="DROP2")
+        rootless = inspect_voicing(self.controller.session, index=2, voicing_type="ROOTLESS")
+        variants = compare_voicing_variants(self.controller.session, index=2)
+        self.assertEqual({item.voicing_type for item in variants}, {"CLOSE", "DROP2", "ROOTLESS"})
+        self.assertEqual(close.voice_count, len(close.midi_notes))
+        self.assertEqual(drop2.voice_count, len(drop2.midi_notes))
+        self.assertEqual(rootless.voice_count, len(rootless.midi_notes))
+        self.assertEqual(self.snapshot(), before)
+
     def test_unavailable_voicing_is_reported_not_invented(self):
         self.controller.add_chord("C")
         self.workbench.set_voicing_type("DROP2")

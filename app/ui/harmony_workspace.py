@@ -7,10 +7,12 @@ from typing import Callable
 
 from app.i18n import LocaleManager
 from app.ui.dialog_support import configure_readonly_preview
-from app.ui.keyboard_view import PianoKeyboardCanvas
+from app.ui.instrument_panel import InstrumentPanel
+from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, create_button
 from src.steps.keyboard.workbench import KeyboardMode, KeyboardWorkbench
+from src.steps.keyboard.voicing_inspector import inspect_voicing
 from src.steps.progression.harmonic_map import (
     HARMONIC_MAP_MODES,
     HarmonicMapNode,
@@ -158,22 +160,19 @@ class HarmonyWorkspace(tk.Frame):
 
         keyboard_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, padding=sp.sm)
         keyboard_card.pack(fill=tk.BOTH, expand=True, pady=(sp.sm, 0))
-        self.keyboard_label = tk.Label(
-            keyboard_card.inner, text="", bg=colors.bg_surface, fg=colors.text_secondary,
-            font=self.theme.font_spec(self.theme.typography.size_sm),
-        )
-        self.keyboard_label.pack(fill=tk.X)
         self.workbench = KeyboardWorkbench(lambda: self.controller.session)
         self.workbench.mode = KeyboardMode.HARMONIC_PREVIEW
         self.workbench.show_scale = True
         self.workbench.scale_root = preview.tonic
         self.workbench.scale_name = preview.mode
-        self.keyboard = PianoKeyboardCanvas(
-            keyboard_card.inner, colors,
-            self.theme.font_spec(self.theme.typography.size_sm),
+        self.instrument_panel = InstrumentPanel(
+            keyboard_card.inner,
+            self.workbench,
+            self.theme,
+            self.i18n.translate,
             height=150,
         )
-        self.keyboard.pack(fill=tk.BOTH, expand=True)
+        self.instrument_panel.pack(fill=tk.BOTH, expand=True)
 
     def _set_mode_label(self, label: str, mode_labels: dict[str, str]) -> None:
         for mode, translated in mode_labels.items():
@@ -320,22 +319,20 @@ class HarmonyWorkspace(tk.Frame):
                             lambda _event, degree=node.degree: self._select_node(degree))
 
     def _refresh_keyboard(self) -> None:
-        if not hasattr(self, "keyboard"):
+        if not hasattr(self, "instrument_panel"):
             return
         preview = self.controller.musical_preview
         if preview.selected_symbol:
             self.workbench.preview_symbol = preview.selected_symbol
-            self.keyboard_label.configure(
-                text=self.i18n.translate(
-                    "harmony.keyboard.preview",
-                    symbol=preview.selected_symbol,
-                )
+            self.instrument_panel.set_status(
+                self.i18n.translate("harmony.keyboard.preview", symbol=preview.selected_symbol)
             )
         else:
             self.workbench.preview_symbol = None
-            self.keyboard_label.configure(text=self.i18n.translate("harmony.keyboard.harmonic_preview"))
-        self.workbench.sync()
-        self.keyboard.set_model(self.workbench.view_model())
+            self.instrument_panel.set_status(
+                self.i18n.translate("harmony.keyboard.harmonic_preview")
+            )
+        self.instrument_panel.sync()
 
     def _apply_append(self, _event: tk.Event | None = None) -> str:
         try:

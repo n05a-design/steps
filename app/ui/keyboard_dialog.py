@@ -14,7 +14,7 @@ from typing import Callable, Optional
 
 from app.i18n import LocaleManager
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
-from app.ui.keyboard_view import PianoKeyboardCanvas
+from app.ui.instrument_panel import InstrumentPanel
 from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, apply_window_geometry, create_button
 from glide_shell.custom_controls import ThemedAutoScrollbar
@@ -312,10 +312,17 @@ class KeyboardDialog(ModalDialog):
         self.scale_selector.bind("<<ComboboxSelected>>", lambda _e: self._on_scale())
         key_card = theme.make_surface_card(container, radius=theme.corner_radius, padding=spacing.xs, auto_height=True)
         key_card.pack(fill=tk.X)
-        self.keyboard = PianoKeyboardCanvas(
-            key_card.inner, colors, self._font, on_press=self._on_key_press, on_release=self._on_key_release,
+        self.instrument_panel = InstrumentPanel(
+            key_card.inner,
+            self.workbench,
+            theme,
+            i18n.translate,
+            on_press=self._on_key_press,
+            on_release=self._on_key_release,
+            height=150,
         )
-        self.keyboard.pack(fill=tk.X)
+        self.instrument_panel.pack(fill=tk.X)
+        self.keyboard = self.instrument_panel.keyboard
         self.keyboard.bind("<KeyPress>", self._on_computer_key_press)
         self.keyboard.bind("<KeyRelease>", self._on_computer_key_release)
         self.keyboard.bind("<FocusOut>", self._on_focus_out)
@@ -408,10 +415,20 @@ class KeyboardDialog(ModalDialog):
         self._refreshing = True
         try:
             self._revision = self._controller.revision
-            self.workbench.sync()
             self._update_events()
+            if self.workbench.mode is KeyboardMode.PROGRESSION:
+                self.instrument_panel.set_status(self._i18n.translate("instrument.panel.project"))
+            elif self.workbench.mode is KeyboardMode.HARMONIC_PREVIEW:
+                preview = self._controller.musical_preview
+                self.instrument_panel.set_status(
+                    self._i18n.translate("instrument.panel.preview", symbol=preview.selected_symbol or "")
+                )
+            elif self.workbench.mode is KeyboardMode.FREE_INPUT:
+                self.instrument_panel.set_status(self._i18n.translate("instrument.panel.free"))
+            else:
+                self.instrument_panel.set_status(self._i18n.translate("instrument.panel.practice"))
+            self.instrument_panel.sync()
             model = self.workbench.view_model()
-            self.keyboard.set_model(model)
             t = self._i18n.translate
             viewport = model.viewport
             self.range_label.configure(text=t(
@@ -440,7 +457,9 @@ class KeyboardDialog(ModalDialog):
         )
         self.event_selector.configure(values=values)
         if self.workbench.selected_index is not None and values:
-            self.event_selector.current(self.workbench.selected_index)
+            clamped = max(0, min(self.workbench.selected_index, len(values) - 1))
+            self.workbench.selected_index = clamped
+            self.event_selector.current(clamped)
         else:
             self.event_selector.set("")
 
