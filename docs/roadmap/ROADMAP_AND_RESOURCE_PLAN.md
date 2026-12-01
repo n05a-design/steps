@@ -19,6 +19,8 @@
 > **Aktualisierung 01.12.2026 E08-E:** Auf dem E08-D-Kopf wurden das wiederverwendbare einklappbare Instrument Panel, ein diagnostischer Voicing Inspector, konkrete Stimmbewegungsanzeigen und eine 480-PPQ-Progressions-Timeline integriert. Lokale Regressionsprüfungen bestehen mit 1158 Tests und 7 Skips. Individuelle persistente Voicings sind nicht gespeichert worden; ein gemeinsamer per-Event-Schema-, Migrations- und Exportvertrag bleibt nach Zustimmungsbedarf offen.
 >
 > **Aktualisierung 01.12.2026 E08-F:** Auf dem kumulierten E08-D/E08-E-Stand erweitert die Harmonic Exploration Sekundärdominanten und parallele Modal-Interchange-Akkorde in getrennten Vorschauperspektiven. Die Domain nutzt vorhandene Roman-Numeral-, Skalen- und Akkordfunktionen; C-Dur-Goldens und C-Äolisch-Entlehnungen sind automatisiert geprüft. Lokale Regressionsprüfungen bestehen mit 1163 Tests und 7 Skips. Persistente individuelle Voicings, Tritonussubstitution und Modulationsbehauptungen bleiben außerhalb des freigegebenen Umfangs.
+>
+> **Aktualisierung 01.12.2026 E08-G:** Der kumulierte E08-Entwicklungsstand konsolidiert kreative Progressionsvarianten im Harmony Workspace. Bestehende immutable Variations-, Vergleichs- und Undo/Redo-Domainfunktionen werden mit Original-/Alternativ-Piano-Rolls verbunden. Die geprüfte Reviewed-Progression-Library bleibt der produktive Einstieg für Bibliothek und Dirty-State-Schutz. Lokale Regressionsprüfungen bestehen mit 1166 Tests und 7 Skips. Native, DAW-, Fach- und Release-Abnahmen bleiben offen; ein gemeinsamer Draft-PR ist technisch vorbereitet, aber kein Push erfolgt.
 
 ## 0. Aktueller Stand und nächste Etappen (21.11.2026)
 
