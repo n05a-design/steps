@@ -142,7 +142,11 @@ class StartPage(BentoViewport):
         keyboard = self._card("keyboard", "home.keyboard", weight=3)
         self._actions(keyboard, ("keyboard.open", self.window._on_open_keyboard, "primary"))
         harmony = self._card("harmony", "home.harmony", weight=2)
-        self._actions(harmony, ("voice.lab.open", self.window._on_open_voice_leading_lab, "secondary"))
+        self._actions(
+            harmony,
+            ("harmony.map.open", self.window._on_open_harmonic_map, "primary"),
+            ("voice.lab.open", self.window._on_open_voice_leading_lab, "secondary"),
+        )
         library = self._card("library", "home.library", weight=2)
         self._actions(library, ("file.browse_reviewed", self.window._on_browse_reviewed_library, "secondary"))
         tools = self._card("tools", "home.tools", weight=1, variant="compact")

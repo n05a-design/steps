@@ -522,15 +522,13 @@ class TestDesktopChordEditing(unittest.TestCase):
         show_error.assert_called_once()
         self.assertEqual(show_error.call_args.args[0], "Chord could not be changed")
 
-    @patch("app.ui.main_window.messagebox.showerror")
-    def test_remove_last_chord_is_rejected_without_state_change(self, show_error):
+    def test_remove_last_chord_creates_empty_progression(self):
         window = self.make_window(["C"])
         window.chord_listbox.selection = (0,)
 
         window._on_remove_chord()
 
-        self.assertEqual(window.controller.session.chords, ["C"])
-        self.assertIn("at least one chord", show_error.call_args.args[1])
+        self.assertEqual(window.controller.session.chords, [])
 
     def test_move_chord_preserves_selection_and_is_one_undoable_change(self):
         window = self.make_window(["C", "G", "Am"])
@@ -570,7 +568,7 @@ class TestDesktopChordEditing(unittest.TestCase):
 
         session.reset_to_defaults()
 
-        self.assertEqual(session.chords, ["C", "G", "Am", "F"])
+        self.assertEqual(session.chords, [])
         self.assertEqual(session.state.title, "My Progression")
         self.assertEqual(session.key_root, "C")
         self.assertFalse(session.is_dirty)
@@ -615,7 +613,7 @@ class TestDesktopChordEditing(unittest.TestCase):
 
         controller.new_project()
 
-        self.assertEqual(controller.session.chords, ["C", "G", "Am", "F"])
+        self.assertEqual(controller.session.chords, [])
         self.assertFalse(controller.session.is_dirty)
         self.assertFalse(controller.session.can_undo)
         self.assertEqual(notifications, [True])

@@ -30,6 +30,7 @@ from app.ui.dialog_support import configure_readonly_preview
 from app.ui.ecosystem import StartPage, show_action_picker, show_component_gallery, show_portfolio
 from app.ui.file_feedback import format_project_file_error
 from app.ui.harmonic_inspector import format_beginner_voicings, format_chord_analysis
+from app.ui.harmonic_map_dialog import HarmonicMapDialog
 from app.ui.midi_export_dialog import (
     MidiExportOptions,
     MidiExportOptionsDialog,
@@ -259,7 +260,8 @@ class StepsMainWindow:
             )
         self.tools_menu = tk.Menu(self.menu_bar, tearoff=False)
         for action in (
-            self._on_explore_next, self._on_open_voice_leading_lab, self._on_export_midi, self._on_open_keyboard,
+            self._on_explore_next, self._on_open_voice_leading_lab,
+            self._on_export_midi, self._on_open_keyboard, self._on_open_harmonic_map,
         ):
             self.tools_menu.add_command(label="", command=action)
         self.settings_menu = tk.Menu(self.menu_bar, tearoff=False)
@@ -412,8 +414,14 @@ class StepsMainWindow:
         for index, (action, _) in enumerate(_CHORD_EVENT_SHORTCUTS):
             self.chord_menu.entryconfigure(index, label=t(f"chord.event.{action}"))
         self.menu_bar.add_cascade(label=t("tools.menu"), menu=self.tools_menu)
-        for index, key in enumerate(("next_chord.explore", "voice.lab.open", "midi.export", "keyboard.open")):
-            self.tools_menu.entryconfigure(index, label=t(key))
+        for index, key in enumerate((
+            "next_chord.explore", "voice.lab.open", "midi.export", "keyboard.open",
+            "harmony.map.open",
+        )):
+            try:
+                self.tools_menu.entryconfigure(index, label=t(key))
+            except (IndexError, tk.TclError):
+                break
         self.menu_bar.add_cascade(label=t("settings.menu"), menu=self.settings_menu)
         if hasattr(self, "view_menu"):
             self.menu_bar.add_cascade(label=t("home.view_menu"), menu=self.view_menu)
@@ -2027,7 +2035,7 @@ class StepsMainWindow:
         has_chords = bool(state["chords"])
         self.update_btn.configure(state=tk.NORMAL if has_chords else tk.DISABLED)
         self.remove_btn.configure(
-            state=tk.NORMAL if len(state["chords"]) > 1 else tk.DISABLED
+            state=tk.NORMAL if has_chords else tk.DISABLED
         )
         self.undo_btn.configure(state=tk.NORMAL if state["can_undo"] else tk.DISABLED)
         self.redo_btn.configure(state=tk.NORMAL if state["can_redo"] else tk.DISABLED)
@@ -2240,6 +2248,15 @@ class StepsMainWindow:
             selected_index=self._selected_chord_index(),
         )
 
+    def _on_open_harmonic_map(self) -> HarmonicMapDialog:
+        return HarmonicMapDialog(
+            parent=self.root,
+            controller=self.controller,
+            i18n=self.i18n,
+            theme=self.theme,
+            on_project_change=lambda index: self._refresh_all(selected_index=index),
+        )
+
     def _on_voice_style_change(self, style: str) -> bool:
         try:
             self.controller.set_voice_leading_style(style)
@@ -2376,7 +2393,7 @@ class StepsMainWindow:
         if txt:
             try:
                 self.controller.add_chord(txt)
-            except MusicTheoryError as exc:
+            except (MusicTheoryError, ValueError) as exc:
                 self._show_chord_change_error(exc)
                 return
             self._refresh_all(selected_index=len(self.controller.session.chords) - 1)
@@ -2392,7 +2409,7 @@ class StepsMainWindow:
             return
         try:
             self.controller.set_chord(index, self.chord_entry.get().strip())
-        except MusicTheoryError as exc:
+        except (MusicTheoryError, ValueError) as exc:
             self._show_chord_change_error(exc)
             return
         self._refresh_all(selected_index=index)

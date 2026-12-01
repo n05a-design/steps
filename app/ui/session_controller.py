@@ -19,6 +19,7 @@ from src.steps.progression.session import (
     ProgressionSession,
     VoiceLeadingStyle,
 )
+from src.steps.progression.harmonic_map import HarmonicMap, build_harmonic_map
 from src.steps.progression.engine import ReviewedProgression
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,9 @@ class ProgressionSessionController:
         self._session = session or ProgressionSession()
         self._listeners: List[Callable[[], None]] = []
         self._revision = 0
+        self._harmonic_tonic = self._session.key_root
+        self._harmonic_mode = "aeolian" if self._session.is_minor else "ionian"
+        self._preview_chord: str | None = None
 
     @property
     def session(self) -> ProgressionSession:
@@ -204,6 +208,40 @@ class ProgressionSessionController:
     ) -> None:
         self._session.set_context(key_root, is_minor, bpm, time_signature, title)
         self._notify()
+
+    def set_harmonic_preview_context(self, tonic: str, mode: str) -> HarmonicMap:
+        """Updates only the transient Harmonic Map context; it never mutates chords."""
+        harmonic_map = build_harmonic_map(
+            tonic,
+            mode,
+            convention=self._session.convention,
+        )
+        self._harmonic_tonic = harmonic_map.tonic
+        self._harmonic_mode = harmonic_map.mode
+        return harmonic_map
+
+    def get_harmonic_map(self) -> HarmonicMap:
+        return build_harmonic_map(
+            self._harmonic_tonic,
+            self._harmonic_mode,
+            convention=self._session.convention,
+        )
+
+    def set_preview_chord(self, symbol: str) -> str:
+        """Stores a transient preview selection without changing the progression."""
+        if not isinstance(symbol, str) or not symbol.strip():
+            raise ValueError("A valid chord symbol is required.")
+        self._preview_chord = symbol
+        return symbol
+
+    def apply_harmonic_chord(self, position: int | None = None) -> str:
+        """Explicitly adds the selected preview chord through the undoable session command."""
+        if self._preview_chord is None:
+            raise ValueError("Select a chord in the Harmonic Map before applying it.")
+        symbol = self._preview_chord
+        self._session.add_chord(symbol, position=position)
+        self._notify()
+        return symbol
 
     def set_chord_event_timing(self, index: int, start_tick: int, duration_ticks: int) -> None:
         self._session.set_chord_event_timing(index, start_tick, duration_ticks)
