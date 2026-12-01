@@ -1,6 +1,7 @@
 """Tests for immutable documentation snapshot, version consistency, and AST code-docs traceability."""
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -98,6 +99,83 @@ class DocumentationConsistencyTraceabilityTest(unittest.TestCase):
             ps1_broken.write_text(ps1_orig.replace("--manual-weight-verification", "--removed-flag"), encoding="utf-8")
             errs5 = doc_check.check_traceability_registry(doc_check.ROOT, ps1_path=ps1_broken)
             self.assertTrue(any("--manual-weight-verification" in e for e in errs5))
+
+
+    def test_unclassified_cli_comment_only_and_unknown_revision(self):
+        registry = json.loads((ROOT / doc_check.REGISTRY_PATH).read_text(encoding="utf-8"))
+        registry["components"][0]["last_tested_revision"] = "f" * 40
+        with TemporaryDirectory() as tmp:
+            scratch = Path(tmp)
+            reg = scratch / "registry.json"
+            reg.write_text(json.dumps(registry), encoding="utf-8")
+            runner = scratch / "runner.py"
+            original_runner = (ROOT / "scripts/run_skill_benchmark_pilot.py").read_text(encoding="utf-8")
+            runner.write_text(original_runner + '\nparser.add_argument("--unknown-option")\n', encoding="utf-8")
+            wrapper = scratch / "wrapper.ps1"
+            original_ps = (ROOT / "scripts/local_ai_benchmark.ps1").read_text(encoding="utf-8")
+            wrapper.write_text(original_ps.replace("--manual-weight-verification", "--wrong") +
+                               "\n# --manual-weight-verification\n", encoding="utf-8")
+            errors = doc_check.check_traceability_registry(ROOT, reg, ps1_path=wrapper, runner_path=runner)
+        self.assertTrue(any("unclassified CLI flag '--unknown-option'" in e for e in errors), errors)
+        self.assertTrue(any("parity flag '--manual-weight-verification' missing" in e for e in errors), errors)
+        self.assertTrue(any("unknown last_tested_revision" in e for e in errors), errors)
+
+    def test_reverse_diff_detects_added_public_definitions(self):
+        with TemporaryDirectory() as tmp:
+            scratch = Path(tmp)
+            module = scratch / "src" / "steps" / "example.py"
+            module.parent.mkdir(parents=True)
+            module.write_text("def existing(): pass\n", encoding="utf-8")
+            doc_check.git("init", "-q", root=scratch)
+            doc_check.git("add", "--", "src/steps/example.py", root=scratch)
+            doc_check.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                          "commit", "-qm", "baseline", root=scratch)
+            baseline = doc_check.git("rev-parse", "HEAD", root=scratch)
+            module.write_text("def existing(): pass\nasync def added(): pass\nclass _Internal: pass\n", encoding="utf-8")
+            module.with_name("untracked.py").write_text("class AddedClass: pass\n", encoding="utf-8")
+            self.assertEqual(doc_check.new_public_definitions(scratch, baseline), {
+                "src/steps/example.py": {"added"}, "src/steps/untracked.py": {"AddedClass"},
+            })
+
+    @unittest.skipUnless(shutil.which("powershell.exe"), "Windows PowerShell unavailable")
+    def test_powershell_51_forwards_arguments_to_python_entry_point(self):
+        with TemporaryDirectory() as tmp:
+            scratch = Path(tmp)
+            spy = scratch / "arg recorder.ps1"
+            spy.write_text("[Console]::WriteLine((ConvertTo-Json -InputObject @($args) -Compress)); exit 17", encoding="utf-8")
+            driver = scratch / "drive.ps1"
+            driver.write_text(
+                'param($Wrapper,$Spy,$Action)\n'
+                '& $Wrapper -Action $Action -Python $Spy -Model "synthetic-model" '
+                '-QuestionsPath "synthetic q.json" -VerifyKeyFile "synthetic key.json" '
+                '-OutDir "synthetic output" -GgufPaths @("one shard.gguf","two shard.gguf") '
+                '-GpuOffload "21" -ChatTemplate "template" -CpuThreads "8" '
+                '-ManualWeightVerification "manual evidence" -Seed "42" -ReasoningEffort "low"\n'
+                'exit $LASTEXITCODE\n', encoding="utf-8",
+            )
+            registry = json.loads((ROOT / doc_check.REGISTRY_PATH).read_text(encoding="utf-8"))
+            seen = set()
+            actions = {"check-server": "--check-server", "preflight": "--preflight", "dry-run": "--dry-run",
+                       "run-local-pilot": "--strict-pilot", "score-reviews": "--score-reviews"}
+            for action, expected in actions.items():
+                with self.subTest(action=action):
+                    result = subprocess.run(
+                        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(driver),
+                         str(ROOT / "scripts/local_ai_benchmark.ps1"), str(spy), action],
+                        capture_output=True, text=True, cwd=scratch, timeout=30,
+                    )
+                    self.assertEqual(result.returncode, 17, result.stdout + result.stderr)
+                    argv = [str(arg) for arg in json.loads(result.stdout)]
+                    self.assertEqual(Path(argv[1]), ROOT / "scripts/run_skill_benchmark_pilot.py")
+                    self.assertIn(expected, argv)
+                    seen.update(arg for arg in argv if arg.startswith("--"))
+                    if action in {"dry-run", "run-local-pilot"}:
+                        self.assertIn("--verify-key-file", argv)
+                        self.assertEqual(argv[argv.index("--out-dir") + 1], "synthetic output")
+                        self.assertEqual([argv[i + 1] for i, arg in enumerate(argv) if arg == "--gguf-path"],
+                                         ["one shard.gguf", "two shard.gguf"])
+                        self.assertEqual("--dry-run" in argv, action == "dry-run")
+            self.assertEqual(seen, set(registry["required_cli_flags_ps1_parity"]))
 
 
 if __name__ == "__main__":

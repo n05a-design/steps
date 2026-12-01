@@ -22,20 +22,20 @@ STATUS_DOCUMENTS = (
 SHA_RE = re.compile(r"\b[0-9a-f]{40}\b")
 
 
-def git(*args: str) -> str:
+def git(*args: str, root: Path = ROOT) -> str:
     return subprocess.run(
         ["git", *args],
-        cwd=ROOT,
+        cwd=root,
         check=True,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     ).stdout.strip()
 
 
-def commit_exists(revision: str) -> bool:
+def commit_exists(revision: str, root: Path = ROOT) -> bool:
     result = subprocess.run(
         ["git", "cat-file", "-e", f"{revision}^{{commit}}"],
-        cwd=ROOT,
+        cwd=root,
         capture_output=True,
         text=True,
     )
@@ -96,6 +96,31 @@ def ast_cli_flags(py_path: Path) -> set[str]:
     return flags
 
 
+def public_definitions(source: str) -> set[str]:
+    return {
+        node.name for node in ast.parse(source).body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        and not node.name.startswith("_")
+    }
+
+
+def new_public_definitions(root: Path, baseline: str) -> dict[str, set[str]]:
+    """Compare productive modules with the registry's committed base."""
+    changed = set(git("diff", "--name-only", "--no-renames", baseline, "--", "src/steps", root=root).splitlines())
+    changed.update(git("ls-files", "--others", "--exclude-standard", "--", "src/steps", root=root).splitlines())
+    baseline_paths = set(git("ls-tree", "-r", "--name-only", baseline, "src/steps", root=root).splitlines())
+    additions = {}
+    for relative in sorted(changed):
+        path = root / relative
+        if path.suffix != ".py" or not path.is_file():
+            continue
+        before = public_definitions(git("show", f"{baseline}:{relative}", root=root)) if relative in baseline_paths else set()
+        after = public_definitions(path.read_text(encoding="utf-8"))
+        if after - before:
+            additions[relative] = after - before
+    return additions
+
+
 def check_traceability_registry(
     root: Path = ROOT,
     registry_path: Path | None = None,
@@ -129,6 +154,8 @@ def check_traceability_registry(
 
     seen_ids: set[str] = set()
     covered_packages: set[str] = set()
+    symbols_by_path: dict[str, set[str]] = {}
+    revisions: dict[str, bool] = {}
     for comp in components:
         cid = comp.get("id", "<missing>")
         if not isinstance(cid, str) or not cid or cid in seen_ids:
@@ -140,6 +167,15 @@ def check_traceability_registry(
             findings.append(f"{cid}: missing required fields {missing_fields}")
             continue
         covered_packages.add(comp["package_root"])
+        symbols_by_path.setdefault(comp["implementation_path"], set()).update(comp["public_symbols"])
+        for field in ("implementation_revision", "last_tested_revision"):
+            revision = comp[field]
+            if revision == "HEAD":
+                continue
+            if revision not in revisions:
+                revisions[revision] = bool(SHA_RE.fullmatch(revision) and commit_exists(revision, root))
+            if not revisions[revision]:
+                findings.append(f"{cid}: invalid or unknown {field} {revision!r}")
 
         for status_key in ("technical_status", "empirical_status", "domain_release_status"):
             valid_vals = set(allowed.get(status_key) or [])
@@ -174,17 +210,33 @@ def check_traceability_registry(
                 if pkg_rel not in covered_packages:
                     findings.append(f"unregistered productive package: {pkg_rel}")
 
-    # Check CLI flag parity between Python benchmark runner and PowerShell wrapper
+    baseline = reg.get("base_main_sha", "")
+    if not SHA_RE.fullmatch(baseline) or not commit_exists(baseline, root):
+        findings.append(f"invalid or unknown registry base_main_sha {baseline!r}")
+    else:
+        for relative, added in new_public_definitions(root, baseline).items():
+            for symbol in sorted(added - symbols_by_path.get(relative, set())):
+                findings.append(f"unregistered new public definition {relative}:{symbol}")
+
+    # Classify every parser flag. A Windows regression test checks actual forwarding.
+
     py_runner = runner_path or (root / "scripts/run_skill_benchmark_pilot.py")
     ps1_wrapper = ps1_path or (root / "scripts/local_ai_benchmark.ps1")
     parity_flags = reg.get("required_cli_flags_ps1_parity") or []
     if py_runner.is_file() and ps1_wrapper.is_file() and parity_flags:
         py_flags = ast_cli_flags(py_runner)
-        ps1_text = ps1_wrapper.read_text(encoding="utf-8")
+        exempted = reg.get("cli_flags_ps1_exemptions") or {}
+        for flag in sorted(py_flags - set(parity_flags) - set(exempted)):
+            findings.append(f"unclassified CLI flag {flag!r}")
+        for flag, reason in exempted.items():
+            if flag not in py_flags or flag in parity_flags or not isinstance(reason, str) or not reason.strip():
+                findings.append(f"invalid CLI parity exemption {flag!r}")
+        ps1_text = re.sub(r"<#[\s\S]*?#>|(?m:^[ \t]*#.*$)", "", ps1_wrapper.read_text(encoding="utf-8"))
+        forwarded_tokens = set(re.findall(r"(?<![\w-])--[a-z][a-z0-9-]*(?![\w-])", ps1_text))
         for flag in parity_flags:
             if flag not in py_flags:
                 findings.append(f"CLI parity flag {flag!r} missing in {py_runner.name}")
-            if flag not in ps1_text:
+            if flag not in forwarded_tokens:
                 findings.append(f"CLI parity flag {flag!r} missing in {ps1_wrapper.name}")
 
     return findings

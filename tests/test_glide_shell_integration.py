@@ -1,4 +1,4 @@
-"""Integration and design-contract tests for Glide Shell 0.6.2 in STEPS."""
+"""Integration and design-contract tests for Glide Shell 0.12.0 in STEPS."""
 
 from __future__ import annotations
 
@@ -23,18 +23,18 @@ from app.ui.theme import ThemeManager, apply_window_geometry, fit_text
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GLIDE_COMMIT = "7dcd8dc04366f88943fa17827882cef4d81421b8"
+GLIDE_COMMIT = "93bd1124a8d5e275edbe3d09365154b9ce327049"
 
 
 class TestGlideShellIntegration(unittest.TestCase):
     def test_glide_shell_version_manifest_and_isolation(self):
-        self.assertEqual(glide_shell.SHELL_VERSION, "0.6.2")
+        self.assertEqual(glide_shell.SHELL_VERSION, "0.12.0")
         manifest_path = ROOT / "glide_shell" / "SHELL_MANIFEST.json"
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest["paket"], "glide_shell")
-        self.assertEqual(manifest["shell_version"], "0.6.2")
-        self.assertEqual(manifest["glide_system_version"], "1.86")
+        self.assertEqual(manifest["shell_version"], "0.12.0")
+        self.assertEqual(manifest["glide_system_version"], "1.103")
         self.assertEqual(manifest["quell_commit"], GLIDE_COMMIT)
         self.assertTrue(manifest["quelle_unveraendert"])
         self.assertEqual(manifest["lizenz"], "MPL-2.0")
@@ -42,11 +42,11 @@ class TestGlideShellIntegration(unittest.TestCase):
         self.assertTrue((ROOT / "glide_shell" / "DESIGN_RICHTLINIEN.md").is_file())
 
         status = selftest.check_manifest(folder=ROOT / "glide_shell")
-        self.assertIn("23 files match manifest", status)
+        self.assertIn("47 files match manifest", status)
         self.assertIn(GLIDE_COMMIT[:12], status)
 
     def test_music_core_remains_free_of_tkinter_and_glide_shell(self):
-        forbidden = {"tkinter", "glide_shell", "app"}
+        forbidden = {"tkinter", "glide_shell", "glide_bento", "app"}
         for py_file in (ROOT / "src" / "steps").rglob("*.py"):
             tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
             for node in ast.walk(tree):
@@ -79,7 +79,7 @@ class TestGlideShellIntegration(unittest.TestCase):
         self.assertEqual(clipped, "A very long...")
         self.assertLessEqual(len(clipped), 15)
 
-    def test_glide_shell_selftest_passes_all_13_checks(self):
+    def test_glide_shell_selftest_passes_all_16_checks(self):
         require_tk = os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1"
         output = io.StringIO()
         code = selftest.run(out=output)
@@ -87,7 +87,7 @@ class TestGlideShellIntegration(unittest.TestCase):
         if code == 2 and not require_tk:
             self.skipTest("No Tk graphics display available")
         self.assertEqual(code, 0, text)
-        self.assertIn("Glide Shell 0.6.2: 13/13 checks passed", text)
+        self.assertIn("Glide Shell 0.12.0: 16/16 checks passed", text)
 
     def test_app_main_uses_apphost_and_preserves_dirty_close_and_lifetime_scope(self):
         require_tk = os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1"

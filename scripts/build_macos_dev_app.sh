@@ -24,7 +24,11 @@ python -m PyInstaller --noconfirm --onedir --windowed --name STEPS-Dev \
     --add-data "$assets:app/assets/brand" \
     --add-data "$repo_dir/app/locales/*.json:app/locales" \
     --add-data "$repo_dir/design/tokens/tokens.json:design/tokens" \
-    --add-data "$repo_dir/glide_shell/SHELL_MANIFEST.json:glide_shell" \
+    --add-data "$repo_dir/glide_shell/*.json:glide_shell" \
+    --add-data "$repo_dir/glide_shell/*.md:glide_shell" \
+    --add-data "$repo_dir/glide_shell/brand_assets:glide_shell/brand_assets" \
+    --add-data "$repo_dir/glide_bento/*.json:glide_bento" \
+    --add-data "$repo_dir/glide_bento/*.md:glide_bento" \
     --add-data "$repo_dir/glide_shell/LICENSE:glide_shell" \
     --add-data "$repo_dir/src/steps/progression/*.json:src/steps/progression" \
     --add-data "$repo_dir/knowledge/sources/registry.yaml:knowledge/sources" \

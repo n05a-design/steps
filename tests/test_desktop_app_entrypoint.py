@@ -86,6 +86,7 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
         try:
             import tkinter as tk
             from app.ui.main_window import StepsMainWindow
+            from glide_shell.controls import SearchField
         except ImportError as exc:
             if require_tk:
                 self.fail(f"Tk is required for this platform smoke test: {exc}")
@@ -253,6 +254,7 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             import tkinter as tk
             from tkinter import ttk
             from app.ui.main_window import StepsMainWindow
+            from glide_shell.controls import SearchField
         except ImportError as exc:
             if require_tk:
                 self.fail(f"Tk is required for the desktop smoke test: {exc}")
@@ -440,7 +442,8 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             library = modal()
             library.geometry("760x500")
             root.update()
-            search = next(widgets(library, tk.Entry))
+            field = next(widgets(library, SearchField))
+            search = field.entry
             preview = next(widgets(library, tk.Text))
             evidence = next(widgets(library, ttk.Menubutton))
             menu = library.nametowidget(evidence.cget("menu"))
@@ -454,12 +457,13 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             search.event_generate("<Control-n>")
             root.update()
             prompt.assert_not_called()
-            search.insert(0, "no-matching-example")
+            field.set("no-matching-example")
+            field.flush()
             self.assertIn(i18n.translate("library.no_results"), preview.get("1.0", tk.END))
             self.assertTrue(evidence.instate(["disabled"]))
             self.assertIsNone(menu.index(tk.END))
-            search.delete(0, tk.END)
-            search.insert(0, "jazz G7")
+            field.set("jazz G7")
+            field.flush()
             self.assertIn("G7", preview.get("1.0", tk.END))
             root.update()
             self.assertEqual(
@@ -491,7 +495,8 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             root.update()
             preview_offset = preview.yview()[0]
             self.assertGreater(preview_offset, 0.0)
-            search.insert(tk.END, " omt-ii-v-i")
+            field.set("jazz G7 omt-ii-v-i")
+            field.flush()
             root.update()
             self.assertEqual(preview.yview()[0], preview_offset)
             self.assertEqual(preview.cget("state"), tk.DISABLED)
@@ -521,9 +526,11 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             root.update()
             self.assertNotEqual(before_shift_tab, preview)
             self.assertEqual(library.focus_lastfor(), before_shift_tab)
-            search.delete(0, tk.END)
+            field.set("")
+            field.flush()
             self.assertIn("PROG-003", preview.get("1.0", tk.END))
-            search.insert(0, "Pop Four Chords")
+            field.set("Pop Four Chords")
+            field.flush()
             root.update()
             self.assertEqual(preview.yview()[0], 0.0)
             self.assertEqual(visible_labels()[-8:], ["C", "I", "G", "V", "Am", "vi", "F", "IV"])
@@ -532,13 +539,14 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             self.assertEqual(menu.entrycget(0, "label"), first_pop_source.title)
             menu.invoke(0)
             browser.assert_called_with(first_pop_source.url, new=2)
-            search.insert(tk.END, " no-match")
+            field.set("Pop Four Chords no-match")
+            field.flush()
             root.update()
             self.assertNotIn("Am", visible_labels())
             self.assertTrue(evidence.instate(["disabled"]))
             self.assertIsNone(menu.index(tk.END))
-            search.delete(0, tk.END)
-            search.insert(0, "jazz")
+            field.set("jazz")
+            field.flush()
             button(library, "library.load").invoke()
             self.assertTrue(library.winfo_exists())
             self.assertEqual(controller.session.chords[0], "Dm7")
@@ -552,7 +560,8 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             )
             window.file_menu.invoke(4)
             library = modal()
-            search = next(widgets(library, tk.Entry))
+            field = next(widgets(library, SearchField))
+            search = field.entry
             search.focus_force()
             search.event_generate("<Escape>")
             root.update()

@@ -1,0 +1,74 @@
+<p align="center">
+  <img src="$logo" width="96" height="96" alt="STEPS">
+</p>
+
+<h1 align="center">STEPS $version</h1>
+
+<p align="center">
+  <strong>Build chord progressions. Explore harmony. Export MIDI.</strong><br>
+  STEPS is an open-source music-theory toolkit for musicians and producers, with a typed Python core and a desktop workspace for composition, context-aware harmony analysis, an interactive keyboard and MIDI export.
+</p>
+
+[Website](https://shaye.de) · [Documentation]($documentation) · [Roadmap]($roadmap) · [Feedback](https://github.com/n05a-design/steps/issues)
+
+## Download
+
+| System | Download |
+| --- | --- |
+$downloads
+
+*Local-first · Offline desktop · Open source · MPL-2.0*
+
+<details>
+<summary><strong>Installation &amp; security</strong></summary>
+
+$installation
+
+Install only the artifact appropriate for your platform and compare its SHA-256 with the value below. These are development artifacts. Consult the corresponding platform QA record before distributing them.
+
+</details>
+
+## What's new in $version
+
+$highlights
+
+$screenshot
+<details>
+<summary><strong>Technical changelog</strong></summary>
+
+$technical_changelog
+
+</details>
+
+## Development &amp; roadmap
+
+Review the [roadmap]($roadmap) and [implementation status]($status). Public release requires musical and desktop acceptance.
+
+<details>
+<summary><strong>Quality assurance, checksums &amp; license</strong></summary>
+
+- Source revision: `$revision`
+- [E07-A delivery and QA]($evidence)
+- [Mozilla Public License 2.0]($license)
+
+| Artifact | SHA-256 |
+| --- | --- |
+$checksums
+
+</details>
+
+### More from SHAYE
+
+<table>
+<tr>
+  <td><a href="https://github.com/n05a-design/glide-to-do"><img width="48" height="48" alt="Glide" src="$glide_logo"></a></td>
+  <td><strong>Glide</strong><br>Desktop planner for projects, tasks and connected ideas.</td>
+  <td><a href="https://github.com/n05a-design/chess-and-chains"><img width="48" height="48" alt="Chess &amp; Chains" src="$chess_logo"></a></td>
+  <td><strong>Chess &amp; Chains</strong><br>Chess, analysis and strategy.</td>
+</tr>
+</table>
+
+<p align="center">
+  <sub>Designed &amp; developed by <a href="https://shaye.de"><strong>SHAYE</strong></a></sub><br>
+  <sub><a href="https://shaye.de">Website</a> · <a href="https://github.com/n05a-design">GitHub</a></sub>
+</p>

@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from typing import Callable, Optional
 
 from glide_shell import custom_controls, text_fit, window_lifetime
+from glide_shell.controls import ShellButton
 from glide_shell.custom_controls import ThemedAutoScrollbar
 
 from app.i18n import LocaleManager
@@ -32,7 +33,7 @@ from app.ui.theme import (
     ThemeColors,
     ThemeManager,
     apply_window_geometry,
-    create_button,
+    theme_roles,
     with_accent,
     with_background,
 )
@@ -481,25 +482,14 @@ class AppearanceDialog(ModalDialog):
         action_bar = tk.Frame(self.content_frame, bg=c.bg_window)
         action_bar.pack(fill=tk.X, side=tk.BOTTOM, pady=(sp.sm, 0))
 
-        self.cancel_btn = create_button(
-            action_bar,
-            text=t("appearance.dialog.cancel"),
-            command=self._close,
-            bg=c.bg_surface,
-            fg=c.text_secondary,
-            hover_bg=c.bg_surface_hover,
-            carrier_bg=c.bg_window,
+        action_roles = {**theme_roles(self.theme), "card": c.bg_window}
+        self.cancel_btn = ShellButton(
+            action_bar, t("appearance.dialog.cancel"), self._close, action_roles,
         )
         self.cancel_btn.pack(side=tk.RIGHT, padx=(sp.sm, 0))
-
-        self.apply_btn = create_button(
-            action_bar,
-            text=t("appearance.dialog.apply"),
-            command=self._on_apply_clicked,
-            bg=c.harmonic_tonic,
-            fg=c.text_inverted,
-            hover_bg=c.border_focus,
-            carrier_bg=c.bg_window,
+        self.apply_btn = ShellButton(
+            action_bar, t("appearance.dialog.apply"), self._on_apply_clicked,
+            action_roles, variant="primary",
         )
         self.apply_btn.pack(side=tk.RIGHT)
 

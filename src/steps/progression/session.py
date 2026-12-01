@@ -12,6 +12,7 @@ Adheres to:
 from __future__ import annotations
 
 import copy
+from collections.abc import Iterable, Sequence
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -268,6 +269,43 @@ class ProgressionSession:
         new_state.chords = new_chords
         self._push_mutation(new_state)
 
+    def apply_progression_edit(
+        self, symbols: Sequence[str], timings: Sequence[tuple[int, int]], key_root: str,
+    ) -> None:
+        """Validate and commit an explicit progression/timeline variation in one undo entry."""
+        parsed_symbols = list(symbols)
+        event_timings = [(start, duration) for start, duration in timings]
+        if len(parsed_symbols) != len(event_timings):
+            raise ValueError("Provide one timing per chord.")
+        parse_spelling(key_root, convention=self.convention)
+        for symbol, (start, duration) in zip(parsed_symbols, event_timings, strict=True):
+            parse_chord(symbol, convention=self.convention)
+            if type(start) is not int or type(duration) is not int or start < 0 or duration <= 0:
+                raise ValueError("Chord timings require a nonnegative start and positive integer duration.")
+        if (parsed_symbols, event_timings, key_root) == (self.chords, self.state.chord_event_timings, self.key_root):
+            return
+        next_state = copy.deepcopy(self.state)
+        next_state.chords = parsed_symbols
+        next_state.chord_event_timings = event_timings
+        next_state.key_root = key_root
+        self._push_mutation(next_state)
+
+    def append_chords(self, symbols: Iterable[str]) -> None:
+        """Append a validated sequence as a single undoable operation."""
+        additions = tuple(symbols)
+        if not additions:
+            return
+        for symbol in additions:
+            parse_chord(symbol, convention=self.convention)
+        new_state = copy.deepcopy(self.state)
+        new_state.chords.extend(additions)
+        duration = new_state.chord_duration_ticks
+        start = max((a + b for a, b in new_state.chord_event_timings), default=0)
+        new_state.chord_event_timings.extend(
+            (start + index * duration, duration) for index in range(len(additions))
+        )
+        self._push_mutation(new_state)
+
     def add_chord(self, symbol: str, position: Optional[int] = None) -> None:
         """Appends or inserts a chord."""
         parse_chord(symbol, convention=self.convention)
@@ -283,7 +321,9 @@ class ProgressionSession:
         new_state = copy.deepcopy(self.state)
         new_state.chords = new_chords
         duration_ticks = new_state.chord_duration_ticks
-        if position is None:
+        if not new_state.chord_event_timings:
+            start_tick = 0
+        elif position is None:
             previous_start, previous_duration = new_state.chord_event_timings[insert_index - 1]
             start_tick = previous_start + previous_duration
         elif insert_index < len(new_state.chord_event_timings):
