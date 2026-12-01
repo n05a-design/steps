@@ -199,6 +199,46 @@ class AdvancedHarmonyDomainTests(unittest.TestCase):
 
 
 class HarmonicMapControllerTests(unittest.TestCase):
+    def test_variation_preview_is_isolated_and_apply_is_undoable(self):
+        session = ProgressionSession(initial_chords=["C", "G7"], key_root="C")
+        controller = ProgressionSessionController(session)
+        before_state = repr(session.state)
+        before_dirty = session.is_dirty
+        before_revision = controller.revision
+        variation = controller.create_variation(
+            semitones=2,
+            replacement=(1, "F"),
+        )
+        self.assertEqual(session.chords, ["C", "G7"])
+        self.assertEqual(repr(session.state), before_state)
+        self.assertEqual(session.is_dirty, before_dirty)
+        self.assertEqual(controller.revision, before_revision)
+        comparison = controller.compare_variation()
+        self.assertIsNotNone(comparison)
+        self.assertIn(1, comparison.different_symbol_positions)
+        controller.apply_variation()
+        self.assertEqual(session.chords, ["D", "G"])
+        self.assertTrue(session.can_undo)
+        session.undo()
+        self.assertEqual(session.chords, ["C", "G7"])
+
+    def test_variation_is_invalidated_by_project_mutation(self):
+        session = ProgressionSession(initial_chords=["C", "G7"], key_root="C")
+        controller = ProgressionSessionController(session)
+        controller.create_variation(semitones=2)
+        self.assertIsNotNone(controller.creative_variation.variation)
+        controller.add_chord("Am")
+        self.assertIsNone(controller.creative_variation.variation)
+
+    def test_discard_variation_removes_preview_only(self):
+        session = ProgressionSession(initial_chords=["C"], key_root="C")
+        controller = ProgressionSessionController(session)
+        before_state = repr(session.state)
+        controller.create_variation(semitones=-2)
+        controller.discard_variation()
+        self.assertIsNone(controller.creative_variation.variation)
+        self.assertEqual(repr(session.state), before_state)
+
     def test_preview_does_not_mutate_progression_and_apply_is_explicit(self):
         session = ProgressionSession(initial_chords=["C"], key_root="C")
         controller = ProgressionSessionController(session)

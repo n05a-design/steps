@@ -13,6 +13,8 @@ from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, create_button
 from src.steps.keyboard.workbench import KeyboardMode, KeyboardWorkbench
 from src.steps.keyboard.voicing_inspector import inspect_voicing
+from src.steps.progression.session import ProgressionSession
+from src.steps.theory.exceptions import MusicTheoryError
 from src.steps.progression.advanced_harmony import (
     AdvancedHarmonyCandidate,
     build_advanced_harmony_candidates,
@@ -164,6 +166,64 @@ class HarmonyWorkspace(tk.Frame):
         )
         self.origin_mode_menu.pack(side=tk.LEFT)
 
+        tk.Label(
+            context,
+            text=self.i18n.translate("harmony.variation.transpose"),
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+        ).pack(side=tk.LEFT, padx=(sp.md, sp.xs))
+        self.variation_semitones = tk.StringVar(context, value="0")
+        tk.Spinbox(
+            context,
+            from_=-12,
+            to=12,
+            width=4,
+            textvariable=self.variation_semitones,
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+        ).pack(side=tk.LEFT)
+
+        tk.Label(
+            context,
+            text=self.i18n.translate("harmony.variation.replace"),
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+        ).pack(side=tk.LEFT, padx=(sp.sm, sp.xs))
+        self.variation_replacement = tk.StringVar(context, value="")
+        tk.Entry(
+            context,
+            textvariable=self.variation_replacement,
+            width=8,
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+        ).pack(side=tk.LEFT)
+
+        create_button(
+            context,
+            text=self.i18n.translate("harmony.variation.preview"),
+            command=self._create_variation,
+            bg=colors.harmonic_tonic,
+            fg=colors.text_inverted,
+            hover_bg=colors.harmonic_tonic,
+        ).pack(side=tk.LEFT, padx=(sp.sm, sp.xs))
+        self.variation_apply_button = create_button(
+            context,
+            text=self.i18n.translate("harmony.variation.apply"),
+            command=self._apply_variation,
+            bg=colors.bg_active,
+            fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover,
+        )
+        self.variation_apply_button.pack(side=tk.LEFT, padx=(0, sp.xs))
+        create_button(
+            context,
+            text=self.i18n.translate("harmony.variation.discard"),
+            command=self._discard_variation,
+            bg=colors.bg_active,
+            fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover,
+        ).pack(side=tk.LEFT)
+
         body = tk.PanedWindow(self, orient=tk.HORIZONTAL, bg=colors.bg_window,
                               sashwidth=sp.sm, sashrelief=tk.FLAT)
         body.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=(0, sp.sm))
@@ -219,6 +279,36 @@ class HarmonyWorkspace(tk.Frame):
         )
         configure_readonly_preview(self.detail_text, colors)
         self.detail_text.pack(fill=tk.BOTH, expand=True)
+
+        tk.Label(
+            detail_card.inner,
+            text=self.i18n.translate("harmony.variation.original", symbols=""),
+            bg=colors.bg_surface,
+            fg=colors.text_secondary,
+            font=self.theme.font_spec(self.theme.typography.size_sm),
+        ).pack(anchor=tk.W)
+        self.original_variation_roll = PianoRoll(
+            detail_card.inner,
+            colors,
+            self.theme.font_spec(self.theme.typography.size_sm),
+        )
+        self.original_variation_roll.configure(height=48)
+        self.original_variation_roll.pack(fill=tk.X)
+
+        tk.Label(
+            detail_card.inner,
+            text=self.i18n.translate("harmony.variation.alternative", symbols=""),
+            bg=colors.bg_surface,
+            fg=colors.text_secondary,
+            font=self.theme.font_spec(self.theme.typography.size_sm),
+        ).pack(anchor=tk.W)
+        self.alternative_variation_roll = PianoRoll(
+            detail_card.inner,
+            colors,
+            self.theme.font_spec(self.theme.typography.size_sm),
+        )
+        self.alternative_variation_roll.configure(height=48)
+        self.alternative_variation_roll.pack(fill=tk.X)
 
         actions = tk.Frame(detail_card.inner, bg=colors.bg_surface)
         actions.pack(fill=tk.X)
@@ -343,6 +433,131 @@ class HarmonyWorkspace(tk.Frame):
     def _refresh_preview(self) -> None:
         if hasattr(self, "detail_text"):
             self._refresh_keyboard()
+
+    def _refresh_variation_rolls(self, variation) -> None:
+        if not hasattr(self, "original_variation_roll"):
+            return
+        session = self.controller.session
+        alternative = ProgressionSession(
+            list(variation.symbols),
+            variation.key_root,
+            session.is_minor,
+            session.convention,
+            session.bpm,
+            session.voice_leading_style,
+            title=session.state.title,
+        )
+        for index, timing in enumerate(variation.timings):
+            alternative.set_chord_event_timing(index, *timing)
+        try:
+            original_voicings = session.get_voicings("CLOSE")
+            alternative_voicings = alternative.get_voicings("CLOSE")
+        except Exception:
+            return
+        original_notes = [tuple(voicing.midi_notes) for voicing in original_voicings]
+        alternative_notes = [tuple(voicing.midi_notes) for voicing in alternative_voicings]
+        all_notes = [note for notes in (*original_notes, *alternative_notes) for note in notes]
+        if not all_notes:
+            return
+        low, high = min(all_notes), max(all_notes)
+        if low == high:
+            low, high = low - 4, high + 4
+        original_timings = tuple(session.state.chord_event_timings)
+        alternative_timings = tuple(alternative.state.chord_event_timings)
+        original_end = max(
+            (start + duration for start, duration in original_timings),
+            default=1920,
+        )
+        alternative_end = max(
+            (start + duration for start, duration in alternative_timings),
+            default=1920,
+        )
+        end = max(original_end, alternative_end, 1)
+        viewport = TickViewport(0, end)
+        selected = self.workbench.selected_index
+        if selected is None:
+            selected = 0
+        self.original_variation_roll.draw(
+            original_timings,
+            original_notes,
+            (low, high),
+            viewport,
+            selected,
+        )
+        self.alternative_variation_roll.draw(
+            alternative_timings,
+            alternative_notes,
+            (low, high),
+            viewport,
+            min(selected, max(0, len(alternative_notes) - 1)),
+        )
+
+    def _create_variation(self) -> None:
+        try:
+            semitones = int(self.variation_semitones.get())
+            replacement_text = self.variation_replacement.get().strip()
+            replacement = None
+            if replacement_text:
+                index = self.workbench.selected_index
+                if index is None:
+                    raise ValueError("Select a progression event to replace.")
+                replacement = (index, replacement_text)
+            variation = self.controller.create_variation(
+                semitones=semitones,
+                replacement=replacement,
+            )
+        except (ValueError, MusicTheoryError) as exc:
+            self.detail_text.configure(state=tk.NORMAL)
+            self.detail_text.insert(tk.END, "\n\n" + str(exc))
+            self.detail_text.configure(state=tk.DISABLED)
+            return
+        self._refresh_variation_rolls(variation)
+        comparison = self.controller.compare_variation()
+        original = " - ".join(self.controller.session.chords)
+        alternative = " - ".join(variation.symbols)
+        changed = " - ".join(str(index + 1) for index in (comparison.different_symbol_positions if comparison else ()))
+        changed = changed or "–"
+        text = "\n".join((
+            self.i18n.translate("harmony.variation.title"),
+            self.i18n.translate("harmony.variation.original", symbols=original),
+            self.i18n.translate("harmony.variation.alternative", symbols=alternative),
+            self.i18n.translate("harmony.variation.changed", positions=changed),
+            self.i18n.translate("harmony.variation.disclaimer"),
+        ))
+        self.detail_text.configure(state=tk.NORMAL)
+        self.detail_text.delete("1.0", tk.END)
+        self.detail_text.insert("1.0", text)
+        self.detail_text.configure(state=tk.DISABLED)
+
+    def _discard_variation(self) -> None:
+        self.controller.discard_variation()
+        self.original_variation_roll.delete("all")
+        self.alternative_variation_roll.delete("all")
+        self.detail_text.configure(state=tk.NORMAL)
+        self.detail_text.insert(tk.END, "\n\n" + self.i18n.translate("harmony.variation.discarded"))
+        self.detail_text.configure(state=tk.DISABLED)
+
+    def _apply_variation(self) -> None:
+        try:
+            variation = self.controller.apply_variation()
+        except (ValueError, MusicTheoryError) as exc:
+            self.detail_text.configure(state=tk.NORMAL)
+            self.detail_text.insert(tk.END, "\n\n" + str(exc))
+            self.detail_text.configure(state=tk.DISABLED)
+            return
+        self.original_variation_roll.delete("all")
+        self.alternative_variation_roll.delete("all")
+        if self.on_project_change is not None:
+            self.on_project_change(len(self.controller.session.chords) - 1)
+        self.detail_text.configure(state=tk.NORMAL)
+        self.detail_text.insert(
+            tk.END,
+            "\n\n" + self.i18n.translate(
+                "harmony.variation.applied",
+                symbols=" - ".join(variation.symbols),
+            ),
+        )
+        self.detail_text.configure(state=tk.DISABLED)
 
     def _refresh(self) -> None:
         session = self.controller.session

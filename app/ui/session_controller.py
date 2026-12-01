@@ -20,7 +20,15 @@ from src.steps.progression.session import (
     VoiceLeadingStyle,
 )
 from src.steps.progression.harmonic_map import HarmonicMap, build_harmonic_map
+from src.steps.progression.composition import (
+    ProgressionComparison,
+    ProgressionVariation,
+    apply_variation,
+    compare_progressions,
+    propose_variation,
+)
 from src.steps.progression.engine import ReviewedProgression
+from fractions import Fraction
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +76,13 @@ class MusicalPreviewContext:
     source: Literal["project", "harmonic_map", "keyboard", "free_input"]
 
 
+@dataclass(frozen=True)
+class CreativeVariationContext:
+    """Typed transient alternative progression; never mutates the session."""
+
+    variation: ProgressionVariation | None
+
+
 class ProgressionSessionController:
     """
     Observable controller mediating between desktop views and progression session.
@@ -84,6 +99,7 @@ class ProgressionSessionController:
         self._preview_chord: str | None = None
         self._preview_chord_type: Literal["triad", "seventh"] = "seventh"
         self._preview_source: Literal["project", "harmonic_map", "keyboard", "free_input"] = "project"
+        self._variation: ProgressionVariation | None = None
 
     @property
     def session(self) -> ProgressionSession:
@@ -144,7 +160,62 @@ class ProgressionSessionController:
         self._preview_chord = None
         self._preview_chord_type = "seventh"
         self._preview_source = "project"
+        self._variation = None
         self._notify_preview()
+
+    @property
+    def creative_variation(self) -> CreativeVariationContext:
+        return CreativeVariationContext(self._variation)
+
+    def create_variation(
+        self,
+        *,
+        semitones: int = 0,
+        replacement: tuple[int, str] | None = None,
+        time_scale: Fraction = Fraction(1),
+        time_shift: int = 0,
+    ) -> ProgressionVariation:
+        """Create an immutable variation preview without mutating or notifying project listeners."""
+        variation = propose_variation(
+            self._session,
+            semitones=semitones,
+            replacement=replacement,
+            time_scale=time_scale,
+            time_shift=time_shift,
+        )
+        self._variation = variation
+        self._notify_preview()
+        return variation
+
+    def discard_variation(self) -> None:
+        self._variation = None
+        self._notify_preview()
+
+    def compare_variation(self) -> ProgressionComparison | None:
+        if self._variation is None:
+            return None
+        right = ProgressionSession(
+            list(self._variation.symbols),
+            self._variation.key_root,
+            self._session.is_minor,
+            self._session.convention,
+            self._session.bpm,
+            self._session.voice_leading_style,
+            title=self._session.state.title,
+        )
+        for index, timing in enumerate(self._variation.timings):
+            right.set_chord_event_timing(index, *timing)
+        return compare_progressions(self._session, right)
+
+    def apply_variation(self) -> ProgressionVariation:
+        if self._variation is None:
+            raise ValueError("Create a progression variation first.")
+        variation = self._variation
+        apply_variation(self._session, variation)
+        self._variation = None
+        self._notify()
+        self._notify_preview()
+        return variation
 
     def get_view_model(self) -> Dict[str, Any]:
         """Produces a structured view-model dictionary ready for GUI rendering."""
@@ -222,30 +293,36 @@ class ProgressionSessionController:
 
     def set_chord(self, index: int, symbol: str) -> None:
         self._session.set_chord(index, symbol)
+        self._variation = None
         self._notify()
 
     def add_chord(self, symbol: str) -> None:
         self._session.add_chord(symbol)
+        self._variation = None
         self._notify()
 
     def duplicate_chord_event(self, index: int) -> int:
         new_index = self._session.duplicate_chord_event(index)
+        self._variation = None
         self._notify()
         return new_index
 
     def split_chord_event(self, index: int) -> int:
         new_index = self._session.split_chord_event(index)
+        self._variation = None
         self._notify()
         return new_index
 
     def remove_chord(self, index: int) -> None:
         self._session.remove_chord(index)
+        self._variation = None
         if not self._session.chords:
             self.invalidate_musical_preview()
         self._notify()
 
     def move_chord(self, index: int, direction: Literal[-1, 1]) -> None:
         self._session.move_chord(index, direction)
+        self._variation = None
         self._notify()
 
     def set_context(
@@ -331,6 +408,7 @@ class ProgressionSessionController:
 
     def set_chord_event_timing(self, index: int, start_tick: int, duration_ticks: int) -> None:
         self._session.set_chord_event_timing(index, start_tick, duration_ticks)
+        self._variation = None
         self._notify()
 
     def transpose(self, semitones: int) -> None:
