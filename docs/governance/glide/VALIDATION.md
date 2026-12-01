@@ -21,6 +21,7 @@ Baseline `e7989b2a30e21a64bb767a9c6958729afbc8522b` matched the current STEPS re
 - The isolated adoption simulated an error during the second Bento write. The original CLI completed Shell first and refused rollback against the incomplete Bento package. After quarantining the partial output in the disposable test directory, the supplied tool restored every one of the 24 original framework files byte for byte. A normal combined adoption and rollback produced the same byte comparison. The actual worktree adoption succeeded using a separate external backup.
 - The Windows baseline ran 1,085 tests with 1,083 passes and two skips. Product revision `422d9ecbfb253425298981c957cd43a05132d139` ran 1,091 with 1,089 passes and two skips under Python 3.14.7 and Tk 9.0.4. The comparative runs used distinct synthetic profiles, the same locale and a clean Git configuration environment. The historical published v0.1.0 tag was read back from GitHub for the existing release consistency check.
 - The STEPS MVVE PR profile returned 9,923 passes over 14 areas, plus six oracle self-checks. The knowledge curation suite ran 88 tests with 85 passes and three skips. External music comparators and private model evaluation were not part of this verification.
+- Strict V2.1 replay ran on the baseline and on clean integration revision `0d1ab85bd0783ab2c8a1db23026c831ff4d50467`. Both runs recorded 77 cases, with 61 detected, 12 product exceptions, one product-load exception and three survivors. Every case had the same status on both revisions. The curated gate passed and the strict generated gate remains `REVIEW_REQUIRED` with process exit 1.
 - Nine isolated contract mutations exercised missing Bento, changed logo, missing skill, broken design file, missing home binding, inconsistent version, invalid exception, altered Shell manifest and illegal musical-layer import. The live integration check passed. The added short-term project regression tests first-chord insertion for all supported index shapes in an empty session and checks undo.
 
 ## Windows desktop and resources
@@ -46,7 +47,7 @@ The resize median increased about 45%. Keyboard open increased about 10%. Retain
 
 ## Artifacts and acceptance
 
-All three artifacts were built from `0d744dab54c76cd280d28c5de99c6d4e5bb792f5`. The two commits between the desktop regression and artifact source change the Windows builder and its documentation only.
+All three artifacts were built from `0d744dab54c76cd280d28c5de99c6d4e5bb792f5`. The two commits between the desktop regression and artifact source change the Windows builder and its documentation only. The subsequently hardened release renderer and its tests leave the artifact payload unchanged. Readback reproduced the existing draft byte for byte with the three artifacts and their exact source revision.
 
 | Artifact | Independent proof |
 | --- | --- |
