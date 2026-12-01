@@ -21,6 +21,7 @@ from glide_shell.software_catalog import system_info
 from glide_shell.window_lifetime import scope_for
 
 from app.ui.dialog_support import ModalDialog
+from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.theme import ecosystem_catalog, theme_roles
 from src.steps import __version__
 
@@ -118,7 +119,13 @@ class StartPage(BentoViewport):
     def on_show(self):
         title = self.window.controller.session.state.title
         chords = tuple(self.window.controller.session.chords)
-        key = (self.window.i18n.language, title, chords)
+        key = (
+            self.window.i18n.language,
+            title,
+            chords,
+            tuple(self.window.controller.session.state.chord_event_timings),
+            self.window.controller.revision,
+        )
         if key == self._displayed:
             return
         self._displayed = key
@@ -128,6 +135,35 @@ class StartPage(BentoViewport):
         if chords:
             BentoMetric(main.body, self.context, value=len(chords), label=t("home.chord_count")).pack(anchor=tk.W)
             BentoDivider(main.body, self.context).pack(fill=tk.X)
+            roll = PianoRoll(main.body, self.window.theme.colors,
+                             self.window.theme.font_spec(self.window.theme.typography.size_sm))
+            roll.configure(height=150)
+            roll.pack(fill=tk.X, pady=(12, 4))
+            try:
+                _analyses, voicings = self.window.controller.session.analyze_progression_with_voicings()
+                midi_notes = [tuple(voicing.midi_notes) for voicing in voicings]
+                timings = tuple(self.window.controller.session.state.chord_event_timings)
+                all_notes = [note for chord_notes in midi_notes for note in chord_notes]
+                pitch_low = min(all_notes) if all_notes else 48
+                pitch_high = max(all_notes) if all_notes else 72
+                if pitch_low == pitch_high:
+                    pitch_low, pitch_high = pitch_low - 4, pitch_high + 4
+                project_end = max((start + duration for start, duration in timings), default=1920)
+                def draw_preview(_event=None):
+                    roll.draw(
+                        timings,
+                        midi_notes,
+                        (pitch_low, pitch_high),
+                        TickViewport(0, max(project_end, 1)),
+                        0,
+                    )
+                roll.bind("<Configure>", draw_preview)
+                draw_preview()
+            except Exception:
+                roll.create_text(
+                    160, 75, text=t("home.preview_unavailable"),
+                    fill=self.context.resolve_color("text_secondary"),
+                )
             names = series("progression", title or t("home.progression"),
                            [(str(chord), index) for index, chord in enumerate(chords[:4], start=1)])
             BentoTable(

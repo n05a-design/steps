@@ -86,16 +86,8 @@ def build_harmonic_map(
         seventh_symbol = note.render(convention=convention, unicode_accidental=False).removesuffix(str(note.octave)) + seventh_quality
         parse_chord(symbol, convention=convention)
         parse_chord(seventh_symbol, convention=convention)
-        pitch_classes = tuple(
-            (int(note.pitch_class) + interval) % 12
-            for interval in (0, 4, 7)
-        ) if triad_quality not in ("m", "dim") else tuple(
-            (int(note.pitch_class) + interval) % 12
-            for interval in (0, 3, 7) if triad_quality == "m"
-        ) if triad_quality == "m" else tuple(
-            (int(note.pitch_class) + interval) % 12
-            for interval in (0, 3, 6)
-        )
+        seventh_chord = parse_chord(seventh_symbol, convention=convention)
+        pitch_classes = tuple(sorted(seventh_chord.pitch_class_set))
         relation = "TONIC" if degree == 1 else (
             "DOMINANT_SIDE" if degree in (4, 5) else "DIATONIC"
         )

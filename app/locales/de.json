@@ -17,6 +17,8 @@
   "harmony.detail.pcs": "Tonklassen: {pcs}",
   "harmony.detail.scale": "Skala: {scale}",
   "harmony.added": "Zur Progression hinzugefügt: {symbol}",
+  "harmony.legend": "Tönung: Tonika · Lila: Auswahl · Grau: diatonischer Akkord · Die Liste bietet eine tastaturbedienbare Alternative.",
+  "home.preview_unavailable": "Klaviaturrollen-Vorschau nicht verfügbar",
   "home.library": "Wissensbibliothek",
   "home.tools": "Weitere Aktionen",
   "home.empty": "Noch keine Akkorde",

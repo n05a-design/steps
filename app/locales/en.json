@@ -17,6 +17,8 @@
   "harmony.detail.pcs": "Pitch classes: {pcs}",
   "harmony.detail.scale": "Scale: {scale}",
   "harmony.added": "Added to the progression: {symbol}",
+  "harmony.legend": "Solid tone: tonic · purple: selected · gray: diatonic chord · The list provides a keyboard-accessible alternative.",
+  "home.preview_unavailable": "Piano-roll preview unavailable",
   "home.library": "Knowledge library",
   "home.tools": "More actions",
   "home.empty": "No chords yet",

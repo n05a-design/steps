@@ -14,6 +14,7 @@ from src.steps.progression.harmonic_map import HARMONIC_MAP_MODES, HarmonicMapNo
 
 
 TONIC_OPTIONS = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+TONIC_OPTIONS_DE = ("C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H")
 
 
 class HarmonicMapDialog(ModalDialog):
@@ -45,8 +46,9 @@ class HarmonicMapDialog(ModalDialog):
             context, text=i18n.translate("harmony.tonic"), fg=colors.text_primary,
             bg=colors.bg_surface,
         ).pack(side=tk.LEFT, padx=(0, spacing.xs))
+        tonic_options = TONIC_OPTIONS_DE if controller.session.convention == "DE" else TONIC_OPTIONS
         self.tonic_var = tk.StringVar(context, value=self.controller.session.key_root)
-        self.tonic_menu = tk.OptionMenu(context, self.tonic_var, *TONIC_OPTIONS, command=self._refresh_map)
+        self.tonic_menu = tk.OptionMenu(context, self.tonic_var, *tonic_options, command=self._refresh_map)
         self.tonic_menu.configure(bg=colors.bg_active, fg=colors.text_primary, highlightthickness=0)
         self.tonic_menu.pack(side=tk.LEFT, padx=(0, spacing.md))
         tk.Label(
@@ -77,6 +79,33 @@ class HarmonicMapDialog(ModalDialog):
         self.map_canvas.bind("<Up>", lambda event: self._move_selection(-1))
         self.map_canvas.bind("<Down>", lambda event: self._move_selection(1))
         self.map_canvas.bind("<Return>", lambda event: self._apply_selected())
+        self.node_list = tk.Listbox(
+            self.map_frame.inner,
+            height=7,
+            exportselection=False,
+            activestyle="dotbox",
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+            selectbackground=colors.harmonic_tonic,
+            selectforeground=colors.text_inverted,
+            highlightthickness=2,
+            highlightbackground=colors.bg_surface,
+            highlightcolor=colors.border_focus,
+            font=theme.font_spec(theme.typography.size_sm),
+        )
+        self.node_list.pack(fill=tk.X, pady=(spacing.xs, 0))
+        self.node_list.bind("<<ListboxSelect>>", self._list_selection)
+        self.node_list.bind("<Return>", lambda _event: self._apply_selected())
+        self.legend = tk.Label(
+            self.map_frame.inner,
+            text=i18n.translate("harmony.legend"),
+            bg=colors.bg_surface,
+            fg=colors.text_secondary,
+            font=theme.font_spec(theme.typography.size_sm),
+            wraplength=520,
+            justify=tk.LEFT,
+        )
+        self.legend.pack(fill=tk.X, pady=(spacing.xs, 0))
 
         detail_frame = theme.make_surface_card(body, radius=theme.corner_radius, padding=spacing.sm)
         detail_frame.grid(row=0, column=1, sticky="nsew")
@@ -136,8 +165,23 @@ class HarmonicMapDialog(ModalDialog):
             )
             return
         self.selected_node = self.harmonic_map.nodes[0]
+        self.node_list.delete(0, tk.END)
+        for node in self.harmonic_map.nodes:
+            self.node_list.insert(
+                tk.END,
+                f"{node.roman_seventh}  ·  {node.seventh_symbol}",
+            )
+        self.node_list.selection_clear(0, tk.END)
+        self.node_list.selection_set(0)
+        self.node_list.activate(0)
         self._draw_map()
         self._select_node(self.selected_node.degree)
+
+    def _list_selection(self, _event: tk.Event | None = None) -> str:
+        selection = self.node_list.curselection()
+        if selection:
+            self._select_node(selection[0] + 1)
+        return "break"
 
     def _draw_map(self) -> None:
         canvas = self.map_canvas
@@ -191,6 +235,11 @@ class HarmonicMapDialog(ModalDialog):
 
     def _select_node(self, degree: int) -> None:
         self.selected_node = next(node for node in self.harmonic_map.nodes if node.degree == degree)
+        if 0 <= degree - 1 < self.node_list.size():
+            self.node_list.selection_clear(0, tk.END)
+            self.node_list.selection_set(degree - 1)
+            self.node_list.activate(degree - 1)
+            self.node_list.see(degree - 1)
         self.controller.set_preview_chord(self.selected_node.seventh_symbol)
         self.apply_button.configure(state=tk.NORMAL)
         t = self.i18n.translate
