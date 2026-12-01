@@ -116,6 +116,32 @@
       "known_limits": "Seven diatonic modes are implemented; secondary dominants and modal interchange require supported domain evidence."
     },
     {
+      "id": "COMP-ADVANCED-HARMONY",
+      "category": "productive_core",
+      "package_root": "src/steps/progression",
+      "implementation_path": "src/steps/progression/advanced_harmony.py",
+      "public_symbols": [
+        "AdvancedHarmonyCandidate",
+        "build_advanced_harmony_candidates",
+        "build_modal_interchange",
+        "build_secondary_dominants"
+      ],
+      "purpose": "Deterministic secondary-dominant and parallel-modal interchange projections for composition exploration.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-PROGRESSION", "COMP-HARMONIC-MAP"],
+      "io_contract": "Tonic, active mode, relation type, origin mode and chord type -> preview candidates with target, Roman, pitch and scale provenance",
+      "error_states": ["ValueError on unsupported mode or relation", "ProgressionParsingError for an unsupported Roman target"],
+      "canonical_docs": ["docs/IMPLEMENTATION.md"],
+      "tests": ["tests/test_harmonic_map.py"],
+      "implementation_revision": "7af1670d4bab8387d8932aa42cfcfffce7232b72",
+      "last_tested_revision": "7af1670d4bab8387d8932aa42cfcfffce7232b72",
+      "verified_date": "2026-12-01",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "BLOCKED",
+      "known_limits": "Candidates are diagnostic previews. Tritone substitution and modulation claims remain outside scope; persistent voicings require a separate ADR."
+    },
+    {
       "id": "COMP-KEYBOARD",
       "category": "productive_core",
       "package_root": "src/steps/keyboard",

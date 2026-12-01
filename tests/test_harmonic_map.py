@@ -126,6 +126,77 @@ class HarmonicMapDomainTests(unittest.TestCase):
                 self.assertEqual(len(first), 6)
                 self.assertTrue(all(item.shared_count == len(item.shared_pitch_classes) for item in first))
 
+class AdvancedHarmonyDomainTests(unittest.TestCase):
+    def test_c_major_secondary_dominant_golden_cases(self):
+        from src.steps.progression.advanced_harmony import build_secondary_dominants
+
+        candidates = build_secondary_dominants("C", "ionian", "INT", chord_type="seventh")
+        by_target = {candidate.roman: candidate for candidate in candidates}
+        expected = {
+            "V7/ii": "A7",
+            "V7/iii": "B7",
+            "V7/IV": "C7",
+            "V7/V": "D7",
+            "V7/vi": "E7",
+        }
+        for roman, symbol in expected.items():
+            with self.subTest(roman=roman):
+                candidate = by_target[roman]
+                self.assertEqual(candidate.symbol, symbol)
+
+    def test_regular_c_major_dominant_is_not_secondary_duplicate(self):
+        from src.steps.progression.advanced_harmony import build_secondary_dominants
+
+        symbols = {candidate.symbol for candidate in build_secondary_dominants(
+            "C", "ionian", "INT", chord_type="seventh",
+        )}
+        self.assertNotIn("G7", symbols)
+
+    def test_c_major_aeolian_borrowed_golden_cases(self):
+        from src.steps.progression.advanced_harmony import build_modal_interchange
+
+        triads = build_modal_interchange(
+            "C", "ionian", "aeolian", "INT", chord_type="triad",
+        )
+        sevenths = build_modal_interchange(
+            "C", "ionian", "aeolian", "INT", chord_type="seventh",
+        )
+        triad_map = {candidate.roman: candidate.symbol for candidate in triads}
+        seventh_map = {candidate.roman: candidate.symbol for candidate in sevenths}
+        self.assertEqual(triad_map["bIII"], "Eb")
+        self.assertEqual(triad_map["iv"], "Fm")
+        self.assertEqual(triad_map["bVI"], "Ab")
+        self.assertEqual(triad_map["bVII"], "Bb")
+        self.assertEqual(seventh_map["iiø7"], "Dm7b5")
+
+    def test_modal_interchange_preview_data_does_not_mutate_project(self):
+        session = ProgressionSession(initial_chords=["C"], key_root="C")
+        controller = ProgressionSessionController(session)
+        before_state = repr(session.state)
+        before_dirty = session.is_dirty
+        from src.steps.progression.advanced_harmony import build_modal_interchange
+        candidate = build_modal_interchange(
+            "C", "ionian", "aeolian", "INT", chord_type="seventh",
+        )[0]
+        controller.set_preview_chord(candidate.symbol, chord_type="seventh", source="harmonic_map")
+        self.assertEqual(repr(session.state), before_state)
+        self.assertFalse(session.is_dirty is not before_dirty)
+
+    def test_advanced_harmony_is_transposed_and_notation_safe(self):
+        from src.steps.progression.advanced_harmony import (
+            build_modal_interchange,
+            build_secondary_dominants,
+        )
+
+        secondary_int = build_secondary_dominants("D", "ionian", "INT", chord_type="seventh")
+        self.assertTrue(all(candidate.symbol for candidate in secondary_int))
+        modal_de = build_modal_interchange(
+            "C", "ionian", "aeolian", "DE", chord_type="seventh",
+        )
+        symbols = {candidate.symbol for candidate in modal_de}
+        self.assertIn("Esmaj7", symbols)
+        self.assertTrue(all("Eb" not in symbol for symbol in symbols))
+
 
 class HarmonicMapControllerTests(unittest.TestCase):
     def test_preview_does_not_mutate_progression_and_apply_is_explicit(self):

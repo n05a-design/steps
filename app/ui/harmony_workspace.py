@@ -13,6 +13,10 @@ from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, create_button
 from src.steps.keyboard.workbench import KeyboardMode, KeyboardWorkbench
 from src.steps.keyboard.voicing_inspector import inspect_voicing
+from src.steps.progression.advanced_harmony import (
+    AdvancedHarmonyCandidate,
+    build_advanced_harmony_candidates,
+)
 from src.steps.progression.harmonic_map import (
     HARMONIC_MAP_MODES,
     HarmonicMapNode,
@@ -102,6 +106,63 @@ class HarmonyWorkspace(tk.Frame):
                 activebackground=colors.bg_surface,
                 selectcolor=colors.harmonic_tonic,
             ).pack(side=tk.LEFT)
+        tk.Label(
+            context,
+            text=self.i18n.translate("harmony.relationship"),
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+        ).pack(side=tk.LEFT, padx=(sp.md, sp.xs))
+        self.relationship_var = tk.StringVar(context, value="diatonic")
+        relationship_labels = (
+            ("diatonic", "harmony.relationship.diatonic"),
+            ("secondary_dominants", "harmony.relationship.secondary"),
+            ("modal_interchange", "harmony.relationship.modal"),
+        )
+        self.relationship_labels = {
+            value: self.i18n.translate(key)
+            for value, key in relationship_labels
+        }
+        relationship_display = tk.StringVar(
+            context,
+            value=self.relationship_labels["diatonic"],
+        )
+        self.relationship_menu = tk.OptionMenu(
+            context,
+            relationship_display,
+            *(self.relationship_labels[value] for value, _key in relationship_labels),
+            command=self._set_relationship,
+        )
+        self.relationship_menu.configure(
+            bg=colors.bg_active,
+            fg=colors.text_primary,
+            highlightthickness=0,
+        )
+        self.relationship_menu.pack(side=tk.LEFT)
+        tk.Label(
+            context,
+            text=self.i18n.translate("harmony.origin_mode"),
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+        ).pack(side=tk.LEFT, padx=(sp.md, sp.xs))
+        self.origin_mode_var = tk.StringVar(context, value="aeolian")
+        origin_labels = {
+            mode: self.i18n.translate(f"harmony.mode.{mode}")
+            for mode in HARMONIC_MAP_MODES
+        }
+        origin_display = tk.StringVar(context, value=origin_labels["aeolian"])
+        self._origin_labels = origin_labels
+        self.origin_mode_menu = tk.OptionMenu(
+            context,
+            origin_display,
+            *(origin_labels[mode] for mode in HARMONIC_MAP_MODES),
+            command=self._set_origin_mode,
+        )
+        self.origin_mode_menu.configure(
+            bg=colors.bg_active,
+            fg=colors.text_primary,
+            highlightthickness=0,
+        )
+        self.origin_mode_menu.pack(side=tk.LEFT)
 
         body = tk.PanedWindow(self, orient=tk.HORIZONTAL, bg=colors.bg_window,
                               sashwidth=sp.sm, sashrelief=tk.FLAT)
@@ -130,6 +191,22 @@ class HarmonyWorkspace(tk.Frame):
         self.node_list.pack(fill=tk.X)
         self.node_list.bind("<<ListboxSelect>>", self._list_selection)
         self.node_list.bind("<Return>", lambda _event: self._apply_append())
+        self.candidate_list = tk.Listbox(
+            map_card.inner,
+            height=7,
+            exportselection=False,
+            activestyle="dotbox",
+            bg=colors.bg_surface,
+            fg=colors.text_primary,
+            selectbackground=colors.harmonic_dominant,
+            selectforeground=colors.text_inverted,
+            highlightthickness=2,
+            highlightbackground=colors.bg_surface,
+            highlightcolor=colors.border_focus,
+            font=self.theme.font_spec(self.theme.typography.size_sm),
+        )
+        self.candidate_list.bind("<<ListboxSelect>>", self._candidate_selection)
+        self.candidate_list.bind("<Return>", lambda _event: self._apply_append())
 
         right = tk.Frame(body, bg=colors.bg_window)
         body.add(right, minsize=280)
@@ -151,6 +228,15 @@ class HarmonyWorkspace(tk.Frame):
             fg=colors.text_inverted, hover_bg=colors.harmonic_tonic,
         )
         self.append_button.pack(side=tk.LEFT, padx=(0, sp.xs))
+        self.insert_button = create_button(
+            actions,
+            text=self.i18n.translate("harmony.action.insert"),
+            command=self._apply_insert,
+            bg=colors.bg_active,
+            fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover,
+        )
+        self.insert_button.pack(side=tk.LEFT, padx=(0, sp.xs))
         self.replace_button = create_button(
             actions, text=self.i18n.translate("harmony.action.replace"),
             command=self._apply_replace, bg=colors.bg_active,
@@ -181,6 +267,20 @@ class HarmonyWorkspace(tk.Frame):
                 self._refresh_map()
                 return
 
+    def _set_relationship(self, label: str) -> None:
+        for relation, translated in self.relationship_labels.items():
+            if translated == label:
+                self.relationship_var.set(relation)
+                self._refresh_map()
+                return
+
+    def _set_origin_mode(self, label: str) -> None:
+        for mode, translated in self._origin_labels.items():
+            if translated == label:
+                self.origin_mode_var.set(mode)
+                self._refresh_map()
+                return
+
     def _refresh_map(self, _value: str | None = None) -> None:
         try:
             tonic = self.tonic_var.get()
@@ -194,6 +294,42 @@ class HarmonyWorkspace(tk.Frame):
             self.detail_text.configure(state=tk.DISABLED)
             return
         self.harmonic_map = harmonic_map
+        relation = self.relationship_var.get()
+        if relation != "diatonic":
+            try:
+                self.advanced_candidates = list(build_advanced_harmony_candidates(
+                    tonic,
+                    self.mode_var.get(),
+                    relation,
+                    self.controller.session.convention,
+                    chord_type=self.chord_type_var.get(),
+                    origin_mode=self.origin_mode_var.get(),
+                ))
+            except (ValueError, Exception) as exc:
+                self.advanced_candidates = []
+                self.detail_text.configure(state=tk.NORMAL)
+                self.detail_text.delete("1.0", tk.END)
+                self.detail_text.insert("1.0", str(exc))
+                self.detail_text.configure(state=tk.DISABLED)
+                return
+            self.node_list.pack_forget()
+            self.candidate_list.pack(fill=tk.X, pady=(self.theme.spacing.xs, 0))
+            self.candidate_list.delete(0, tk.END)
+            for candidate in self.advanced_candidates:
+                target = f" → {candidate.target_symbol}" if candidate.target_symbol else ""
+                origin = f" · {self.i18n.translate(f'harmony.mode.{candidate.origin_mode}')}" if candidate.origin_mode else ""
+                self.candidate_list.insert(
+                    tk.END,
+                    f"{candidate.roman}  ·  {candidate.symbol}{target}{origin}",
+                )
+            if self.advanced_candidates:
+                self.candidate_list.selection_set(0)
+                self.candidate_list.activate(0)
+                self._select_candidate(0)
+            self._draw_map()
+            return
+        self.candidate_list.pack_forget()
+        self.node_list.pack(fill=tk.X, pady=(self.theme.spacing.xs, 0))
         self.selected_node = harmonic_map.nodes[0]
         self.node_list.delete(0, tk.END)
         for node in harmonic_map.nodes:
@@ -230,6 +366,46 @@ class HarmonyWorkspace(tk.Frame):
         if selection:
             self._select_node(selection[0] + 1)
         return "break"
+
+    def _candidate_selection(self, _event: tk.Event | None = None) -> str:
+        selection = self.candidate_list.curselection()
+        if selection:
+            self._select_candidate(selection[0])
+        return "break"
+
+    def _select_candidate(self, index: int) -> None:
+        if not 0 <= index < len(self.advanced_candidates):
+            return
+        candidate = self.advanced_candidates[index]
+        self.selected_candidate = candidate
+        self.controller.set_preview_chord(
+            candidate.symbol,
+            chord_type=candidate.chord_type,
+            source="harmonic_map",
+        )
+        t = self.i18n.translate
+        outside = " · ".join(str(pc) for pc in candidate.outside_pitch_classes) or "–"
+        common = " · ".join(str(pc) for pc in candidate.common_pitch_classes) or "–"
+        target = f"\n{t('harmony.detail.target', symbol=candidate.target_symbol)}" if candidate.target_symbol else ""
+        origin = (
+            f"\n{t('harmony.detail.origin', mode=t(f'harmony.mode.{candidate.origin_mode}') )}"
+            if candidate.origin_mode else ""
+        )
+        text = "\n".join((
+            t("harmony.detail.degree", roman=candidate.roman),
+            t("harmony.detail.symbol", symbol=candidate.symbol),
+            t("harmony.detail.pcs", pcs=" · ".join(str(pc) for pc in candidate.pitch_classes)),
+            t("harmony.detail.outside", pcs=outside),
+            t("harmony.detail.common", pcs=common),
+            t(candidate.explanation_key),
+        )) + target + origin
+        self.detail_text.configure(state=tk.NORMAL)
+        self.detail_text.delete("1.0", tk.END)
+        self.detail_text.insert("1.0", text)
+        self.detail_text.configure(state=tk.DISABLED)
+        self.workbench.preview_symbol = candidate.symbol
+        self._draw_map()
+        self._refresh_keyboard()
 
     def _move_selection(self, delta: int) -> str:
         degree = 1 if self.selected_node is None else self.selected_node.degree
@@ -277,6 +453,44 @@ class HarmonyWorkspace(tk.Frame):
         width = max(canvas.winfo_width(), 300)
         height = max(canvas.winfo_height(), 300)
         colors = self.theme.colors
+        if self.relationship_var.get() != "diatonic" and hasattr(self, "advanced_candidates"):
+            candidates = self.advanced_candidates
+            positions = (
+                (0.50, 0.18), (0.25, 0.32), (0.75, 0.32),
+                (0.18, 0.58), (0.82, 0.58), (0.32, 0.82), (0.68, 0.82),
+            )
+            radius = max(34, min(44, int(min(width, height) * 0.09)))
+            selected = getattr(self, "selected_candidate", None)
+            for index, candidate in enumerate(candidates[:7]):
+                px = int(width * positions[index][0])
+                py = int(height * positions[index][1])
+                is_selected = selected is candidate
+                fill = colors.harmonic_tonic if is_selected else colors.harmonic_dominant
+                oval = canvas.create_oval(
+                    px - radius, py - radius, px + radius, py + radius,
+                    fill=fill,
+                    outline=colors.border_focus if is_selected else colors.card_border,
+                    width=3,
+                )
+                symbol_text = canvas.create_text(
+                    px, py - 8, text=candidate.symbol,
+                    fill=colors.text_inverted,
+                    font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
+                )
+                roman_text = canvas.create_text(
+                    px, py + 16, text=candidate.roman,
+                    fill=colors.text_inverted,
+                    font=self.theme.font_spec(self.theme.typography.size_sm),
+                )
+                tag = f"candidate-{index}"
+                for item in (oval, symbol_text, roman_text):
+                    canvas.addtag_withtag(tag, item)
+                canvas.tag_bind(
+                    tag,
+                    "<Button-1>",
+                    lambda _event, candidate_index=index: self._select_candidate(candidate_index),
+                )
+            return
         nodes = self.harmonic_map.nodes
         positions = (
             (0.50, 0.16), (0.25, 0.31), (0.75, 0.31),
@@ -346,6 +560,23 @@ class HarmonyWorkspace(tk.Frame):
             self.on_project_change(len(self.controller.session.chords) - 1)
         self.detail_text.configure(state=tk.NORMAL)
         self.detail_text.insert(tk.END, "\n\n" + self.i18n.translate("harmony.added", symbol=symbol))
+        self.detail_text.configure(state=tk.DISABLED)
+        return "break"
+
+    def _apply_insert(self, _event: tk.Event | None = None) -> str:
+        try:
+            selected_index = self.workbench.selected_index
+            position = 0 if selected_index is None else selected_index + 1
+            symbol = self.controller.insert_harmonic_chord(position)
+        except (IndexError, ValueError, Exception) as exc:
+            self.detail_text.configure(state=tk.NORMAL)
+            self.detail_text.insert(tk.END, "\n\n" + str(exc))
+            self.detail_text.configure(state=tk.DISABLED)
+            return "break"
+        if self.on_project_change is not None:
+            self.on_project_change(position)
+        self.detail_text.configure(state=tk.NORMAL)
+        self.detail_text.insert(tk.END, "\n\n" + self.i18n.translate("harmony.inserted", symbol=symbol))
         self.detail_text.configure(state=tk.DISABLED)
         return "break"
 
