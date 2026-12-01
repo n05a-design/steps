@@ -1,6 +1,6 @@
 # Implementierungsstand von STEPS
 
-**Aktueller Dokumentationsstand:** `2026-11-30` (`0.9.0-dev` / `0.9.0.dev0`, `glide_shell` `0.12.0`, `glide_bento` `0.5.0`).
+**Aktueller Dokumentationsstand:** `2026-12-01` (`0.9.0-dev` / `0.9.0.dev0`, `glide_shell` `0.12.0`, `glide_bento` `0.5.1`).
 Der [MVVE-Auditstand vom 27.–28.11.2026](audit/2026-11-27/MVVE_V2.md) (integriert über PR #272 auf `main` `c00c7aaea3ec72ad908d24b30338d84d39105413`) sowie der [System-Readiness- und KI-Evaluationsstand vom 29.11.2026](audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md) (Draft-PR #273) dokumentieren die fortlaufende Prüf- und Evaluationsinfrastruktur. Bassrolle und Generalbass aus deklarierten und erkannten Akkorden folgen demselben Keyboard-Vertrag. Ungültige Skalen- und Übungsobjekte werden frühzeitig abgewiesen. Technische Verifikation, empirische KI-Bewertung und musikalische Fachfreigabe bleiben strikt getrennt.
 
 Dieser Leitfaden beschreibt den Code im selben Checkout. Der Einstieg für

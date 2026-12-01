@@ -3,7 +3,7 @@
 ## Unreleased – 0.9.0-dev (2026-11-30)
 
 ### Hinzugefügt / Geändert
-- **E07-A (30.11.2026):** Gemeinsamer Glide-Checkpoint (Shell 0.12.0, Bento 0.5.0),
+- **E07-A (30.11.2026 / 01.12.2026):** Gemeinsamer Glide-Checkpoint (Shell 0.12.0, Bento 0.5.1 inkl. Python-3.11-Kompatibilitätskorrektur),
   produktive Bento-Startseite, gemeinsame Arbeitsbereichsnavigation sowie Software-
   und Komponentengalerie. Einstellungen laufen durch das Glide-Register.
   Der erste Akkord eines leeren Projekts beginnt bei Tick null.

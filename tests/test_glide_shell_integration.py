@@ -23,7 +23,7 @@ from app.ui.theme import ThemeManager, apply_window_geometry, fit_text
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GLIDE_COMMIT = "93bd1124a8d5e275edbe3d09365154b9ce327049"
+GLIDE_COMMIT = "e950875776234c7409f163f8f2fc3cb3c16b4d8c"
 
 
 class TestGlideShellIntegration(unittest.TestCase):
@@ -34,7 +34,7 @@ class TestGlideShellIntegration(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest["paket"], "glide_shell")
         self.assertEqual(manifest["shell_version"], "0.12.0")
-        self.assertEqual(manifest["glide_system_version"], "1.103")
+        self.assertEqual(manifest["glide_system_version"], "1.105")
         self.assertEqual(manifest["quell_commit"], GLIDE_COMMIT)
         self.assertTrue(manifest["quelle_unveraendert"])
         self.assertEqual(manifest["lizenz"], "MPL-2.0")

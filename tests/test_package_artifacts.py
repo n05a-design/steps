@@ -126,7 +126,7 @@ class TestPackageArtifacts(unittest.TestCase):
                     "assert '47 files match manifest' in selftest.check_manifest(); "
                     "from glide_bento import BENTO_VERSION; "
                     "from glide_shell.software_catalog import load_ecosystem; "
-                    "assert BENTO_VERSION == '0.5.0'; "
+                    "assert BENTO_VERSION == '0.5.1'; "
                     "assert [p.id for p in load_ecosystem().products()] == ['glide', 'steps', 'chess-and-chains']; "
                     "from app.knowledge import list_reviewed_progressions; "
                     "from app.main import main, create_desktop_host; "

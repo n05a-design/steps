@@ -181,7 +181,7 @@ jobs:
           tests.test_shell_checkout_contract
           tests.test_music_audit_stateful.DualSMFParserAudit
           tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_shell_version_manifest_and_isolation
-          tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_shell_selftest_passes_all_13_checks
+          tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_shell_selftest_passes_all_16_checks
           -v
 
       - name: Build, inspect and install the wheel
@@ -210,7 +210,7 @@ jobs:
         run: >-
           python -B -m unittest
           tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_shell_version_manifest_and_isolation
-          tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_shell_selftest_passes_all_13_checks
+          tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_shell_selftest_passes_all_16_checks
           tests.test_package_artifacts.TestPackageArtifacts.test_wheel_contains_locales_brand_assets_and_console_entry_point
           -v
 
