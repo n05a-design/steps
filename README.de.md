@@ -184,7 +184,7 @@ Weitere Aufrufe und Grenzen stehen in der [Testanleitung](tests/README.md).
 
 **Sagt mir STEPS, welche Analyse richtig ist?** Nein. STEPS rechnet im Kontext, den du vorgibst, und hält alternative Lesarten offen. Die Lernbeispiele nennen ihre Annahmen ausdrücklich.
 
-**Wie hängt STEPS mit Glide zusammen?** STEPS ist ein eigenes Projekt. Glide ist der Desktop-Planer desselben Inhabers; seine Fenster-Shell wird als technische Grundlage für die STEPS-Oberfläche geprüft.
+**Wie hängt STEPS mit Glide zusammen?** STEPS ist ein eigenes Projekt. Glide ist der Desktop-Planer desselben Inhabers; der STEPS-Desktop-Prototyp nutzt bereits `glide_shell` `0.12.0` und `glide_bento` `0.5.1` aus dem gemeinsamen E07-Checkpoint als technische Grundlage (inkl. Bento-Startseite, Komponenten-Galerie und Ökosystem-Softwarekatalog).
 
 **Unter welcher Lizenz steht STEPS?** Der Quellcode steht unter MPL-2.0. Quellen und Fremdmaterial behalten ihre eigenen Bedingungen; siehe [Lizenz](#lizenz).
 
@@ -196,7 +196,7 @@ Fehler und Wünsche nimmt der [Issue-Bereich](https://github.com/n05a-design/ste
 
 ## Entwicklung und Qualität
 
-[VERSION](VERSION) nennt den Entwicklungsstand (`0.9.0-dev`), [`src.steps.__version__`](src/steps/__init__.py) die Python-Paketversion (`0.9.0.dev0`). Die Desktop-Anwendung baut produktiv auf [`glide_shell/`](glide_shell/__init__.py) (`0.12.0`) und [Glide Bento](glide_bento/) (`0.5.1`) mit responsivem 2-Bereiche-Layout, durchgehenden Glide-`RoundedSurfaceCard`-Flächen und `RoundedButton`-Bedienelementen, 10 barrierefreien Glide-Themes, Akzentfarben, 10 Hintergrund-Farbtönen, einstellbarer Eckenrundung, Schriftgrößenskalierung, Einstellungen-Persistenz und modalem Erscheinungsbild-Dialog auf.
+[VERSION](VERSION) nennt den Entwicklungsstand (`0.9.0-dev`), [`src.steps.__version__`](src/steps/__init__.py) die Python-Paketversion (`0.9.0.dev0`). Die Desktop-Anwendung baut produktiv auf [`glide_shell/`](glide_shell/__init__.py) (`0.12.0`) und [Glide Bento](glide_bento/) (`0.5.1`, Glide-System V1.105, Python 3.11–3.14) mit Bento-Startseite, Komponenten-Galerie, Ökosystem-Softwareübersicht, `ActionPicker` / `SearchField`, 10 barrierefreien Glide-Themes, Akzentfarben, 10 Hintergrund-Farbtönen, einstellbarer Eckenrundung, Schriftgrößenskalierung, Einstellungen-Persistenz und modalem Erscheinungsbild-Dialog auf.
 
 - [An STEPS arbeiten](CONTRIBUTING.md) · [Arbeitsregeln für Agenten](AGENTS.md) · [GitHub und CI](.github/GITHUB_UND_CI.md)
 - [Implementierungsstand](docs/IMPLEMENTATION.md) · [Python-API](docs/theory/API.md) · [Testanleitung](tests/README.md)
