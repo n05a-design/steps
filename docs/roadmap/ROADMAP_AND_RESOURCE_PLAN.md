@@ -22,6 +22,8 @@
 >
 > **Aktualisierung 01.12.2026 E08-G:** Der kumulierte E08-Entwicklungsstand konsolidiert kreative Progressionsvarianten im Harmony Workspace. Bestehende immutable Variations-, Vergleichs- und Undo/Redo-Domainfunktionen werden mit Original-/Alternativ-Piano-Rolls verbunden. Die geprüfte Reviewed-Progression-Library bleibt der produktive Einstieg für Bibliothek und Dirty-State-Schutz. Lokale Regressionsprüfungen bestehen mit 1166 Tests und 7 Skips. Native, DAW-, Fach- und Release-Abnahmen bleiben offen; ein gemeinsamer Draft-PR ist technisch vorbereitet, aber kein Push erfolgt.
 
+> **Aktualisierung 02.12.2026 E09-A:** Der kumulierte E08-D–G-Stand ist auf einem `feat/steps-e09-product-integration`-Branch konsolidiert und von `origin/main` konfliktfrei in einen isolierten Test-Branch integriert worden. Der Integrationsstand besteht aus 1167 Tests und 7 dokumentierten Plattform-/Abhängigkeit-Skips; Glide, Shell und Bento bleiben grün, ein Wheel-Build und isolierter Headless-Lauf bestehen. Native Screenshots, Screenreader-, DAW-, Fach- und Release-Nachweise bleiben offen; der Branch ist DRAFT_PR_READY, nicht MERGE-/RELEASE_READY.
+
 ## 0. Aktueller Stand und nächste Etappen (21.11.2026)
 
 **MVVE V2.1, 28.11.2026.** Die Windows-Vollsuite ist im bytegetreuen Prüfcheckout durchgelaufen. Die verbleibenden drei Fehler im normalen CRLF-Checkout betreffen Shell- und Wheel-Integrität. Die [V2.1-Matrix](../audit/2026-11-28/MVVE_V21.md) dokumentiert weitere Parser-, Kombinations-, Mutations- und Oracle-Nachweise. Nächste Owner-Entscheidungen betreffen den Shell-Checkout-Vertrag, ADR-019, die GitHub-Statusprüfungen, Fachabnahmen und das Modellbudget für A/B/C/D.
