@@ -60,6 +60,7 @@
   "harmony.variation.disclaimer": "Nur Vorschau — Projekt, Timing und Export bleiben unverändert.",
   "harmony.variation.discarded": "Variation verworfen.",
   "harmony.variation.applied": "Variation ausdrücklich übernommen: {symbols}",
+  "harmony.variation.error": "Die Variation konnte nicht erstellt oder übernommen werden: {error}",
   "harmony.action.replace": "Auswahl ersetzen",
   "harmony.replaced": "Ausgewähltes Progressionsereignis ersetzt: {symbol}",
   "harmony.keyboard.preview": "Harmonische Vorschau: {symbol}",
