@@ -25,6 +25,12 @@ def _digest(path: Path) -> str:
 
 def verify(bundle: Path) -> dict:
     bundle = bundle.resolve(strict=True)
+    subprocess.run(
+        ["codesign", "--verify", "--deep", "--strict", str(bundle)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
     contents = bundle / "Contents"
     with (contents / "Info.plist").open("rb") as handle:
         plist = plistlib.load(handle)

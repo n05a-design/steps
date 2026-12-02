@@ -53,6 +53,10 @@ def build(output: Path) -> Path:
 
     bundle = output / "dist/STEPS-Dev.app"
     copy_notices(bundle / "Contents/Resources/licenses")
+    subprocess.run(
+        ["codesign", "--force", "--deep", "--sign", "-", str(bundle)],
+        check=True,
+    )
     verification = subprocess.run(
         [
             sys.executable, "-B", str(ROOT / "scripts/verify_macos_dev_app.py"),
