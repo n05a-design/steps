@@ -8,8 +8,10 @@ Date: 2026-12-02
 - Origin/main SHA: `460a91b65583737784e01a77d2b9dde08aef353e`
 - Feature branch: `ishayei-feat-steps-e09b-distribution-packaging`
 - Branch was created from the clean post-merge `origin/main` state.
-- Final commit: pending at report creation.
-- Worktree status: product-integrity and audit changes are uncommitted.
+- App source commit recorded by the build receipt: `a667b92442624291b78578f06c9b134f0d06dbb8`.
+- Worktree status: clean after this closure record; seven local commits ahead of `origin/main`.
+- No open PR targets this branch; it has not been pushed or merged.
+- The latest main-branch Python verification, repository structure, and pilot-review workflows passed on `460a91b65583737784e01a77d2b9dde08aef353e` (runs `46823554283`, `46823554301`, and `46823554281`). No CI run exists for this local feature branch.
 
 ## B. Product Integrity
 
@@ -32,12 +34,12 @@ Date: 2026-12-02
 
 | Platform | Architecture | Artifact | Build | Start | Verification | Hash |
 |---|---|---|---|---|---|---|
-| macOS | arm64 | `STEPS-Dev-macos-arm64.zip` | PASS | PASS | PASS | `f5dc1840960d47e6a40665ea4a87b59424e1ad079451752d9e4831f3e67c9113` |
-| macOS | arm64 | `STEPS-Dev.app` executable | PASS | PASS | PASS | `44137797dc704b1fcb5be38c844ac4f1b615955c740f5e7fd1e402f8444c63d9` |
+| macOS | arm64 | `STEPS-Dev-macos-arm64.zip` | PASS | PASS | PASS, including verification after archive extraction | `c75923932c3c7082f59fc38ca242894ebccc26f30087ba807b7507c6a4dd2003` |
+| macOS | arm64 | `STEPS-Dev.app` executable | PASS | PASS | PASS | `be92dd75838faea79ae33da53d8c8dc6e65159ad1f3573595dea7937c6e83c72` |
 | Windows | x64 | Portable build script | NOT_RUN | NOT_RUN | NOT_RUN | N/A |
-| Linux | native runner only | N/A | NOT_RUN | NOT_RUN | NOT_RUN | N/A |
+| Linux | Ubuntu 24.04 x86_64 | Native portable build | NOT_RUN | NOT_RUN | NOT_RUN | N/A |
 
-The macOS executable hash is SHA-256. The ZIP is a separate archive hash and is not a byte-reproducibility claim.
+The macOS executable hash is SHA-256. The ZIP is a separate archive hash and is not a byte-reproducibility claim. These files are local development artifacts, not public releases.
 
 ### macOS build evidence
 
@@ -46,32 +48,38 @@ The macOS executable hash is SHA-256. The ZIP is a separate archive hash and is 
 - PyInstaller: `6.22.3`
 - Platform: macOS `27.2.1`, arm64
 - Bundle ID: `de.n05a.steps.dev`
-- Build environment: isolated `/tmp` virtual environment
+- Build environment: isolated Python virtual environment with the pinned native build requirements
 - Verification: isolated EN and DE headless starts, reviewed catalog loaded, MIDI export parsed
 - MIDI export notes by track: `[0, 16, 4]`
 - MIDI export hash: `9048660685274acd4d03081c30726af0f025fb3724296e2e3d4b5f91095359f0`
-- The process was started successfully with `--language de`.
-- No public signing or notarization claim is made.
+- Source commit: `a667b92442624291b78578f06c9b134f0d06dbb8`; tracked source clean.
+- Build timestamp: `2026-12-02 12:49:40 +0100`.
+- Archive size: `12,849,319` bytes; app bundle size: approximately `31 MB`.
+- Durable local bundle: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app`
+- Durable local archive: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev-macos-arm64.zip`
+- Receipt: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev-build-receipt.json`
+- App Bundle ID: `de.n05a.steps.dev`; 39 allowlisted runtime resources and four license notices.
+- The license notices are added before the bundle receives an ad-hoc signature. Signature verification passed both in the staged bundle and after extracting the final ZIP. This is not Developer ID signing or notarization.
 
 ## D. Native App
 
 - The existing macOS bundle pipeline was used rather than replacing the packaging system.
-- Actual package start path: `/tmp/steps-e09b-macos.p6U7rf/build/dist/STEPS-Dev.app`
-- Start check passed with the German language argument.
+- Actual package start path: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app`
+- The final bundle was opened with `--language de`; the packaged process was confirmed running.
 - Automated isolated package smoke passed without `PYTHONPATH` or repository checkout access.
-- Human visual review, screenshots, VoiceOver review and independent DAW imports remain NOT_RUN.
+- Ten Golden MIDI files and six DAW import probes are copied to the durable acceptance folder; all existing SHA-256 manifests pass.
+- Human visual review, owner keyboard/accessibility review, VoiceOver review and independent DAW imports remain NOT_RUN.
 
 ## E. Verification
 
-- Baseline: `1167` tests executed, `OK`, `7` skipped.
-- Post-change: `1169` tests executed, `OK`, `7` skipped.
-- Baseline and post-change skips are not counted as passed tests.
+- Final regression at `a667b92442624291b78578f06c9b134f0d06dbb8`: `1172` tests, `OK`, `7` skipped.
+- Native macOS Tk entrypoint and dialog workflows each passed in separate Python processes.
 - `python3 -B scripts/check_glide_integration.py`: PASS
 - `python3 -B -m glide_shell.selftest`: `16/16`
 - `python3 -B -m glide_bento.selftest`: `16/16`
 - `git diff --check`: PASS
-- Targeted harmonic map controller suite: PASS
-- macOS bundle verifier: PASS
+- Distribution resource contract tests: `3/3`; macOS package integrity regression: PASS.
+- macOS bundle verifier and extracted-archive verifier: PASS.
 - Framework snapshot and integration manifests remain intact.
 
 ## F. Governance
@@ -91,14 +99,17 @@ The macOS executable hash is SHA-256. The ZIP is a separate archive hash and is 
 |---|---|
 | `CODE_READY` | PASS |
 | `DEVELOPMENT_BUILD_READY` | PASS for macOS arm64 development bundle |
-| `DRAFT_PR_READY` | REVIEW_READY |
+| `DRAFT_PR_READY` | NOT_CREATED; branch remains local and unpushed |
 | `REVIEW_READY` | OWNER_ACTION_REQUIRED for native visual and accessibility review |
 | `MERGE_READY` | NOT_RUN |
-| `RELEASE_CANDIDATE_READY` | BLOCKED |
+| `RELEASE_CANDIDATE_READY` | BLOCKED; Windows/Linux native builds and human acceptance are NOT_RUN |
 | `PUBLIC_RELEASE_READY` | BLOCKED |
 
-Recommended follow-up:
+## H. Owner acceptance pack
 
-1. Complete native macOS visual, keyboard and VoiceOver acceptance.
-2. Run the existing Windows portable build on a Windows x64 runner and prepare Linux evidence on a documented reference runner.
-3. Obtain independent music/DAW acceptance and owner decisions for signing, notarization and platform scope.
+- Checklist: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/OWNER_ACCEPTANCE.md`
+- Golden MIDI: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/Golden_MIDI/`
+- DAW protocol and six probes: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/DAW_Import_Protocol/`
+- Start command: `open "/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app" --args --language de`
+
+The next action is the owner's ten-step app and DAW acceptance. Keep the local feature branch unpushed until a separate push/PR decision is authorized.
