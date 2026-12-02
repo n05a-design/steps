@@ -318,8 +318,10 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             last = rows.size() - 1
             self.assertEqual(rows.curselection(), (last,))
             self.assertEqual(rows.index(tk.ACTIVE), last)
-            self.assertEqual(rows.yview()[1], 1.0)
-            self.assertIsNotNone(rows.bbox(last))
+            last_row = rows.bbox(last)
+            self.assertIsNotNone(last_row)
+            self.assertGreaterEqual(last_row[1], 0)
+            self.assertLessEqual(last_row[1] + last_row[3], rows.winfo_height())
             modifier = "Option" if sys.platform == "darwin" else "Alt"
             rows.focus_force()
             root.update()
