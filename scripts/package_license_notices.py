@@ -24,15 +24,30 @@ def _first_file(candidates: list[Path], label: str) -> Path:
 
 def _framework_license(framework: str) -> list[Path]:
     base = Path(sys.base_prefix)
-    return [
+    candidates = [
+        *sorted(base.rglob("license.terms")),
         *sorted((base / "Frameworks" / f"{framework}.framework/Versions").glob(
             "*/Resources/license.terms"
         )),
         *sorted((base / "tcl").glob(f"{framework.lower()}*/license.terms")),
+        *sorted((base / "Lib").glob(f"{framework.lower()}*/license.terms")),
+        *sorted((base / "lib").glob(f"{framework.lower()}*/license.terms")),
         *sorted(Path("/usr/share/tcltk").glob(
             f"{framework.lower()}*/license.terms"
         )),
+        *sorted(Path("/usr/lib").glob(f"{framework.lower()}*/license.terms")),
+        *sorted(Path("/usr/share/doc").glob(
+            f"{framework.lower()}*/copyright"
+        )),
     ]
+    library = Path(tkinter.Tcl().eval("info library"))
+    candidates.extend([
+        library / "license.terms",
+        library.parent / "license.terms",
+        library.parent.parent / "license.terms",
+        *sorted(library.parent.glob(f"{framework.lower()}*/license.terms")),
+    ])
+    return candidates
 
 
 def copy_notices(destination: Path) -> dict[str, str]:

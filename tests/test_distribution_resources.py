@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.distribution_resources import ROOT, resource_mappings
+from scripts.package_license_notices import _framework_license
 
 
 class DistributionResourceTests(unittest.TestCase):
@@ -24,6 +25,13 @@ class DistributionResourceTests(unittest.TestCase):
         runtime = {source for source, _target in resource_mappings()}
         full = {source for source, _target in resource_mappings(include_documents=True)}
         self.assertEqual(full - runtime, {ROOT / "README.md", ROOT / "README.de.md"})
+
+    def test_framework_license_candidates_include_platform_library_paths(self):
+        candidates = _framework_license("Tcl")
+        self.assertTrue(candidates)
+        self.assertTrue(any(
+            path.name in {"license.terms", "copyright"} for path in candidates
+        ))
 
     def test_manifest_rejects_missing_resources_and_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
