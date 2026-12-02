@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "runtime_resources": [
+    {"pattern": "LICENSE", "destination": "."},
+    {"pattern": "app/assets/brand/*", "destination": "app/assets/brand"},
+    {"pattern": "app/locales/*.json", "destination": "app/locales"},
+    {"pattern": "design/tokens/tokens.json", "destination": "design/tokens"},
+    {"pattern": "knowledge/sources/registry.yaml", "destination": "knowledge/sources"},
+    {"pattern": "glide_shell/LICENSE", "destination": "glide_shell"},
+    {"pattern": "glide_shell/*.json", "destination": "glide_shell"},
+    {"pattern": "glide_shell/*.md", "destination": "glide_shell"},
+    {"pattern": "glide_shell/brand_assets/*", "destination": "glide_shell/brand_assets"},
+    {"pattern": "glide_bento/*.json", "destination": "glide_bento"},
+    {"pattern": "glide_bento/*.md", "destination": "glide_bento"},
+    {"pattern": "src/steps/progression/*.json", "destination": "src/steps/progression"}
+  ],
+  "distribution_documents": [
+    {"pattern": "README.md", "destination": "."},
+    {"pattern": "README.de.md", "destination": "."}
+  ]
+}
