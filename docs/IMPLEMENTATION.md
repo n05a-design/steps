@@ -1,7 +1,9 @@
 # Implementierungsstand von STEPS
 
-**Aktueller Dokumentationsstand:** `2026-12-01` (`0.9.0-dev` / `0.9.0.dev0`, `glide_shell` `0.12.0`, `glide_bento` `0.5.1`).
+**Aktueller Dokumentationsstand:** `2026-12-02` (`0.9.0-dev` / `0.9.0.dev0`, `glide_shell` `0.12.0`, `glide_bento` `0.5.1`).
 Der [MVVE-Auditstand vom 27.–28.11.2026](audit/2026-11-27/MVVE_V2.md) (integriert über PR #272 auf `main` `c00c7aaea3ec72ad908d24b30338d84d39105413`) sowie der [System-Readiness- und KI-Evaluationsstand vom 29.11.2026](audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md) (Draft-PR #273) dokumentieren die fortlaufende Prüf- und Evaluationsinfrastruktur. Bassrolle und Generalbass aus deklarierten und erkannten Akkorden folgen demselben Keyboard-Vertrag. Ungültige Skalen- und Übungsobjekte werden frühzeitig abgewiesen. Technische Verifikation, empirische KI-Bewertung und musikalische Fachfreigabe bleiben strikt getrennt.
+
+PR [#279](https://github.com/n05a-design/steps/pull/279) ist in `main` (`f9d15c8ec0f3285d2b891025ce7a8838bcff6866`) integriert. Der native Entwicklungsbuild-Lauf [46901872275](https://github.com/n05a-design/steps/actions/runs/46901872275) baute und smoke-testete macOS arm64, Windows x64 und Ubuntu 24.04 x86_64. Diese Runner-Nachweise belegen keine menschliche Plattformabnahme oder öffentliche Supportfreigabe. Der Post-Merge-Workflow [46919862929](https://github.com/n05a-design/steps/actions/runs/46919862929) hatte zwei macOS-Jobs, die nach 15 Minuten mangels zugewiesenem Hosted Runner abbrachen; der gezielte Rerun ist noch ausstehend. Bis zu dessen Erfolg ist `MAIN_CI_GREEN` nicht erreicht. Rechteprüfung, Signierung/Notarisierung und menschliche Produkt-, Accessibility-, Musik- und DAW-Abnahmen bleiben offen.
 
 Dieser Leitfaden beschreibt den Code im selben Checkout. Der Einstieg für
 Entwicklung ist die [Root-README](../README.md). Die [API-Referenz](theory/API.md)
@@ -67,8 +69,10 @@ Am 24.11.2026 baut die produktive Desktop-Schicht (ausgehend von `main`-Basis `5
 Der Checkout enthält einen nutzbaren Python-Kern sowie eine Tkinter-Desktop-
 Vorschau, eigenständige Desktop-Starter (`python3 -m app`, `STEPS.pyw`,
 `STEPS.command`) und einen CLI-Einstieg. `pyproject.toml` definiert ein setuptools-
-Build-System sowie `steps` und `steps-desktop` als Entry-Points. Ein daraus gebautes,
-unterstütztes und plattformgeprüftes Desktop-Installationspaket ist damit nicht belegt.
+Build-System sowie `steps` und `steps-desktop` als Entry-Points. Native
+Entwicklungsarchive werden für macOS arm64, Windows x64 und Ubuntu 24.04 x86_64
+in CI gebaut und smoke-getestet; ein unterstütztes, öffentlich freigegebenes
+Desktop-Installationspaket ist damit nicht belegt.
 [Offene Punkte](../research/gaps/OPEN_GAPS.md) ·
 [Entscheidungsregister](../decisions/DECISION_REGISTER.md)
 

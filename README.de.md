@@ -198,6 +198,8 @@ Fehler und Wünsche nimmt der [Issue-Bereich](https://github.com/n05a-design/ste
 
 [VERSION](VERSION) nennt den Entwicklungsstand (`0.9.0-dev`), [`src.steps.__version__`](src/steps/__init__.py) die Python-Paketversion (`0.9.0.dev0`). Die Desktop-Anwendung baut produktiv auf [`glide_shell/`](glide_shell/__init__.py) (`0.12.0`) und [Glide Bento](glide_bento/) (`0.5.1`, Glide-System V1.105, Python 3.11–3.14) mit Bento-Startseite, Komponenten-Galerie, Ökosystem-Softwareübersicht, `ActionPicker` / `SearchField`, 10 barrierefreien Glide-Themes, Akzentfarben, 10 Hintergrund-Farbtönen, einstellbarer Eckenrundung, Schriftgrößenskalierung, Einstellungen-Persistenz und modalem Erscheinungsbild-Dialog auf.
 
+PR [#279](https://github.com/n05a-design/steps/pull/279) ergänzt CI-Entwicklungsarchive für macOS arm64, Windows x64 und Ubuntu 24.04 x86_64; der native Build-Lauf [46901872275](https://github.com/n05a-design/steps/actions/runs/46901872275) war erfolgreich. Das sind Entwicklungsartefakte und Runner-Smoke-Nachweise, keine Freigabe unterstützter Plattformen oder öffentlicher Releases. macOS ist ad hoc signiert und nicht notarisiert; Windows und Linux sind unsigniert. Das Rechte-Audit für Drittinhalte ist offen.
+
 - [An STEPS arbeiten](CONTRIBUTING.md) · [Arbeitsregeln für Agenten](AGENTS.md) · [GitHub und CI](.github/GITHUB_UND_CI.md)
 - [Implementierungsstand](docs/IMPLEMENTATION.md) · [Python-API](docs/theory/API.md) · [Testanleitung](tests/README.md)
 - [Architektur](docs/architecture/README.md) · [Entscheidungsregister](decisions/DECISION_REGISTER.md) · [Glide-Reuse](docs/system_reuse/README.md)
