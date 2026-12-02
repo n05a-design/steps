@@ -1,0 +1,124 @@
+name: Native Development Builds
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS development bundle
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14.5'
+      - name: Build and verify macOS bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/steps-build-venv"
+          source "$RUNNER_TEMP/steps-build-venv/bin/activate"
+          python -m pip install --requirement scripts/native-dev-build-requirements.txt
+          python -B scripts/build_macos_dev_app.py "$RUNNER_TEMP/steps-macos"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$RUNNER_TEMP/steps-macos/dist/STEPS-Dev.app" \
+            "$RUNNER_TEMP/STEPS-Dev-macos.zip"
+          python -B scripts/development_build_receipt.py \
+            --artifact "$RUNNER_TEMP/STEPS-Dev-macos.zip" \
+            --verification "$RUNNER_TEMP/steps-macos/STEPS-Dev-verification.json" \
+            --output "$RUNNER_TEMP/STEPS-Dev-macos-receipt.json"
+          shasum -a 256 "$RUNNER_TEMP/STEPS-Dev-macos.zip" \
+            > "$RUNNER_TEMP/STEPS-Dev-macos.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: steps-dev-macos-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/STEPS-Dev-macos.zip
+            ${{ runner.temp }}/STEPS-Dev-macos-receipt.json
+            ${{ runner.temp }}/STEPS-Dev-macos.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows x64 portable development build
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14.5'
+      - name: Build and verify portable application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --requirement scripts/windows-portable-requirements.txt
+          $output = Join-Path $env:RUNNER_TEMP 'steps-windows'
+          python -B scripts/build_windows_dev_portable.py $output
+          $archive = Get-ChildItem $output -Filter 'STEPS-*-windows-x64.zip' | Select-Object -First 1
+          $verification = Get-ChildItem $output -Filter 'STEPS-*-windows-x64.json' | Select-Object -First 1
+          if (-not $archive -or -not $verification) { throw 'Windows build or verification receipt missing' }
+          python -B scripts/development_build_receipt.py `
+            --artifact $archive.FullName `
+            --verification $verification.FullName `
+            --output (Join-Path $output 'STEPS-Dev-windows-receipt.json')
+          $hash = (Get-FileHash -Algorithm SHA256 $archive.FullName).Hash.ToLowerInvariant()
+          "$hash  $($archive.Name)" | Set-Content -Encoding ascii (Join-Path $output 'STEPS-Dev-windows.sha256')
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: steps-dev-windows-x64-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/steps-windows/*.zip
+            ${{ runner.temp }}/steps-windows/*.json
+            ${{ runner.temp }}/steps-windows/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Ubuntu 24.04 x86_64 portable development build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install system Python Tk and venv support
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-tk
+      - name: Build and verify portable application
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/steps-build-venv"
+          source "$RUNNER_TEMP/steps-build-venv/bin/activate"
+          python -m pip install --requirement scripts/native-dev-build-requirements.txt
+          python -B scripts/build_linux_dev_portable.py "$RUNNER_TEMP/steps-linux"
+          archive=$(find "$RUNNER_TEMP/steps-linux" -maxdepth 1 -name 'STEPS-*-linux-x86_64.tar.gz' -print -quit)
+          verification=$(find "$RUNNER_TEMP/steps-linux" -maxdepth 1 -name 'STEPS-*-linux-x86_64-verification.json' -print -quit)
+          test -n "$archive" && test -n "$verification"
+          python -B scripts/development_build_receipt.py \
+            --artifact "$archive" \
+            --verification "$verification" \
+            --output "$RUNNER_TEMP/STEPS-Dev-linux-receipt.json"
+          sha256sum "$archive" > "$RUNNER_TEMP/STEPS-Dev-linux.sha256"
+          cp "$archive" "$RUNNER_TEMP/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: steps-dev-linux-ubuntu-24.04-x86_64-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/STEPS-*-linux-x86_64.tar.gz
+            ${{ runner.temp }}/STEPS-Dev-linux-receipt.json
+            ${{ runner.temp }}/STEPS-Dev-linux.sha256
+          if-no-files-found: error
+          retention-days: 14

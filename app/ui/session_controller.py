@@ -163,6 +163,23 @@ class ProgressionSessionController:
         self._variation = None
         self._notify_preview()
 
+    def _mutate_project(
+        self,
+        operation: Callable[[], Any],
+        *,
+        preserve_harmonic_preview: bool = False,
+    ) -> Any:
+        """Run a project mutation once and invalidate transient musical previews consistently."""
+        result = operation()
+        if preserve_harmonic_preview:
+            self._variation = None
+            self._preview_source = "project"
+            self._notify_preview()
+        else:
+            self.invalidate_musical_preview()
+        self._notify()
+        return result
+
     @property
     def creative_variation(self) -> CreativeVariationContext:
         return CreativeVariationContext(self._variation)
@@ -292,38 +309,22 @@ class ProgressionSessionController:
         return self._session.get_beginner_voicings(starting_inversion).to_dict()
 
     def set_chord(self, index: int, symbol: str) -> None:
-        self._session.set_chord(index, symbol)
-        self._variation = None
-        self._notify()
+        self._mutate_project(lambda: self._session.set_chord(index, symbol))
 
     def add_chord(self, symbol: str) -> None:
-        self._session.add_chord(symbol)
-        self._variation = None
-        self._notify()
+        self._mutate_project(lambda: self._session.add_chord(symbol))
 
     def duplicate_chord_event(self, index: int) -> int:
-        new_index = self._session.duplicate_chord_event(index)
-        self._variation = None
-        self._notify()
-        return new_index
+        return self._mutate_project(lambda: self._session.duplicate_chord_event(index))
 
     def split_chord_event(self, index: int) -> int:
-        new_index = self._session.split_chord_event(index)
-        self._variation = None
-        self._notify()
-        return new_index
+        return self._mutate_project(lambda: self._session.split_chord_event(index))
 
     def remove_chord(self, index: int) -> None:
-        self._session.remove_chord(index)
-        self._variation = None
-        if not self._session.chords:
-            self.invalidate_musical_preview()
-        self._notify()
+        self._mutate_project(lambda: self._session.remove_chord(index))
 
     def move_chord(self, index: int, direction: Literal[-1, 1]) -> None:
-        self._session.move_chord(index, direction)
-        self._variation = None
-        self._notify()
+        self._mutate_project(lambda: self._session.move_chord(index, direction))
 
     def set_context(
         self,
@@ -333,9 +334,11 @@ class ProgressionSessionController:
         time_signature: Optional[Tuple[int, int]] = None,
         title: Optional[str] = None,
     ) -> None:
-        self._session.set_context(key_root, is_minor, bpm, time_signature, title)
-        self.invalidate_musical_preview()
-        self._notify()
+        self._mutate_project(
+            lambda: self._session.set_context(
+                key_root, is_minor, bpm, time_signature, title
+            )
+        )
 
     def set_harmonic_preview_context(self, tonic: str, mode: str) -> HarmonicMap:
         """Updates only the transient Harmonic Map context; it never mutates chords."""
@@ -379,11 +382,10 @@ class ProgressionSessionController:
         if self._preview_chord is None:
             raise ValueError("Select a chord in the Harmonic Map before applying it.")
         symbol = self._preview_chord
-        self._session.add_chord(symbol, position=position)
-        self._variation = None
-        self._notify()
-        self._preview_source = "project"
-        self._notify_preview()
+        self._mutate_project(
+            lambda: self._session.add_chord(symbol, position=position),
+            preserve_harmonic_preview=True,
+        )
         return symbol
 
     def insert_harmonic_chord(self, position: int) -> str:
@@ -401,22 +403,19 @@ class ProgressionSessionController:
         if self._preview_chord is None:
             raise ValueError("Select a chord in the Harmonic Map before replacing it.")
         symbol = self._preview_chord
-        self._session.set_chord(index, symbol)
-        self._variation = None
-        self._notify()
-        self._preview_source = "project"
-        self._notify_preview()
+        self._mutate_project(
+            lambda: self._session.set_chord(index, symbol),
+            preserve_harmonic_preview=True,
+        )
         return symbol
 
     def set_chord_event_timing(self, index: int, start_tick: int, duration_ticks: int) -> None:
-        self._session.set_chord_event_timing(index, start_tick, duration_ticks)
-        self._variation = None
-        self._notify()
+        self._mutate_project(
+            lambda: self._session.set_chord_event_timing(index, start_tick, duration_ticks)
+        )
 
     def transpose(self, semitones: int) -> None:
-        self._session.transpose(semitones)
-        self.invalidate_musical_preview()
-        self._notify()
+        self._mutate_project(lambda: self._session.transpose(semitones))
 
     def set_voice_leading_style(self, style: Union[str, VoiceLeadingStyle]) -> None:
         """Sets the voice leading evaluation style (e.g. CONTEMPORARY_POP vs STRICT_CLASSICAL)."""
@@ -522,6 +521,9 @@ class ProgressionSessionController:
             raise ValueError("The selected chord is not a valid recommendation for this context.")
         if not (0 <= index < len(self._session.chords)):
             raise IndexError(f"Index {index} out of range")
-        self._session.add_chord(candidate.candidate_symbol, position=index + 1)
-        self._notify()
+        self._mutate_project(
+            lambda: self._session.add_chord(
+                candidate.candidate_symbol, position=index + 1
+            )
+        )
         return candidate

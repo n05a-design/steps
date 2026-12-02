@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.steps.midi import SMFParser
 from src.steps.progression.reviewed import load_reviewed_catalog
+from scripts.distribution_resources import resource_mappings
 
 
 def _digest(path: Path) -> str:
@@ -32,25 +33,13 @@ def verify(bundle: Path) -> dict:
 
     executable = contents / "MacOS/STEPS-Dev"
     resources = contents / "Resources"
-    paths = (
-        Path("LICENSE"), Path("app/locales/en.json"), Path("app/locales/de.json"),
-        Path("design/tokens/tokens.json"), Path("knowledge/sources/registry.yaml"),
-        Path("glide_shell/SHELL_MANIFEST.json"), Path("glide_shell/ECOSYSTEM_CATALOG.json"),
-        Path("glide_shell/LICENSE"), Path("glide_bento/BENTO_MANIFEST.json"),
-        *(path.relative_to(ROOT) for package in ("glide_shell", "glide_bento")
-          for path in sorted((ROOT / package).glob("*.md"))),
-        *(path.relative_to(ROOT) for path in sorted((ROOT / "glide_shell/brand_assets").iterdir()) if path.is_file()),
-        Path("src/steps/progression/reviewed_progressions.json"),
-        Path("src/steps/progression/reviewed_progression_approvals.json"),
-        *(path.relative_to(ROOT) for path in sorted((ROOT / "app/assets/brand").iterdir()) if path.is_file()),
-    )
     fingerprints = {}
-    for relative in paths:
+    for source, relative in resource_mappings():
         bundled_path = (resources / relative).resolve(strict=True)
         if not bundled_path.is_relative_to(bundle):
             raise ValueError(f"Resource escapes the development bundle: {relative}")
         digest = _digest(bundled_path)
-        if digest != _digest(ROOT / relative):
+        if digest != _digest(source):
             raise ValueError(f"Packaged resource differs from the checkout: {relative}")
         fingerprints[relative.as_posix()] = digest
     knowledge = resources / "knowledge"
@@ -58,6 +47,27 @@ def verify(bundle: Path) -> dict:
         raise ValueError("Unexpected product knowledge directories in the development bundle")
     if {path.name for path in (knowledge / "sources").iterdir()} != {"registry.yaml"}:
         raise ValueError("Unexpected files in the packaged knowledge registry")
+
+    license_dir = resources / "licenses"
+    license_files = sorted(path for path in license_dir.iterdir() if path.is_file())
+    license_names = {path.name for path in license_files}
+    if not any(name.startswith("Python-") for name in license_names):
+        raise ValueError("Python license notice is missing from the development bundle")
+    if not any(name.startswith("PyInstaller-") for name in license_names):
+        raise ValueError("PyInstaller license notice is missing from the development bundle")
+    if not {"Tcl-license.terms", "Tk-license.terms"} <= license_names:
+        raise ValueError("Tcl/Tk license notices are missing from the development bundle")
+    license_fingerprints = {
+        path.name: _digest(path)
+        for path in license_files
+    }
+
+    subprocess.run(
+        ["codesign", "--verify", "--deep", "--strict", str(bundle)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
 
     pilot = load_reviewed_catalog(
         catalog_path=resources / "src/steps/progression/reviewed_progressions.json",
@@ -98,6 +108,7 @@ def verify(bundle: Path) -> dict:
         "bundle_identifier": plist["CFBundleIdentifier"],
         "executable_sha256": _digest(executable),
         "resource_sha256": fingerprints,
+        "license_notices_sha256": license_fingerprints,
         "headless_languages": ["en", "de"],
         "validated_pilot_examples": [example.progression.prog_id for example in pilot],
         "midi_export": {"notes_by_track": note_counts, "sha256": midi_hash},

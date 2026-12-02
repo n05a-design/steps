@@ -57,3 +57,13 @@ class TestGithubPublicPresence(unittest.TestCase):
             "test_main_window_instantiation_and_wiring",
             workflow,
         )
+
+    def test_native_development_builds_run_on_pull_requests_and_cover_architectures(self):
+        workflow = (
+            ROOT / ".github/workflows/development-builds.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("pull_request:", workflow)
+        self.assertIn("runs-on: macos-latest", workflow)
+        self.assertIn("runs-on: windows-2022", workflow)
+        self.assertIn("runs-on: ubuntu-24.04", workflow)
+        self.assertIn("aarch64", (ROOT / "scripts/build_macos_dev_app.py").read_text(encoding="utf-8"))

@@ -230,6 +230,40 @@ class HarmonicMapControllerTests(unittest.TestCase):
         controller.add_chord("Am")
         self.assertIsNone(controller.creative_variation.variation)
 
+    def test_variation_is_invalidated_by_all_project_chord_mutations(self):
+        mutations = (
+            lambda controller: controller.set_chord(0, "D"),
+            lambda controller: controller.remove_chord(0),
+            lambda controller: controller.move_chord(0, 1),
+            lambda controller: controller.duplicate_chord_event(0),
+            lambda controller: controller.split_chord_event(0),
+            lambda controller: controller.set_chord_event_timing(0, 0, 480),
+            lambda controller: controller.transpose(2),
+            lambda controller: controller.set_notation_convention("DE"),
+        )
+        for mutation in mutations:
+            with self.subTest(mutation=mutation):
+                session = ProgressionSession(
+                    initial_chords=["C", "G7"],
+                    key_root="C",
+                    convention="INT",
+                )
+                controller = ProgressionSessionController(session)
+                notified = []
+                controller.add_preview_listener(lambda: notified.append(True))
+                controller.create_variation(semitones=2)
+                notified.clear()
+                mutation(controller)
+                self.assertIsNone(controller.creative_variation.variation)
+                self.assertTrue(notified)
+
+    def test_voice_leading_style_change_preserves_valid_variation_preview(self):
+        session = ProgressionSession(initial_chords=["C", "G7"], key_root="C")
+        controller = ProgressionSessionController(session)
+        controller.create_variation(semitones=2)
+        controller.set_voice_leading_style("STRICT_CLASSICAL")
+        self.assertIsNotNone(controller.creative_variation.variation)
+
     def test_discard_variation_removes_preview_only(self):
         session = ProgressionSession(initial_chords=["C"], key_root="C")
         controller = ProgressionSessionController(session)

@@ -3,18 +3,20 @@ from __future__ import annotations
 
 import argparse
 from hashlib import file_digest
-from importlib.metadata import distribution, version
+from importlib.metadata import version
 import json
 import os
 from pathlib import Path
 import platform
-import shutil
 import subprocess
 import sys
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.distribution_resources import ROOT, resource_mappings
+from scripts.package_license_notices import copy_notices
 
 
 def digest(path: Path) -> str:
@@ -24,14 +26,8 @@ def digest(path: Path) -> str:
 
 def source_data() -> list[Path]:
     return [
-        Path("LICENSE"), Path("README.md"), Path("README.de.md"),
-        Path("design/tokens/tokens.json"), Path("knowledge/sources/registry.yaml"),
-        Path("glide_shell/LICENSE"),
-        *(path.relative_to(ROOT) for pattern in (
-            "app/assets/brand/*", "app/locales/*.json", "glide_shell/*.json",
-            "glide_shell/*.md", "glide_shell/brand_assets/*", "glide_bento/*.json",
-            "glide_bento/*.md", "src/steps/progression/*.json",
-        ) for path in sorted(ROOT.glob(pattern)) if path.is_file()),
+        source.relative_to(ROOT)
+        for source, _destination in resource_mappings(include_documents=True)
     ]
 
 
@@ -60,7 +56,10 @@ def build(output: Path) -> Path:
             "--paths", str(ROOT), "--icon", str(ROOT / "app/assets/brand/steps.ico"),
         ]
         for relative in data:
-            args += ["--add-data", f"{ROOT / relative}:{relative.parent.as_posix()}"]
+            args += [
+                "--add-data",
+                f"{ROOT / relative}{os.pathsep}{relative.parent.as_posix()}",
+            ]
         subprocess.run([*args, str(ROOT / "app/main.py")], cwd=stage, check=True, timeout=180)
         portable = stage / "dist/STEPS"
         resources = portable / "_internal"
@@ -71,18 +70,7 @@ def build(output: Path) -> Path:
             if checksum != digest(ROOT / relative):
                 raise ValueError(f"Bundled resource differs from checkout: {relative}")
             fingerprints[relative.as_posix()] = checksum
-        notices = portable / "licenses"
-        notices.mkdir()
-        shutil.copyfile(ROOT / "LICENSE", notices / "STEPS-MPL-2.0.txt")
-        shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notices / "Python-LICENSE.txt")
-        pyinstaller = distribution("pyinstaller")
-        for path in pyinstaller.files or ():
-            if path.name.upper().startswith(("COPYING", "LICENSE")) and "dist-info" in str(path):
-                name = "PyInstaller-" + path.name
-                shutil.copyfile(pyinstaller.locate_file(path), notices / name)
-        tk_license = next(Path(sys.base_prefix).glob("tcl/tk*/demos/license.terms"), None)
-        if tk_license is not None:
-            shutil.copyfile(tk_license, notices / "Tk-license.terms")
+        notice_hashes = copy_notices(portable / "licenses")
 
         executable = portable / "STEPS.exe"
         environment = os.environ.copy()
@@ -116,10 +104,11 @@ def build(output: Path) -> Path:
                 ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
             ).strip(),
             "python": platform.python_version(),
-            "pyinstaller": pyinstaller.version,
+            "pyinstaller": version("pyinstaller"),
             "artifact_sha256": digest(temporary_zip),
             "executable_sha256": digest(executable),
             "resource_sha256": fingerprints,
+            "license_notices_sha256": notice_hashes,
             "midi_smoke_sha256": digest(midi),
             "headless_languages": ["de", "en"],
             "distribution_license_audit": "pending",
