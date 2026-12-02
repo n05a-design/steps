@@ -47,7 +47,7 @@ def build(output: Path) -> Path:
         "--specpath", str(output), "--paths", str(ROOT),
     ]
     for source, destination in resource_mappings():
-        command.extend(("--add-data", f"{source}:{destination.as_posix()}"))
+        command.extend(("--add-data", f"{source}:{destination.parent.as_posix()}"))
     command.append(str(ROOT / "app/main.py"))
     subprocess.run(command, cwd=ROOT, check=True)
 

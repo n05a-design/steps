@@ -53,7 +53,7 @@ def build(output: Path) -> Path:
         for source, destination in mappings:
             command.extend((
                 "--add-data",
-                f"{source}{os.pathsep}{destination.as_posix()}",
+                f"{source}{os.pathsep}{destination.parent.as_posix()}",
             ))
         command.append(str(ROOT / "app/main.py"))
         subprocess.run(command, cwd=ROOT, check=True, timeout=240)
