@@ -63,6 +63,12 @@ from .recommender import (
     recommend_for_piano_module,
     recommend_for_progression,
 )
+from .advanced_harmony import (
+    AdvancedHarmonyCandidate,
+    build_advanced_harmony_candidates,
+    build_modal_interchange,
+    build_secondary_dominants,
+)
 
 __all__ = [
     'ContrapuntalMotion',
@@ -115,5 +121,9 @@ __all__ = [
     'recommend_for_drum_pattern',
     'recommend_for_piano_module',
     'recommend_for_progression',
+    'AdvancedHarmonyCandidate',
+    'build_advanced_harmony_candidates',
+    'build_modal_interchange',
+    'build_secondary_dominants',
 ]
 

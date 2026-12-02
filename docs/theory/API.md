@@ -137,6 +137,10 @@ Der [Implementierungsstand](../IMPLEMENTATION.md) beschreibt Grenzen und Beispie
 | [`recommend_for_drum_pattern`](../../src/steps/progression/recommender.py) | `(pat_id: 'str', relations_path: 'Optional[str \| Path]' = None) -> 'List[RecommendationItem]'` |
 | [`recommend_for_piano_module`](../../src/steps/progression/recommender.py) | `(piano_id: 'str', relations_path: 'Optional[str \| Path]' = None) -> 'List[RecommendationItem]'` |
 | [`recommend_for_progression`](../../src/steps/progression/recommender.py) | `(prog_id: 'str', relations_path: 'Optional[str \| Path]' = None) -> 'CrossDomainRecommendation'` |
+| [`AdvancedHarmonyCandidate`](../../src/steps/progression/advanced_harmony.py) | `(relation_type: 'AdvancedRelation', symbol: 'str', roman: 'str', target_symbol: 'str \| None', origin_mode: 'str \| None', chord_type: 'AdvancedChordType', pitch_classes: 'tuple[int, ...]', outside_pitch_classes: 'tuple[int, ...]', common_pitch_classes: 'tuple[int, ...]', explanation_key: 'str') -> None` |
+| [`build_advanced_harmony_candidates`](../../src/steps/progression/advanced_harmony.py) | `(tonic: 'str', active_mode: 'str', relation_type: 'AdvancedRelation', convention: "Literal['INT', 'DE']" = 'INT', *, chord_type: 'AdvancedChordType' = 'seventh', origin_mode: 'str' = 'aeolian') -> 'tuple[AdvancedHarmonyCandidate, ...]'` |
+| [`build_modal_interchange`](../../src/steps/progression/advanced_harmony.py) | `(tonic: 'str', active_mode: 'str', origin_mode: 'str', convention: "Literal['INT', 'DE']" = 'INT', *, chord_type: 'AdvancedChordType' = 'seventh') -> 'tuple[AdvancedHarmonyCandidate, ...]'` |
+| [`build_secondary_dominants`](../../src/steps/progression/advanced_harmony.py) | `(tonic: 'str', mode: 'str', convention: "Literal['INT', 'DE']" = 'INT', *, chord_type: 'AdvancedChordType' = 'seventh') -> 'tuple[AdvancedHarmonyCandidate, ...]'` |
 
 ## `app.knowledge`
 
@@ -381,6 +385,10 @@ Der [Implementierungsstand](../IMPLEMENTATION.md) beschreibt Grenzen und Beispie
 ### [RecommendationItem](../../src/steps/progression/recommender.py)
 
 `RecommendationItem(target_id: 'str', target_name: 'str', domain: 'str', relation_type: 'str', strength: 'str', confidence: 'Optional[float]', description: 'str', source_relation_id: 'Optional[str]' = None, evidence_status: "Literal['REVIEW_REQUIRED', 'CREATIVE_SUGGESTION']" = 'CREATIVE_SUGGESTION') -> None`
+
+### [AdvancedHarmonyCandidate](../../src/steps/progression/advanced_harmony.py)
+
+`AdvancedHarmonyCandidate(relation_type: 'AdvancedRelation', symbol: 'str', roman: 'str', target_symbol: 'str | None', origin_mode: 'str | None', chord_type: 'AdvancedChordType', pitch_classes: 'tuple[int, ...]', outside_pitch_classes: 'tuple[int, ...]', common_pitch_classes: 'tuple[int, ...]', explanation_key: 'str') -> None`
 
 ## Akkordqualitäten
 

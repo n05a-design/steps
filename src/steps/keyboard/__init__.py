@@ -39,6 +39,13 @@ from .recognition import (
 )
 from .state import FILL_PRIORITY, KeyboardLayers, KeyboardViewModel, KeyState, KeyVisual, build_view_model
 from .voice_motion import Direction, MotionKind, VoiceMotion, VoicingComparison, compare_voicings
+from .voicing_inspector import (
+    SUPPORTED_VOICING_TYPES,
+    VoicingInspection,
+    VoicingVariantComparison,
+    compare_voicing_variants,
+    inspect_voicing,
+)
 from .workbench import KEY_SCALE, VOICING_TYPES, ChordInfo, KeyboardMode, KeyboardWorkbench, available_scales
 
 __all__ = [
@@ -76,6 +83,9 @@ __all__ = [
     "VoiceMotion",
     "VoicedNote",
     "VoicingComparison",
+    "VoicingInspection",
+    "VoicingVariantComparison",
+    "SUPPORTED_VOICING_TYPES",
     "available_scales",
     "build_view_model",
     "chord_tones",
@@ -89,4 +99,6 @@ __all__ = [
     "piano_keys",
     "recognize_chord",
     "render_chord_symbol",
+    "compare_voicing_variants",
+    "inspect_voicing",
 ]

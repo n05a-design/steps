@@ -45,24 +45,61 @@ class HarmonicMap:
 def _roman(degree: int, quality: str, *, seventh: bool) -> str:
     major = ("I", "II", "III", "IV", "V", "VI", "VII")
     numeral = major[degree - 1]
-    if quality.startswith("m"):
-        numeral = numeral.lower()
-        if seventh and quality == "m7":
-            return f"{numeral}7"
-        if seventh and quality == "m7b5":
-            return f"{numeral}ø7"
-    elif quality == "dim":
-        return f"{numeral.lower()}°" + ("7" if seventh else "")
-    elif quality == "m7b5":
-        return f"{numeral.lower()}ø7"
+    triads = {
+        "": numeral,
+        "m": numeral.lower(),
+        "dim": f"{numeral.lower()}°",
+    }
+    sevenths = {
+        "maj7": f"{numeral}maj7",
+        "m7": f"{numeral.lower()}7",
+        "7": f"{numeral}7",
+        "m7b5": f"{numeral.lower()}ø7",
+        "dim": f"{numeral.lower()}°7",
+    }
     if seventh:
-        if quality == "7":
-            return f"{numeral}7"
-        if quality == "maj7":
-            return f"{numeral}maj7"
-        if quality == "m7":
-            return f"{numeral.lower()}7"
-    return numeral
+        if quality not in sevenths:
+            raise ValueError(f"Unsupported seventh-chord quality: {quality}")
+        return sevenths[quality]
+    if quality not in triads:
+        raise ValueError(f"Unsupported triad quality: {quality}")
+    return triads[quality]
+
+
+@dataclass(frozen=True)
+class HarmonicRelationship:
+    from_degree: int
+    to_degree: int
+    shared_pitch_classes: tuple[int, ...]
+    shared_count: int
+
+
+def harmonic_relationships(
+    harmonic_map: HarmonicMap,
+    selected_degree: int,
+    *,
+    chord_type: Literal["triad", "seventh"] = "seventh",
+) -> tuple[HarmonicRelationship, ...]:
+    """Return deterministic common-tone relationships for one selected map node."""
+    if not 1 <= selected_degree <= len(harmonic_map.nodes):
+        raise ValueError("Selected degree is outside the harmonic map.")
+    selected = harmonic_map.nodes[selected_degree - 1]
+    selected_symbol = selected.seventh_symbol if chord_type == "seventh" else selected.symbol
+    selected_chord = parse_chord(selected_symbol, convention=harmonic_map.convention)
+    relationships: list[HarmonicRelationship] = []
+    for node in harmonic_map.nodes:
+        if node.degree == selected_degree:
+            continue
+        symbol = node.seventh_symbol if chord_type == "seventh" else node.symbol
+        chord = parse_chord(symbol, convention=harmonic_map.convention)
+        shared = tuple(sorted(selected_chord.pitch_class_set & chord.pitch_class_set))
+        relationships.append(HarmonicRelationship(
+            from_degree=selected_degree,
+            to_degree=node.degree,
+            shared_pitch_classes=shared,
+            shared_count=len(shared),
+        ))
+    return tuple(relationships)
 
 
 def build_harmonic_map(
@@ -88,9 +125,9 @@ def build_harmonic_map(
         parse_chord(seventh_symbol, convention=convention)
         seventh_chord = parse_chord(seventh_symbol, convention=convention)
         pitch_classes = tuple(sorted(seventh_chord.pitch_class_set))
-        relation = "TONIC" if degree == 1 else (
-            "DOMINANT_SIDE" if degree in (4, 5) else "DIATONIC"
-        )
+        relation = "TONIC" if degree == 1 else "DIATONIC"
+        if degree == 5 and template.category.value == "DIATONIC_MAJOR":
+            relation = "DOMINANT_SIDE"
         nodes.append(HarmonicMapNode(
             degree=degree,
             roman_triad=_roman(degree, triad_quality, seventh=False),

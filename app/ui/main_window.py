@@ -31,6 +31,8 @@ from app.ui.ecosystem import StartPage, show_action_picker, show_component_galle
 from app.ui.file_feedback import format_project_file_error
 from app.ui.harmonic_inspector import format_beginner_voicings, format_chord_analysis
 from app.ui.harmonic_map_dialog import HarmonicMapDialog
+from app.ui.harmony_workspace import HarmonyWorkspace
+from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.midi_export_dialog import (
     MidiExportOptions,
     MidiExportOptionsDialog,
@@ -884,6 +886,13 @@ class StepsMainWindow:
                 parent, self, lambda: self._show_workspace("workspace"),
             )),
             Workspace("workspace", t("home.progression"), lambda _parent, _host: self.paned),
+            Workspace("harmony", t("home.harmony"), lambda parent, _host: HarmonyWorkspace(
+                parent,
+                controller=self.controller,
+                i18n=self.i18n,
+                theme=self.theme,
+                on_project_change=lambda index: self._refresh_all(selected_index=index),
+            )),
         ))
 
     def _show_workspace(self, workspace: str) -> None:
@@ -900,6 +909,7 @@ class StepsMainWindow:
     def _sidebar_nav_items(self) -> tuple[tuple[str, str, str, object], ...]:
         return (
             ("workspace", "sidebar.nav.workspace", "sidebar.rail.workspace", self._focus_workspace),
+            ("harmony", "sidebar.nav.harmony", "sidebar.rail.harmony", self._on_open_harmony_workspace),
             ("explorer", "sidebar.nav.explorer", "sidebar.rail.explorer", self._on_explore_next),
             ("voice_lab", "sidebar.nav.voice_lab", "sidebar.rail.voice_lab", self._on_open_voice_leading_lab),
             ("keyboard", "sidebar.nav.keyboard", "sidebar.rail.keyboard", self._on_open_keyboard),
@@ -1670,6 +1680,15 @@ class StepsMainWindow:
             padding=sp.xs,
         )
         self.prog_frame.pack(fill=tk.BOTH, expand=True, padx=0, pady=0)
+        self.timeline_roll = PianoRoll(
+            self.prog_frame.inner,
+            colors,
+            self.theme.font_spec(layout_policy.FONT_SIZES["caption"]),
+        )
+        self.timeline_roll.configure(height=40)
+        self.timeline_roll.pack(fill=tk.X, pady=(0, sp.xs))
+        self.timeline_roll.bind("<Configure>", lambda _event: self._refresh_timeline_roll())
+        self.timeline_roll.bind("<Button-1>", self._on_timeline_roll_click)
 
         self.chord_listbox = tk.Listbox(
             self.prog_frame.inner,
@@ -2055,6 +2074,7 @@ class StepsMainWindow:
             self._load_event_timing_controls(None)
             self._update_chord_controls(None, 0)
             self._display_empty_info()
+        self._refresh_timeline_roll()
 
     def _render_chord_rows(self, chords: list[str]) -> None:
         self.chord_listbox.delete(0, tk.END)
@@ -2063,6 +2083,47 @@ class StepsMainWindow:
             position, duration = self._event_timing_display(index)
             timing = t("event.row.timing", position=position, duration=duration)
             self.chord_listbox.insert(tk.END, f"  [{index + 1:02d}]   {chord}   ·   {timing}")
+
+    def _refresh_timeline_roll(self) -> None:
+        if not hasattr(self, "timeline_roll"):
+            return
+        session = self.controller.session
+        timings = tuple(session.state.chord_event_timings)
+        if not session.chords:
+            self.timeline_roll.delete("all")
+            return
+        try:
+            _, voicings = session.analyze_progression_with_voicings()
+            midi_notes = tuple(tuple(voicing.midi_notes) for voicing in voicings)
+        except Exception:
+            logger.exception("Could not render progression timeline voicings")
+            return
+        pitches = [note for notes in midi_notes for note in notes]
+        if not pitches:
+            self.timeline_roll.delete("all")
+            return
+        low, high = min(pitches), max(pitches)
+        if low == high:
+            low, high = low - 4, high + 4
+        project_end = max((start + duration for start, duration in timings), default=1920)
+        selected = self._selected_chord_index()
+        if selected is None:
+            selected = 0
+        viewport = TickViewport(0, max(project_end, 1))
+        self.timeline_roll.draw(
+            timings,
+            midi_notes,
+            (low, high),
+            viewport,
+            selected,
+        )
+
+    def _on_timeline_roll_click(self, event: tk.Event) -> str:
+        selected = self.timeline_roll.event_at(event.x, event.y)
+        if selected is not None:
+            self._select_chord_row(selected)
+            self._on_chord_selected(event)
+        return "break"
 
     def _select_chord_row(self, index: int) -> None:
         self.chord_listbox.select_set(index)
@@ -2248,6 +2309,9 @@ class StepsMainWindow:
             selected_index=self._selected_chord_index(),
         )
 
+    def _on_open_harmony_workspace(self) -> None:
+        self._show_workspace("harmony")
+
     def _on_open_harmonic_map(self) -> HarmonicMapDialog:
         return HarmonicMapDialog(
             parent=self.root,
@@ -2383,6 +2447,52 @@ class StepsMainWindow:
                 details += "\n\n" + keyboard
         except Exception:
             logger.exception("Could not render optional beginner voicing details")
+        if index is not None:
+            try:
+                from src.steps.keyboard.voicing_inspector import inspect_voicing
+                from src.steps.keyboard.voice_motion import compare_voicings
+
+                inspection = inspect_voicing(
+                    self.controller.session,
+                    index=index,
+                    voicing_type="CLOSE",
+                )
+                details += "\n\n" + translate(
+                    "studio.inspector.summary",
+                    symbol=inspection.symbol,
+                    quality=inspection.quality,
+                    root=inspection.root,
+                    bass=inspection.bass,
+                    inversion=translate(f"keyboard.inversion.{inspection.inversion}") if inspection.inversion in {
+                        "ROOT_POSITION", "FIRST_INVERSION", "SECOND_INVERSION", "THIRD_INVERSION",
+                    } else translate("keyboard.inversion.slash"),
+                    count=inspection.voice_count,
+                    low=inspection.register_low,
+                    high=inspection.register_high,
+                    midi=", ".join(map(str, inspection.midi_notes)),
+                    voicing=translate("keyboard.voicing.CLOSE"),
+                )
+                if index + 1 < len(self.controller.session.chords):
+                    _, voicings = self.controller.session.analyze_progression_with_voicings()
+                    comparison = compare_voicings(
+                        voicings[index].midi_notes,
+                        voicings[index + 1].midi_notes,
+                    )
+                    held = ", ".join(map(str, comparison.held_pitches)) or "–"
+                    movement = ", ".join(
+                        f"{motion.semitones:+d}" if motion.semitones else "0"
+                        for motion in comparison.motions
+                    ) or "–"
+                    details += "\n\n" + translate(
+                        "studio.transition.summary",
+                        held=held,
+                        movement=movement,
+                        paired=self.i18n.translate("studio.transition.paired") if comparison.paired
+                        else self.i18n.translate("studio.transition.unpaired"),
+                    )
+            except Exception as exc:
+                logger.exception("Could not render voicing inspector details")
+                details += "\n\n" + translate("studio.inspector.unavailable", error=exc)
         self._write_detail(details)
 
     def _display_empty_info(self) -> None:

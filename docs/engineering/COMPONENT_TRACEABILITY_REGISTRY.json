@@ -93,7 +93,13 @@
       "category": "productive_core",
       "package_root": "src/steps/progression",
       "implementation_path": "src/steps/progression/harmonic_map.py",
-      "public_symbols": ["HarmonicMap", "HarmonicMapNode", "build_harmonic_map"],
+      "public_symbols": [
+        "HarmonicMap",
+        "HarmonicMapNode",
+        "HarmonicRelationship",
+        "build_harmonic_map",
+        "harmonic_relationships"
+      ],
       "purpose": "Deterministic diatonic harmonic-map projections for composition exploration.",
       "owner_role": "Music Core Engineering",
       "dependencies": ["COMP-THEORY", "COMP-PROGRESSION"],
@@ -110,11 +116,41 @@
       "known_limits": "Seven diatonic modes are implemented; secondary dominants and modal interchange require supported domain evidence."
     },
     {
+      "id": "COMP-ADVANCED-HARMONY",
+      "category": "productive_core",
+      "package_root": "src/steps/progression",
+      "implementation_path": "src/steps/progression/advanced_harmony.py",
+      "public_symbols": [
+        "AdvancedHarmonyCandidate",
+        "build_advanced_harmony_candidates",
+        "build_modal_interchange",
+        "build_secondary_dominants"
+      ],
+      "purpose": "Deterministic secondary-dominant and parallel-modal interchange projections for composition exploration.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-PROGRESSION", "COMP-HARMONIC-MAP"],
+      "io_contract": "Tonic, active mode, relation type, origin mode and chord type -> preview candidates with target, Roman, pitch and scale provenance",
+      "error_states": ["ValueError on unsupported mode or relation", "ProgressionParsingError for an unsupported Roman target"],
+      "canonical_docs": ["docs/IMPLEMENTATION.md"],
+      "tests": ["tests/test_harmonic_map.py"],
+      "implementation_revision": "7af1670d4bab8387d8932aa42cfcfffce7232b72",
+      "last_tested_revision": "7af1670d4bab8387d8932aa42cfcfffce7232b72",
+      "verified_date": "2026-12-01",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "BLOCKED",
+      "known_limits": "Candidates are diagnostic previews. Tritone substitution and modulation claims remain outside scope; persistent voicings require a separate ADR."
+    },
+    {
       "id": "COMP-KEYBOARD",
       "category": "productive_core",
       "package_root": "src/steps/keyboard",
       "implementation_path": "src/steps/keyboard/recognition.py",
-      "public_symbols": ["recognize_chord", "RecognitionResult", "ChordCandidate"],
+      "public_symbols": [
+        "recognize_chord",
+        "RecognitionResult",
+        "ChordCandidate"
+      ],
       "purpose": "88-key keyboard model, ambiguity-preserving chord recognition, tone roles, voice motion, and practice exercises.",
       "owner_role": "Music Core Engineering",
       "dependencies": ["COMP-THEORY"],
@@ -129,6 +165,32 @@
       "empirical_status": "NOT_APPLICABLE",
       "domain_release_status": "BLOCKED",
       "known_limits": "Practice exercises (MVVE21-J04), playability (KB-M12), and Sus2/Sus4 ambiguity remain open."
+    },
+    {
+      "id": "COMP-VOICING-INSPECTOR",
+      "category": "productive_core",
+      "package_root": "src/steps/keyboard",
+      "implementation_path": "src/steps/keyboard/voicing_inspector.py",
+      "public_symbols": [
+        "VoicingInspection",
+        "VoicingVariantComparison",
+        "inspect_voicing",
+        "compare_voicing_variants"
+      ],
+      "purpose": "Diagnostic voicing inspection and concrete CLOSE/DROP2/ROOTLESS variant comparison without project mutation.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-PROGRESSION", "COMP-KEYBOARD"],
+      "io_contract": "Project event or preview symbol and voicing type -> concrete MIDI notes, bass, inversion and variant comparison",
+      "error_states": ["IndexError on missing event", "ValueError on unsupported voicing type"],
+      "canonical_docs": ["docs/IMPLEMENTATION.md", "docs/architecture/KEYBOARD_ARCHITECTURE.md"],
+      "tests": ["tests/test_keyboard_engine.py"],
+      "implementation_revision": "852430f5708efd45a9362999df7466b9f7ede91f",
+      "last_tested_revision": "852430f5708efd45a9362999df7466b9f7ede91f",
+      "verified_date": "2026-12-01",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "BLOCKED",
+      "known_limits": "Variant storage, save/reopen and per-event MIDI export require an explicit compatible ADR and schema contract."
     },
     {
       "id": "COMP-MODELS",

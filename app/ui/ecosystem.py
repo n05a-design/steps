@@ -180,6 +180,7 @@ class StartPage(BentoViewport):
         harmony = self._card("harmony", "home.harmony", weight=2)
         self._actions(
             harmony,
+            ("harmony.workspace.open", lambda: self.window._show_workspace("harmony"), "primary"),
             ("harmony.map.open", self.window._on_open_harmonic_map, "primary"),
             ("voice.lab.open", self.window._on_open_voice_leading_lab, "secondary"),
         )
