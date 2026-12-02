@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import platform
 import subprocess
 import sys
 
@@ -17,6 +18,8 @@ from scripts.package_license_notices import copy_notices
 def build(output: Path) -> Path:
     if sys.platform != "darwin":
         raise RuntimeError("The macOS bundle must be built on macOS")
+    if platform.machine().lower() not in {"arm64", "aarch64"}:
+        raise RuntimeError("The macOS development bundle requires Apple Silicon (arm64)")
     output = output.resolve()
     if output == ROOT or output.is_relative_to(ROOT):
         raise ValueError("Build outside the source checkout")
