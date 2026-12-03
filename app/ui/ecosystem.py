@@ -50,7 +50,7 @@ class BentoViewport(tk.Frame):
         self.context = context
         bg = context.resolve_color("canvas_bg")
         super().__init__(master, bg=bg)
-        self.canvas = tk.Canvas(self, bg=bg, borderwidth=0, highlightthickness=0, takefocus=True)
+        self.canvas = tk.Canvas(self, bg=bg, borderwidth=0, highlightthickness=0, takefocus=True, yscrollincrement=1)
         self.scrollbar = ThemedAutoScrollbar(
             self, bg_color=bg, track_color=bg,
             thumb_color=context.resolve_color("card_border"),
@@ -64,6 +64,14 @@ class BentoViewport(tk.Frame):
         region = self.canvas.create_window((0, 0), window=self.content, anchor=tk.NW)
         self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(region, width=event.width))
         self.content.bind("<Configure>", lambda _event: self.canvas.configure(scrollregion=self.canvas.bbox(region)))
+        self._wheel_tag = f"StepsViewportWheel:{self}"
+        self.bind_class(self._wheel_tag, "<MouseWheel>", self._on_wheel)
+        self._has_precise_scroll = bool(self.tk.call("info", "commands", "tk::PreciseScrollDeltas"))
+        if self._has_precise_scroll:
+            self.bind_class(self._wheel_tag, "<TouchpadScroll>", self._on_precise_scroll)
+        for sequence, direction in (("<Button-4>", -1), ("<Button-5>", 1)):
+            self.bind_class(self._wheel_tag, sequence, lambda _event, delta=direction: self._scroll(delta * 48))
+        self.bind("<Destroy>", self._unbind_scrolling, add="+")
         for key, direction in (("Prior", -1), ("Next", 1)):
             self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self._scroll(delta, "pages"))
 
@@ -71,20 +79,43 @@ class BentoViewport(tk.Frame):
         self.canvas.yview_scroll(delta, unit)
         return "break"
 
+    def _on_wheel(self, event):
+        if not event.delta:
+            return None
+        if self.tk.call("tk", "windowingsystem") == "aqua":
+            # Aqua reports small, frequent wheel deltas for precision devices.
+            delta = event.delta if abs(event.delta) < 120 else event.delta / 120 * 12
+            distance = round(delta * 4)
+        else:
+            distance = round(event.delta * 48 / 120)
+        return self._scroll(-distance)
+
+    def _on_precise_scroll(self, event):
+        _horizontal, vertical = self.tk.splitlist(self.tk.call("tk::PreciseScrollDeltas", event.delta))
+        if vertical:
+            return self._scroll(-int(vertical) * 3)
+        return None
+
     def bind_scrolling(self):
         def bind_children(widget):
-            # Inherited widget bindings (charts, text fields) keep precedence.
-            for sequence, direction in (("<Button-4>", -1), ("<Button-5>", 1)):
-                if not widget.bind(sequence):
-                    widget.bind(sequence, lambda _event, delta=direction: self._scroll(delta))
-            if not widget.bind("<MouseWheel>"):
-                widget.bind("<MouseWheel>", lambda event: self._scroll(
-                    (-1 if event.delta > 0 else 1) * max(1, abs(event.delta) // 120)
-                ) if event.delta else None)
+            tags = widget.bindtags()
+            if self._wheel_tag not in tags:
+                # A child with its own wheel handler gets first refusal.
+                if isinstance(widget, (tk.Text, tk.Listbox)):
+                    widget.bindtags((*tags[:2], self._wheel_tag, *tags[2:]))
+                else:
+                    widget.bindtags((tags[0], self._wheel_tag, *tags[1:]))
             for child in widget.winfo_children():
                 bind_children(child)
 
-        bind_children(self.canvas)
+        bind_children(self)
+
+    def _unbind_scrolling(self, event):
+        if event.widget is self:
+            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                self.unbind_class(self._wheel_tag, sequence)
+            if self._has_precise_scroll:
+                self.unbind_class(self._wheel_tag, "<TouchpadScroll>")
 
     def set_theme(self, _roles):
         self.context.refresh_from_host()
@@ -103,7 +134,9 @@ class StartPage(BentoViewport):
         self.open_workspace = open_workspace
         super().__init__(master, bento_context(window.theme, master))
         self.grid_view = BentoGrid(self.content, context=self.context)
-        self.grid_view.pack(fill=tk.BOTH, expand=True)
+        tokens = self.context.tokens
+        self.grid_view.pack(fill=tk.BOTH, expand=True, padx=tokens.grid_margin,
+                            pady=(tokens.grid_margin, tokens.grid_margin - tokens.gap_default))
         self._displayed = None
         self.window.controller.add_listener(self._refresh_if_visible)
         self.bind("<Destroy>", self._unsubscribe, add="+")
@@ -131,14 +164,14 @@ class StartPage(BentoViewport):
         self._displayed = key
         t = self.window.i18n.translate
         self.grid_view.clear()
-        main = self._card("progression", "home.progression", subtitle=title if chords else None, span=2, weight=4)
+        main = self._card("progression", "home.progression", subtitle=title if chords else None, span="full", weight=4)
         if chords:
             BentoMetric(main.body, self.context, value=len(chords), label=t("home.chord_count")).pack(anchor=tk.W)
             BentoDivider(main.body, self.context).pack(fill=tk.X)
             roll = PianoRoll(main.body, self.window.theme.colors,
                              self.window.theme.font_spec(self.window.theme.typography.size_sm))
             roll.configure(height=150)
-            roll.pack(fill=tk.X, pady=(12, 4))
+            roll.pack(fill=tk.X, pady=(self.context.tokens.gap_default, self.context.tokens.header_icon_gap))
             try:
                 _analyses, voicings = self.window.controller.session.analyze_progression_with_voicings()
                 midi_notes = [tuple(voicing.midi_notes) for voicing in voicings]
@@ -156,6 +189,9 @@ class StartPage(BentoViewport):
                         (pitch_low, pitch_high),
                         TickViewport(0, max(project_end, 1)),
                         0,
+                        bpm=self.window.controller.session.bpm,
+                        ppq=self.window.controller.session.state.ppq,
+                        convention=self.window.controller.session.convention,
                     )
                 roll.bind("<Configure>", draw_preview)
                 draw_preview()
@@ -173,20 +209,20 @@ class StartPage(BentoViewport):
             ).pack(fill=tk.X)
         else:
             BentoEmptyState(main.body, self.context, title=t("home.empty")).pack(fill=tk.X)
-        self._actions(main, ("home.edit", self.open_workspace, "primary"),
+        self._actions(main, ("guided.resume" if chords else "guided.start", self.open_workspace, "primary"),
                       ("file.open", self._open_project, "secondary"))
         keyboard = self._card("keyboard", "home.keyboard", weight=3)
-        self._actions(keyboard, ("keyboard.open", self.window._on_open_keyboard, "primary"))
+        self._actions(keyboard, ("keyboard.open", self.window._on_open_keyboard, "secondary"))
         harmony = self._card("harmony", "home.harmony", weight=2)
         self._actions(
             harmony,
-            ("harmony.workspace.open", lambda: self.window._show_workspace("harmony"), "primary"),
-            ("harmony.map.open", self.window._on_open_harmonic_map, "primary"),
+            ("harmony.workspace.open", lambda: self.window._show_workspace("harmony"), "secondary"),
+            ("harmony.map.open", self.window._on_open_harmonic_map, "secondary"),
             ("voice.lab.open", self.window._on_open_voice_leading_lab, "secondary"),
         )
         library = self._card("library", "home.library", weight=2)
         self._actions(library, ("file.browse_reviewed", self.window._on_browse_reviewed_library, "secondary"))
-        tools = self._card("tools", "home.tools", weight=1, variant="compact")
+        tools = self._card("tools", "home.tools", weight=1)
         self._actions(tools, ("settings.appearance", self.window._on_open_appearance_dialog, "secondary"),
                       ("home.more_apps", lambda: show_portfolio(self.window), "secondary"))
         self.canvas.yview_moveto(0)

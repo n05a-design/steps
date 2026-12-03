@@ -3,6 +3,9 @@
 ## Unreleased – 0.9.0-dev (2026-11-30)
 
 ### Hinzugefügt / Geändert
+- **Detail-Editor und Harmonik.** Die Akkordeingabe ist der Einstieg. Projektoptionen und Analyse lassen sich aufklappen. Ausgewählte Akkorde erscheinen mit Notennamen auf einer C–C-Tastatur. Der Grundton nutzt die Akzentfarbe über die gesamte Taste, und „Weitere Akkordtypen…“ öffnet den Katalog mit 31 Typen.
+- **Geführte Komposition.** Ein Einstieg in drei Schritten mit Akkordpaletten, C–C-Vorschau und konkreten Akkordfortsetzungen. Die Tastatur bleibt in allen App-Arbeitsbereichen sichtbar. Die Piano Roll zeigt Notennamen und Laufzeit, und der Detail-Editor bietet Takt/Schlag und Schläge als Eingabe.
+- **Desktop-Fehlerkorrekturen.** Harmony öffnet auch in dunklen Themes, die Startseite unterstützt Tk-9-Trackpad-Scrollen, Akkorde lassen sich zuverlässig per Alt/Option verschieben und das macOS-Dock-Symbol verwendet dieselbe sichtbare Fläche wie das Glide-Referenzsymbol.
 - **E07-A (30.11.2026 / 01.12.2026):** Gemeinsamer Glide-Checkpoint (Shell 0.12.0, Bento 0.5.1 inkl. Python-3.11-Kompatibilitätskorrektur),
   produktive Bento-Startseite, gemeinsame Arbeitsbereichsnavigation sowie Software-
   und Komponentengalerie. Einstellungen laufen durch das Glide-Register.
@@ -20,7 +23,8 @@
 - **MIDI-Dateiprüfung.** Der SMF-Parser lehnt abgeschnittene Header auch dann ab, wenn der Header keine Tracks deklariert.
 - **Musik-Keyboard (Vorschlag ADR-018, Branch `feat/steps-music-keyboard-interactive-engine`):**
   - Reine Keyboard-Domäne `src/steps/keyboard/`: 88-Tasten-Modell (A0–C8), Rollen und kontextuelle Schreibweise aller Akkordtöne, Skalen-Überlagerung, Zustandsmodell mit fester Darstellungspriorität, mehrdeutigkeitsbewusste Akkorderkennung ohne Konfidenzwerte, Stimmführungsvergleich konkreter Voicings, getrennte Eingabezustände und ein Übungspilot mit sechs Aufgaben (KI-Entwurf, nicht fachlich geprüft, nicht veröffentlichbar).
-  - Modaler Keyboard-Dialog (Werkzeuge-Menü und Seitenleiste) mit Progressionsvorschau, freier Eingabe (Maus und Computertastatur) und Übungsmodus; einzige Projektänderung ist das rückgängig machbare Einfügen eines erkannten Akkords.
+  - Dauerhaftes, einmalig am Desktop-App-Shell eingebettetes Keyboard-Dock über den Arbeitsbereichen hinweg; zusätzlich bleibt der modale Keyboard-Inspector (Werkzeuge-Menü und Startseite) mit Progressionsvorschau, freier Eingabe (Maus und Computertastatur) und Übungsmodus verfügbar.
+  - Vorschauen ändern das Projekt nicht; einzige Projektänderung ist das rückgängig machbare Einfügen eines erkannten Akkords.
   - Port-Spezifikation `src/steps/ports/live.py` für Live-MIDI-Eingang und Notenvorschau nur mit Testadaptern; ADR-007 (nur Dateiexport) bleibt unverändert, ADR-019 vorgeschlagen.
   - `ProgressionSessionController.remove_listener`; 144 neue EN/DE-Katalogeinträge.
 - **Universelle Glide-Flächenkomponenten (`RoundedSurfaceCard`) & einheitliche Abstände:**

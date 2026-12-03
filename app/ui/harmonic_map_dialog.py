@@ -8,6 +8,8 @@ from typing import Callable
 
 from app.i18n import LocaleManager
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
+from app.ui.keyboard_dock import chord_diagram
+from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
 from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, apply_window_geometry, create_button
 from src.steps.progression.harmonic_map import (
@@ -47,8 +49,8 @@ class HarmonicMapDialog(ModalDialog):
         context = tk.Frame(self.window, bg=colors.bg_surface, padx=spacing.md, pady=spacing.sm)
         context.pack(fill=tk.X, padx=spacing.md, pady=(spacing.md, spacing.sm))
         tk.Label(
-            context, text=i18n.translate("harmony.tonic"), fg=colors.text_primary,
-            bg=colors.bg_surface,
+            context, text=i18n.translate("harmony.tonic"), fg=readable_text(colors.border_focus),
+            bg=colors.border_focus, padx=spacing.xs, pady=spacing.xs,
         ).pack(side=tk.LEFT, padx=(0, spacing.xs))
         tonic_options = TONIC_OPTIONS_DE if controller.session.convention == "DE" else TONIC_OPTIONS
         self.tonic_var = tk.StringVar(context, value=self.controller.session.key_root)
@@ -132,15 +134,19 @@ class HarmonicMapDialog(ModalDialog):
             bg=colors.bg_surface,
             fg=colors.text_secondary,
             font=theme.font_spec(theme.typography.size_sm),
-            wraplength=520,
+            wraplength=200,
             justify=tk.LEFT,
         )
         self.legend.pack(fill=tk.X, pady=(spacing.xs, 0))
+        self.legend.bind("<Configure>", lambda event: self.legend.configure(wraplength=event.width))
 
         detail_frame = theme.make_surface_card(body, radius=theme.corner_radius, padding=spacing.sm)
         detail_frame.grid(row=0, column=1, sticky="nsew")
+        self.chord_keyboard = PianoKeyboardCanvas(detail_frame.inner, colors, theme.font_spec(10), height=104, show_badges=False)
+        self.chord_keyboard.configure(width=1, takefocus=False)
+        self.chord_keyboard.pack(fill=tk.X, pady=(0, spacing.sm))
         self.detail_text = tk.Text(
-            detail_frame.inner, wrap=tk.WORD, relief=tk.FLAT, bd=0,
+            detail_frame.inner, width=1, height=4, wrap=tk.WORD, relief=tk.FLAT, bd=0,
             bg=colors.bg_surface, fg=colors.text_primary,
             font=theme.font_spec(theme.typography.size_sm),
             padx=spacing.sm, pady=spacing.sm,
@@ -158,8 +164,8 @@ class HarmonicMapDialog(ModalDialog):
         self.apply_button = create_button(
             actions, text=i18n.translate("harmony.apply"),
             command=self._apply_selected,
-            bg=colors.harmonic_tonic, fg=colors.text_inverted,
-            hover_bg=colors.harmonic_tonic, relief=tk.FLAT, padx=spacing.sm,
+            bg=colors.border_focus, fg=readable_text(colors.border_focus),
+            hover_bg=colors.border_focus, relief=tk.FLAT, padx=spacing.sm,
             state=tk.DISABLED,
         )
         self.apply_button.pack(side=tk.RIGHT)
@@ -242,19 +248,18 @@ class HarmonicMapDialog(ModalDialog):
             selected = self.selected_node is not None and node.degree == self.selected_node.degree
             symbol = node.seventh_symbol if use_seventh else node.symbol
             roman = node.roman_seventh if use_seventh else node.roman_triad
-            fill = colors.harmonic_tonic if selected else (
-                colors.harmonic_dominant if node.relation == "TONIC" else colors.bg_active
-            )
-            outline = colors.border_focus if selected else colors.card_border
+            tonic = node.relation == "TONIC"
+            fill = colors.border_focus if tonic else colors.bg_active
+            outline = (readable_text(fill) if tonic else colors.border_focus) if selected else colors.border
             oval = canvas.create_oval(px - radius, py - radius, px + radius, py + radius, fill=fill, outline=outline, width=3)
             symbol_text = canvas.create_text(
                 px, py - 8, text=symbol,
-                fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_primary,
+                fill=readable_text(fill) if tonic else colors.text_primary,
                 font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
             )
             roman_text = canvas.create_text(
                 px, py + 16, text=roman,
-                fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_secondary,
+                fill=readable_text(fill) if tonic else colors.text_secondary,
                 font=self.theme.font_spec(self.theme.typography.size_sm),
             )
             tag = f"node-{node.degree}"
@@ -281,7 +286,6 @@ class HarmonicMapDialog(ModalDialog):
             self.node_list.see(degree - 1)
         chord_type = self.chord_type_var.get()
         symbol = self.selected_node.seventh_symbol if chord_type == "seventh" else self.selected_node.symbol
-        roman = self.selected_node.roman_seventh if chord_type == "seventh" else self.selected_node.roman_triad
         self.controller.set_preview_chord(
             symbol,
             chord_type=chord_type,
@@ -289,24 +293,9 @@ class HarmonicMapDialog(ModalDialog):
         )
         self.apply_button.configure(state=tk.NORMAL)
         t = self.i18n.translate
-        common = " · ".join(str(pc) for pc in self.selected_node.pitch_classes)
-        relationships = harmonic_relationships(
-            self.harmonic_map,
-            degree,
-            chord_type=chord_type,
-        )
-        relation_text = ", ".join(
-            f"{item.to_degree}: {item.shared_count}"
-            for item in relationships
-        )
-        text = "\n".join((
-            t("harmony.detail.degree", roman=roman),
-            t("harmony.detail.symbol", symbol=symbol),
-            t("harmony.detail.relation", relation=t(f"harmony.relation.{self.selected_node.relation.lower()}")),
-            t("harmony.detail.pcs", pcs=common),
-            t("harmony.detail.scale", scale=" - ".join(self.harmonic_map.scale_notes)),
-            t("harmony.detail.shared", relationships=relation_text),
-        ))
+        notes = chord_diagram(self.chord_keyboard, symbol, self.controller.session.convention,
+                              self.harmonic_map.tonic, self.harmonic_map.mode)
+        text = f"{symbol}  ·  {notes}\n{t('guided.diagram_hint')}"
         self.detail_text.configure(state=tk.NORMAL)
         self.detail_text.delete("1.0", tk.END)
         self.detail_text.insert("1.0", text)

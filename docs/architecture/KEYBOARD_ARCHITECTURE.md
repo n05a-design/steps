@@ -6,7 +6,8 @@
 ## 1. Layers
 
 ```
-app/ui/keyboard_dialog.py   Tk dialog: controls, text, event binding      (presentation)
+app/ui/keyboard_dock.py     Persistent app-shell host + C-to-C diagrams     (integration)
+app/ui/keyboard_dialog.py   Optional Tk inspector using shared workbench   (presentation)
 app/ui/keyboard_view.py     Tk canvas: draws a KeyboardViewModel           (presentation)
         │  reads only KeyboardViewModel / KeyVisual / KeyState
         ▼
@@ -86,6 +87,7 @@ All flags of a key are kept in `KeyVisual.states`. Three display channels are de
 | Event | Path |
 |---|---|
 | select / add / edit / remove / reorder / transpose / undo / redo / load / new / notation switch | controller `_notify` → dialog listener → `workbench.sync()` → redraw |
+| persistent desktop dock | root-owned `KeyboardDock.sync()` reads the active session and selected chord through `KeyboardWorkbench`; harmony preview notifications update its transient preview |
 | session replaced (`new_reviewed_project`) | workbench uses `lambda: controller.session`, so the new object is read |
 | temporary voicing / inversion / scale / comparison / practice | workbench fields only; tested to leave `repr(session.state)`, dirty flag, undo stack and controller revision unchanged |
 | real change | "Add to progression" → `controller.add_chord(symbol)` in project convention → undoable |
@@ -138,3 +140,13 @@ Audience: the agent developing Glide Shell / Glide Bento. Nothing in this sectio
 ## 9. Advanced headless consumers, 30 November 2026
 
 The workbench now exposes an optional typed report over its existing latched and active note state. Its supplemental interval readings, scale fits and extra-tone interpretations do not change the original recognition result. Generated exercises reuse the existing evaluation and reset contracts. Ordered and timed response policies run through the headless path. Device lifecycle integration remains governed by ADR-019. [Advanced implementation evidence](../audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md)
+
+## 10. Persistent desktop instrument dock
+
+The desktop shell owns one `KeyboardDock` outside individual workspace views. It remains mounted while Home, Progressions, Harmony, Composition and Library change, and Settings does not destroy or recreate it. The dock uses the existing `KeyboardWorkbench` and `PianoKeyboardCanvas`; workspace content must not instantiate a second global keyboard. It targets roughly the lower fifth of the main window, with a minimum height, while the workspace viewport retains its own scrolling and horizontal layout.
+
+The progression controller remains the source of project state. The dock reads the selected chord and harmonic context through the workbench, then renders `build_view_model(...)`. Its held-note map is transient; controller preview notifications update harmonic previews and do not write project state. A single preview listener is removed with the dock, and held visual notes are cleared on focus loss.
+
+The C-to-C diagram helper folds chord tones into one pitch-class octave and duplicates C at the upper boundary for a readable loop. It is not a voicing display: register, inversion and note duration continue to come from actual progression/MIDI data. The piano-roll view remains the time/pitch renderer.
+
+The dock's pointer and computer-key interaction provides visual feedback only. No soundfont, audio engine or live MIDI integration is implied; ADR-007 remains accepted and ADR-019 remains proposed. Native accessibility review, especially non-color state cues and screen-reader behavior, is still outstanding. Opening a modal Settings window may cover the dock temporarily, but does not change its shell ownership or lifecycle.

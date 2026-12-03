@@ -2,9 +2,9 @@
 
 **Status:** proposed
 **Date:** 2026-11-26
-**Decision owner / evidence:** Owner decision pending. Prepared on branch `feat/steps-music-keyboard-interactive-engine` (base `cd455e31bc25b87b33634d2feea40453deaf67e7`); implementation report: [`docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md`](../docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md).
+**Decision owner / evidence:** The owner has confirmed the persistent, full-width instrument dock as a product requirement for E10-B. Other architectural choices remain proposed. Prepared on branch `feat/steps-music-keyboard-interactive-engine` (base `cd455e31bc25b87b33634d2feea40453deaf67e7`); implementation report: [`docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md`](../docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md).
 
-> This ADR is a proposal. The implementation exists on a branch so the owner can review it, but the decision itself is **not accepted** until the owner says so.
+> This ADR remains a proposal. The persistent-dock placement and cross-workspace availability below are explicit owner requirements; they do not imply approval of unrelated audio, MIDI-input, or framework decisions.
 
 ## Context
 
@@ -13,8 +13,9 @@ STEPS has a tested theory core (`src/steps/theory`), a progression session with 
 Alternatives considered:
 
 1. **Draw a piano inside the existing piano roll.** Rejected: the piano roll is a time/pitch plot; it has no key identity, spelling or input model.
-2. **Put keyboard logic into the Tk widget.** Rejected: violates AGENTS.md rule 4 and could not be reused by Bento.
-3. **Separate pure keyboard domain + thin Tk view (chosen proposal).**
+2. **Create a separate keyboard for every workspace.** Rejected: conflicts with the owner requirement for one shared instrument and would duplicate transient state.
+3. **Put keyboard logic into the Tk widget.** Rejected: violates AGENTS.md rule 4 and could not be reused by Bento.
+4. **Separate pure keyboard domain + thin views (chosen proposal).**
 
 ## Proposed decision
 
@@ -29,8 +30,12 @@ Alternatives considered:
    - `workbench` – UI-free controller that reads the leading `ProgressionSession` through a provider.
 2. Physical key identity, sounding pitch, written spelling, musical meaning and visual state are separate data. A key never derives its spelling from its MIDI number alone.
 3. The keyboard **reads** the project. Previews (voicing type, inversion rotation, scale overlay, comparison, practice) never write session state. The only project change offered is "add recognised chord", which uses the existing undoable `ProgressionSessionController.add_chord`.
-4. The desktop integration is a modal dialog (`app/ui/keyboard_dialog.py`) reachable from the Tools menu and the sidebar, consistent with ADR-001 ("separate modal/inspector only when needed") and the Voice Leading Lab precedent. No window architecture, theme system or Glide Shell file changes.
-5. Glide Bento integration later replaces only `app/ui/keyboard_view.py` / `keyboard_dialog.py`; the handoff contract is [`docs/architecture/KEYBOARD_ARCHITECTURE.md`](../docs/architecture/KEYBOARD_ARCHITECTURE.md) §8.
+4. The desktop app shell owns one persistent instrument dock outside the workspace views. It spans the available app width, targets roughly the lower fifth of the main window, has a useful minimum height and remains mounted when switching between Home, Progressions, Harmony, Composition and Library. Opening Settings must not destroy or recreate it; a modal Settings window may temporarily cover it. The dock reuses the existing `KeyboardWorkbench` and `PianoKeyboardCanvas`; it is not instantiated once per workspace and does not change the app's horizontal layout.
+5. The dock reads the active project and selection through the existing progression controller and workbench. Pressed keys and harmonic previews are transient presentation/input state; previewing a note or chord does not dirty the project or enter undo history. Adding a recognized chord remains an explicit, undoable project action.
+6. Compact C-to-C keyboard diagrams show pitch-class membership, not a concrete voicing or octave placement. Voicing and register continue to come from the actual MIDI notes in the progression and piano roll.
+7. The keyboard gives immediate visual feedback for pointer and computer-key interaction only. This is not authorization for internal audio, soundfont bundling or physical MIDI input. Those remain governed by ADR-007 and ADR-019.
+8. The dock registers its preview listener with the controller and removes it when destroyed; held visual input is cleared on focus loss. The canvas is keyboard-focusable. Accessibility acceptance still requires checking focus, non-color state cues, labels and native screen-reader behavior; no screen-reader approval is claimed here.
+9. Glide Bento may provide layout and host surfaces, but STEPS retains the keyboard's musical domain, project data and interaction semantics. The handoff contract is [`docs/architecture/KEYBOARD_ARCHITECTURE.md`](../docs/architecture/KEYBOARD_ARCHITECTURE.md) §8.
 
 ## Consequences
 

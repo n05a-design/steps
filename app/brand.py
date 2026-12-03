@@ -25,7 +25,7 @@ __all__ = [
 
 ASSETS = Path(__file__).resolve().parent / "assets/brand"
 ICON_MASTER_SVG = Path(__file__).resolve().parents[1] / "design/brand/Logo_Steps-03.svg"
-MACOS_ICON_SHARE = 824 / 1024  # Apple macOS 11+ icon squircle ratio with transparent margin.
+MACOS_ICON_SHARE = 822 / 1024  # Measured visible bounds of the Glide macOS icon master.
 LOGO_SIZES = (64, 128, 256)
 APP_ICON_SIZES = (16, 32, 64, 256, 512)
 WINDOW_ICON_SIZES = (256, 64, 32, 16)
@@ -106,6 +106,9 @@ def _load_macos_svg_icon_photos(root) -> list:
 
 def apply_window_icon(root) -> None:
     """Give a Tk root window and the dialogs it opens later the STEPS app icon."""
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        return  # LaunchServices owns the packaged Dock icon through STEPS.icns.
+
     from tkinter import PhotoImage
 
     photos = _load_macos_svg_icon_photos(root) if sys.platform == "darwin" else []

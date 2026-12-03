@@ -403,7 +403,9 @@ class VoiceLeadingLabDialog(ModalDialog):
         selected_index = self._event_selector.current()
         zoom = _TIME_ZOOM_LEVELS[self._zoom_selector.current()]
         viewport = TickViewport.around(end, zoom, self._timings[selected_index])
-        canvas.draw(self._timings, profile.midi_notes, pitch_range, viewport, selected_index)
+        session = self._controller.session
+        canvas.draw(self._timings, profile.midi_notes, pitch_range, viewport, selected_index,
+                    bpm=session.bpm, ppq=session.state.ppq, convention=session.convention)
 
     def _apply_profile(self, side: int) -> None:
         if self._refresh_changed_project():

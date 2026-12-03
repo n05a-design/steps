@@ -31,6 +31,12 @@ def verify(bundle: Path) -> dict:
     if plist.get("CFBundleIdentifier") != "de.n05a.steps.dev" or plist.get("CFBundleExecutable") != "STEPS-Dev":
         raise ValueError("Unexpected development bundle identifier or executable")
 
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    if plist.get("CFBundleShortVersionString") != version.split("-", 1)[0] or plist.get("STEPSDevelopmentVersion") != version:
+        raise ValueError("Bundle version does not match VERSION")
+    if plist.get("CFBundleIconFile") != "STEPS.icns":
+        raise ValueError("Unexpected macOS icon resource")
+
     executable = contents / "MacOS/STEPS-Dev"
     resources = contents / "Resources"
     fingerprints = {}

@@ -6,7 +6,11 @@ import tkinter as tk
 from typing import Callable
 
 from app.i18n import LocaleManager
+from app.ui.chord_types_dialog import ChordTypesDialog
 from app.ui.dialog_support import configure_readonly_preview
+from app.ui.ecosystem import BentoViewport, bento_context
+from app.ui.keyboard_dock import chord_diagram
+from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
 from app.ui.instrument_panel import InstrumentPanel
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.session_controller import ProgressionSessionController
@@ -30,7 +34,7 @@ TONIC_OPTIONS = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"
 TONIC_OPTIONS_DE = ("C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H")
 
 
-class HarmonyWorkspace(tk.Frame):
+class HarmonyWorkspace(BentoViewport):
     """Embedded map, progression and instrument workspace without project mutation."""
 
     def __init__(
@@ -41,7 +45,7 @@ class HarmonyWorkspace(tk.Frame):
         theme: ThemeManager,
         on_project_change: Callable[[int | None], None] | None = None,
     ) -> None:
-        super().__init__(parent, bg=theme.colors.bg_window)
+        super().__init__(parent, bento_context(theme, parent))
         self.controller = controller
         self.i18n = i18n
         self.theme = theme
@@ -49,35 +53,76 @@ class HarmonyWorkspace(tk.Frame):
         self.selected_node: HarmonicMapNode | None = None
         self._project_listener = self._refresh
         self._preview_listener = self._refresh_preview
-        self.controller.add_listener(self._project_listener)
-        self.controller.add_preview_listener(self._preview_listener)
-        self.bind("<Destroy>", self._unsubscribe, add="+")
         self._build()
         self._refresh_map()
         self._refresh()
+        self.bind_scrolling()
+        self.controller.add_listener(self._project_listener)
+        self.controller.add_preview_listener(self._preview_listener)
+        self.bind("<Destroy>", self._unsubscribe, add="+")
 
     def _unsubscribe(self, event: tk.Event) -> None:
         if event.widget is self:
             self.controller.remove_listener(self._project_listener)
             self.controller.remove_preview_listener(self._preview_listener)
 
-    def _build(self) -> None:
+    def set_theme(self, roles) -> None:
+        scroll = self.canvas.yview()[0]
+        relationship = self.relationship_var.get()
+        origin = self.origin_mode_var.get()
+        semitones, replacement = self.variation_semitones.get(), self.variation_replacement.get()
+        preview = self.controller.musical_preview
+        for child in self.content.winfo_children():
+            child.destroy()
+        super().set_theme(roles)
+        self._build(relationship, origin)
+        self.variation_semitones.set(semitones)
+        self.variation_replacement.set(replacement)
+        self._refresh()
+        self._refresh_map()
+        if relationship == "diatonic":
+            for node in self.harmonic_map.nodes:
+                symbol = node.seventh_symbol if preview.chord_type == "seventh" else node.symbol
+                if symbol == preview.selected_symbol:
+                    self._select_node(node.degree)
+                    break
+        else:
+            for index, candidate in enumerate(self.advanced_candidates):
+                if candidate.symbol == preview.selected_symbol:
+                    self.candidate_list.selection_clear(0, tk.END)
+                    self.candidate_list.selection_set(index)
+                    self._select_candidate(index)
+                    break
+        self._refresh_preview()
+        self.bind_scrolling()
+        self.after_idle(lambda: self.canvas.yview_moveto(scroll))
+
+    def _build(self, relationship="diatonic", origin_mode="aeolian") -> None:
         colors = self.theme.colors
         sp = self.theme.spacing
-        context = tk.Frame(self, bg=colors.bg_surface, padx=sp.sm, pady=sp.sm)
-        context.pack(fill=tk.X, padx=sp.sm, pady=(sp.sm, sp.xs))
+        tokens = self.context.tokens
+        margin = tokens.grid_margin
+        card_insets = {"inner_pad_x": tokens.card_padding_x, "inner_pad_y": tokens.card_padding_y}
+        context_card = self.theme.make_surface_card(
+            self.content, radius=self.theme.corner_radius, auto_height=True, **card_insets,
+        )
+        context_card.pack(fill=tk.X, padx=margin, pady=(margin, sp.md))
+        context = context_card.inner
         context_primary = tk.Frame(context, bg=colors.bg_surface)
         context_primary.pack(fill=tk.X)
         context_secondary = tk.Frame(context, bg=colors.bg_surface)
         context_secondary.pack(fill=tk.X, pady=(sp.xs, 0))
 
-        tk.Label(context_primary, text=self.i18n.translate("harmony.project_context"),
+        project_row = tk.Frame(context, bg=colors.bg_surface)
+        project_row.pack(fill=tk.X, before=context_primary, pady=(0, sp.xs))
+        tk.Label(project_row, text=self.i18n.translate("harmony.project_context"),
                  bg=colors.bg_surface, fg=colors.text_secondary).pack(side=tk.LEFT)
-        self.project_context_label = tk.Label(context_primary, text="", bg=colors.bg_surface, fg=colors.text_primary)
+        self.project_context_label = tk.Label(project_row, text="", bg=colors.bg_surface, fg=colors.text_primary)
         self.project_context_label.pack(side=tk.LEFT, padx=(sp.xs, sp.md))
 
         tk.Label(context_primary, text=self.i18n.translate("harmony.tonic"),
-                 bg=colors.bg_surface, fg=colors.text_primary).pack(side=tk.LEFT)
+                 bg=colors.border_focus, fg=readable_text(colors.border_focus),
+                 padx=sp.xs, pady=sp.xs).pack(side=tk.LEFT)
         tonic_options = TONIC_OPTIONS_DE if self.controller.session.convention == "DE" else TONIC_OPTIONS
         preview = self.controller.musical_preview
         self.tonic_var = tk.StringVar(context_primary, value=preview.tonic)
@@ -117,8 +162,8 @@ class HarmonyWorkspace(tk.Frame):
             text=self.i18n.translate("harmony.relationship"),
             bg=colors.bg_surface,
             fg=colors.text_primary,
-        ).pack(side=tk.LEFT, padx=(sp.md, sp.xs))
-        self.relationship_var = tk.StringVar(context_secondary, value="diatonic")
+        ).pack(side=tk.LEFT, padx=(0, sp.xs))
+        self.relationship_var = tk.StringVar(context_secondary, value=relationship)
         relationship_labels = (
             ("diatonic", "harmony.relationship.diatonic"),
             ("secondary_dominants", "harmony.relationship.secondary"),
@@ -130,7 +175,7 @@ class HarmonyWorkspace(tk.Frame):
         }
         relationship_display = tk.StringVar(
             context_secondary,
-            value=self.relationship_labels["diatonic"],
+            value=self.relationship_labels[relationship],
         )
         self.relationship_menu = tk.OptionMenu(
             context_secondary,
@@ -150,12 +195,12 @@ class HarmonyWorkspace(tk.Frame):
             bg=colors.bg_surface,
             fg=colors.text_primary,
         ).pack(side=tk.LEFT, padx=(sp.md, sp.xs))
-        self.origin_mode_var = tk.StringVar(context_secondary, value="aeolian")
+        self.origin_mode_var = tk.StringVar(context_secondary, value=origin_mode)
         origin_labels = {
             mode: self.i18n.translate(f"harmony.mode.{mode}")
             for mode in HARMONIC_MAP_MODES
         }
-        origin_display = tk.StringVar(context_secondary, value=origin_labels["aeolian"])
+        origin_display = tk.StringVar(context_secondary, value=origin_labels[origin_mode])
         self._origin_labels = origin_labels
         self.origin_mode_menu = tk.OptionMenu(
             context_secondary,
@@ -169,16 +214,25 @@ class HarmonyWorkspace(tk.Frame):
             highlightthickness=0,
         )
         self.origin_mode_menu.pack(side=tk.LEFT)
+        create_button(
+            context_secondary, text=self.i18n.translate("chord.types"),
+            command=self._open_chord_types, bg=colors.bg_active, fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover,
+        ).pack(side=tk.LEFT, padx=(sp.sm, 0))
 
+        variation_row = tk.Frame(context, bg=colors.bg_surface)
+        variation_row.pack(fill=tk.X, pady=(sp.sm, 0))
+        variation_actions = tk.Frame(context, bg=colors.bg_surface)
+        variation_actions.pack(fill=tk.X, pady=(sp.xs, 0))
         tk.Label(
-            context_secondary,
+            variation_row,
             text=self.i18n.translate("harmony.variation.transpose"),
             bg=colors.bg_surface,
             fg=colors.text_primary,
-        ).pack(side=tk.LEFT, padx=(sp.md, sp.xs))
-        self.variation_semitones = tk.StringVar(context_secondary, value="0")
+        ).pack(side=tk.LEFT, padx=(0, sp.xs))
+        self.variation_semitones = tk.StringVar(variation_row, value="0")
         tk.Spinbox(
-            context_secondary,
+            variation_row,
             from_=-12,
             to=12,
             width=4,
@@ -188,14 +242,14 @@ class HarmonyWorkspace(tk.Frame):
         ).pack(side=tk.LEFT)
 
         tk.Label(
-            context_secondary,
+            variation_row,
             text=self.i18n.translate("harmony.variation.replace"),
             bg=colors.bg_surface,
             fg=colors.text_primary,
         ).pack(side=tk.LEFT, padx=(sp.sm, sp.xs))
-        self.variation_replacement = tk.StringVar(context_secondary, value="")
+        self.variation_replacement = tk.StringVar(variation_row, value="")
         tk.Entry(
-            context_secondary,
+            variation_row,
             textvariable=self.variation_replacement,
             width=8,
             bg=colors.bg_surface,
@@ -203,15 +257,15 @@ class HarmonyWorkspace(tk.Frame):
         ).pack(side=tk.LEFT)
 
         create_button(
-            context_secondary,
+            variation_actions,
             text=self.i18n.translate("harmony.variation.preview"),
             command=self._create_variation,
-            bg=colors.harmonic_tonic,
-            fg=colors.text_inverted,
-            hover_bg=colors.harmonic_tonic,
-        ).pack(side=tk.LEFT, padx=(sp.sm, sp.xs))
+            bg=colors.bg_active,
+            fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover,
+        ).pack(side=tk.LEFT, padx=(0, sp.xs))
         self.variation_apply_button = create_button(
-            context_secondary,
+            variation_actions,
             text=self.i18n.translate("harmony.variation.apply"),
             command=self._apply_variation,
             bg=colors.bg_active,
@@ -221,7 +275,7 @@ class HarmonyWorkspace(tk.Frame):
         self.variation_apply_button.configure(state=tk.DISABLED)
         self.variation_apply_button.pack(side=tk.LEFT, padx=(0, sp.xs))
         self.variation_discard_button = create_button(
-            context_secondary,
+            variation_actions,
             text=self.i18n.translate("harmony.variation.discard"),
             command=self._discard_variation,
             bg=colors.bg_active,
@@ -231,15 +285,15 @@ class HarmonyWorkspace(tk.Frame):
         self.variation_discard_button.configure(state=tk.DISABLED)
         self.variation_discard_button.pack(side=tk.LEFT)
 
-        body = tk.PanedWindow(self, orient=tk.HORIZONTAL, bg=colors.bg_window,
-                              sashwidth=sp.sm, sashrelief=tk.FLAT)
-        body.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=(0, sp.sm))
+        body = tk.PanedWindow(self.content, orient=tk.HORIZONTAL, bg=colors.bg_window,
+                              sashwidth=sp.md, sashrelief=tk.FLAT)
+        body.pack(fill=tk.BOTH, expand=True, padx=margin, pady=(0, margin))
 
         left = tk.Frame(body, bg=colors.bg_window)
-        body.add(left, minsize=420)
-        map_card = self.theme.make_surface_card(left, radius=self.theme.corner_radius, padding=sp.sm)
+        body.add(left, minsize=290, stretch="always")
+        map_card = self.theme.make_surface_card(left, radius=self.theme.corner_radius, **card_insets)
         map_card.pack(fill=tk.BOTH, expand=True)
-        self.map_canvas = tk.Canvas(map_card.inner, bg=colors.bg_surface, highlightthickness=0, takefocus=True)
+        self.map_canvas = tk.Canvas(map_card.inner, width=290, height=300, bg=colors.bg_surface, highlightthickness=0, takefocus=True)
         self.map_canvas.pack(fill=tk.BOTH, expand=True)
         self.map_canvas.bind("<Configure>", lambda _event: self._draw_map())
         self.map_canvas.bind("<Left>", lambda _event: self._move_selection(-1))
@@ -276,53 +330,26 @@ class HarmonyWorkspace(tk.Frame):
         self.candidate_list.bind("<Return>", lambda _event: self._apply_append())
 
         right = tk.Frame(body, bg=colors.bg_window)
-        body.add(right, minsize=280)
-        detail_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, padding=sp.sm)
+        body.add(right, minsize=290, stretch="always")
+        detail_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, auto_height=True, **card_insets)
         detail_card.pack(fill=tk.X)
+        self.chord_keyboard = PianoKeyboardCanvas(detail_card.inner, colors, self.theme.font_spec(10), height=92, show_badges=False)
+        self.chord_keyboard.configure(width=1, takefocus=False)
+        self.chord_keyboard.pack(fill=tk.X, pady=(0, sp.sm))
         self.detail_text = tk.Text(
-            detail_card.inner, wrap=tk.WORD, relief=tk.FLAT, bd=0,
+            detail_card.inner, width=1, height=4, wrap=tk.WORD, relief=tk.FLAT, bd=0,
             bg=colors.bg_surface, fg=colors.text_primary,
             font=self.theme.font_spec(self.theme.typography.size_sm),
         )
         configure_readonly_preview(self.detail_text, colors)
-        self.detail_text.pack(fill=tk.BOTH, expand=True)
-
-        tk.Label(
-            detail_card.inner,
-            text=self.i18n.translate("harmony.variation.original", symbols=""),
-            bg=colors.bg_surface,
-            fg=colors.text_secondary,
-            font=self.theme.font_spec(self.theme.typography.size_sm),
-        ).pack(anchor=tk.W)
-        self.original_variation_roll = PianoRoll(
-            detail_card.inner,
-            colors,
-            self.theme.font_spec(self.theme.typography.size_sm),
-        )
-        self.original_variation_roll.configure(height=48)
-        self.original_variation_roll.pack(fill=tk.X)
-
-        tk.Label(
-            detail_card.inner,
-            text=self.i18n.translate("harmony.variation.alternative", symbols=""),
-            bg=colors.bg_surface,
-            fg=colors.text_secondary,
-            font=self.theme.font_spec(self.theme.typography.size_sm),
-        ).pack(anchor=tk.W)
-        self.alternative_variation_roll = PianoRoll(
-            detail_card.inner,
-            colors,
-            self.theme.font_spec(self.theme.typography.size_sm),
-        )
-        self.alternative_variation_roll.configure(height=48)
-        self.alternative_variation_roll.pack(fill=tk.X)
+        self.detail_text.pack(fill=tk.X)
 
         actions = tk.Frame(detail_card.inner, bg=colors.bg_surface)
         actions.pack(fill=tk.X)
         self.append_button = create_button(
             actions, text=self.i18n.translate("harmony.action.append"),
-            command=self._apply_append, bg=colors.harmonic_tonic,
-            fg=colors.text_inverted, hover_bg=colors.harmonic_tonic,
+            command=self._apply_append, bg=colors.border_focus,
+            fg=readable_text(colors.border_focus), hover_bg=colors.border_focus,
         )
         self.append_button.pack(side=tk.LEFT, padx=(0, sp.xs))
         self.insert_button = create_button(
@@ -341,8 +368,47 @@ class HarmonyWorkspace(tk.Frame):
         )
         self.replace_button.pack(side=tk.LEFT)
 
-        keyboard_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, padding=sp.sm)
-        keyboard_card.pack(fill=tk.BOTH, expand=True, pady=(sp.sm, 0))
+        self.variation_message = tk.Label(
+            detail_card.inner, bg=colors.bg_surface, fg=colors.text_secondary,
+            justify=tk.LEFT, anchor=tk.W,
+        )
+        self.variation_message.bind("<Configure>", lambda event: self.variation_message.configure(wraplength=event.width))
+        self.variation_rolls = tk.Frame(detail_card.inner, bg=colors.bg_surface)
+        tk.Label(
+            self.variation_rolls,
+            text=self.i18n.translate("harmony.variation.original", symbols=""),
+            bg=colors.bg_surface,
+            fg=colors.text_secondary,
+            font=self.theme.font_spec(self.theme.typography.size_sm),
+        ).pack(anchor=tk.W)
+        self.original_variation_roll = PianoRoll(
+            self.variation_rolls,
+            colors,
+            self.theme.font_spec(self.theme.typography.size_sm),
+        )
+        self.original_variation_roll.configure(height=80)
+        self.original_variation_roll.pack(fill=tk.X)
+
+        tk.Label(
+            self.variation_rolls,
+            text=self.i18n.translate("harmony.variation.alternative", symbols=""),
+            bg=colors.bg_surface,
+            fg=colors.text_secondary,
+            font=self.theme.font_spec(self.theme.typography.size_sm),
+        ).pack(anchor=tk.W)
+        self.alternative_variation_roll = PianoRoll(
+            self.variation_rolls,
+            colors,
+            self.theme.font_spec(self.theme.typography.size_sm),
+        )
+        self.alternative_variation_roll.configure(height=80)
+        self.alternative_variation_roll.pack(fill=tk.X)
+
+        for roll in (self.original_variation_roll, self.alternative_variation_roll):
+            roll.bind("<Configure>", self._on_variation_roll_resize)
+
+        keyboard_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, auto_height=True, **card_insets)
+        keyboard_card.pack(fill=tk.X, pady=(sp.md, 0))
         self.workbench = KeyboardWorkbench(lambda: self.controller.session)
         self.workbench.mode = KeyboardMode.HARMONIC_PREVIEW
         self.workbench.show_scale = True
@@ -353,9 +419,22 @@ class HarmonyWorkspace(tk.Frame):
             self.workbench,
             self.theme,
             self.i18n.translate,
-            height=150,
+            height=110,
+            initially_collapsed=True,
         )
         self.instrument_panel.pack(fill=tk.BOTH, expand=True)
+
+    def _open_chord_types(self) -> ChordTypesDialog:
+        preview = self.controller.musical_preview
+        return ChordTypesDialog(
+            self, self.theme, self.i18n.translate, self.controller.session.convention,
+            preview.selected_symbol or preview.tonic, self._add_catalog_chord, "harmony.action.append",
+        )
+
+    def _add_catalog_chord(self, symbol: str) -> None:
+        self.controller.add_chord(symbol)
+        if self.on_project_change is not None:
+            self.on_project_change(len(self.controller.session.chords) - 1)
 
     def _set_mode_label(self, label: str, mode_labels: dict[str, str]) -> None:
         for mode, translated in mode_labels.items():
@@ -439,29 +518,28 @@ class HarmonyWorkspace(tk.Frame):
 
     def _refresh_preview(self) -> None:
         variation = self.controller.creative_variation.variation
-        if hasattr(self, "original_variation_roll"):
-            if variation is None:
-                self.original_variation_roll.delete("all")
-                self.alternative_variation_roll.delete("all")
-                if hasattr(self, "variation_apply_button"):
-                    self.variation_apply_button.configure(state=tk.DISABLED)
-                if hasattr(self, "detail_text"):
-                    self.detail_text.configure(state=tk.NORMAL)
-                    self.detail_text.delete("1.0", tk.END)
-                    self.detail_text.insert(
-                        "1.0",
-                        self.i18n.translate("harmony.preview_only"),
-                    )
-                    self.detail_text.configure(state=tk.DISABLED)
-            else:
-                self.variation_apply_button.configure(state=tk.NORMAL)
-                if hasattr(self, "variation_discard_button"):
-                    self.variation_discard_button.configure(state=tk.NORMAL)
-                self._refresh_variation_rolls(variation)
-            if variation is None and hasattr(self, "variation_discard_button"):
-                self.variation_discard_button.configure(state=tk.DISABLED)
-        if hasattr(self, "detail_text"):
-            self._refresh_keyboard()
+        available = variation is not None
+        self.variation_apply_button.configure(state=tk.NORMAL if available else tk.DISABLED)
+        self.variation_discard_button.configure(state=tk.NORMAL if available else tk.DISABLED)
+        if available:
+            self.variation_rolls.pack(fill=tk.X, pady=(self.theme.spacing.sm, 0))
+            self._refresh_variation_rolls(variation)
+        else:
+            self.variation_rolls.pack_forget()
+            self.original_variation_roll.delete("all")
+            self.alternative_variation_roll.delete("all")
+            self.variation_message.pack_forget()
+        self._refresh_keyboard()
+
+    def _on_variation_roll_resize(self, _event) -> None:
+        variation = self.controller.creative_variation.variation
+        if variation is not None:
+            self._refresh_variation_rolls(variation)
+
+    def _show_variation_message(self, text: str) -> None:
+        self.variation_message.configure(text=text)
+        self.variation_message.pack(fill=tk.X, pady=(self.theme.spacing.xs, 0), before=self.variation_rolls
+                                    if self.variation_rolls.winfo_manager() else None)
 
     def _refresh_variation_rolls(self, variation) -> None:
         if not hasattr(self, "original_variation_roll"):
@@ -512,6 +590,7 @@ class HarmonyWorkspace(tk.Frame):
             (low, high),
             viewport,
             selected,
+            bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
         )
         self.alternative_variation_roll.draw(
             alternative_timings,
@@ -519,6 +598,7 @@ class HarmonyWorkspace(tk.Frame):
             (low, high),
             viewport,
             min(selected, max(0, len(alternative_notes) - 1)),
+            bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
         )
 
     def _create_variation(self) -> None:
@@ -536,16 +616,7 @@ class HarmonyWorkspace(tk.Frame):
                 replacement=replacement,
             )
         except (ValueError, MusicTheoryError) as exc:
-            self.detail_text.configure(state=tk.NORMAL)
-            self.detail_text.delete("1.0", tk.END)
-            self.detail_text.insert(
-                "1.0",
-                self.i18n.translate(
-                    "harmony.variation.error",
-                    error=str(exc),
-                ),
-            )
-            self.detail_text.configure(state=tk.DISABLED)
+            self._show_variation_message(self.i18n.translate("harmony.variation.error", error=str(exc)))
             return
         self.variation_apply_button.configure(state=tk.NORMAL)
         self.variation_discard_button.configure(state=tk.NORMAL)
@@ -562,20 +633,11 @@ class HarmonyWorkspace(tk.Frame):
             self.i18n.translate("harmony.variation.changed", positions=changed),
             self.i18n.translate("harmony.variation.disclaimer"),
         ))
-        self.detail_text.configure(state=tk.NORMAL)
-        self.detail_text.delete("1.0", tk.END)
-        self.detail_text.insert("1.0", text)
-        self.detail_text.configure(state=tk.DISABLED)
+        self._show_variation_message(text)
 
     def _discard_variation(self) -> None:
         self.controller.discard_variation()
-        self.original_variation_roll.delete("all")
-        self.alternative_variation_roll.delete("all")
-        self.variation_apply_button.configure(state=tk.DISABLED)
-        self.detail_text.configure(state=tk.NORMAL)
-        self.detail_text.delete("1.0", tk.END)
-        self.detail_text.insert(tk.END, "\n\n" + self.i18n.translate("harmony.variation.discarded"))
-        self.detail_text.configure(state=tk.DISABLED)
+        self._show_variation_message(self.i18n.translate("harmony.variation.discarded"))
 
     def _apply_variation(self) -> None:
         if self.controller.creative_variation.variation is None:
@@ -584,16 +646,7 @@ class HarmonyWorkspace(tk.Frame):
         try:
             variation = self.controller.apply_variation()
         except (ValueError, MusicTheoryError) as exc:
-            self.detail_text.configure(state=tk.NORMAL)
-            self.detail_text.delete("1.0", tk.END)
-            self.detail_text.insert(
-                "1.0",
-                self.i18n.translate(
-                    "harmony.variation.error",
-                    error=str(exc),
-                ),
-            )
-            self.detail_text.configure(state=tk.DISABLED)
+            self._show_variation_message(self.i18n.translate("harmony.variation.error", error=str(exc)))
             return
         self.variation_apply_button.configure(state=tk.DISABLED)
         self.variation_discard_button.configure(state=tk.DISABLED)
@@ -601,15 +654,9 @@ class HarmonyWorkspace(tk.Frame):
         self.alternative_variation_roll.delete("all")
         if self.on_project_change is not None:
             self.on_project_change(len(self.controller.session.chords) - 1)
-        self.detail_text.configure(state=tk.NORMAL)
-        self.detail_text.insert(
-            tk.END,
-            "\n\n" + self.i18n.translate(
-                "harmony.variation.applied",
-                symbols=" - ".join(variation.symbols),
-            ),
-        )
-        self.detail_text.configure(state=tk.DISABLED)
+        self._show_variation_message(self.i18n.translate(
+            "harmony.variation.applied", symbols=" - ".join(variation.symbols),
+        ))
 
     def _refresh(self) -> None:
         session = self.controller.session
@@ -651,21 +698,10 @@ class HarmonyWorkspace(tk.Frame):
             source="harmonic_map",
         )
         t = self.i18n.translate
-        outside = " · ".join(str(pc) for pc in candidate.outside_pitch_classes) or "–"
-        common = " · ".join(str(pc) for pc in candidate.common_pitch_classes) or "–"
-        target = f"\n{t('harmony.detail.target', symbol=candidate.target_symbol)}" if candidate.target_symbol else ""
-        origin = (
-            f"\n{t('harmony.detail.origin', mode=t(f'harmony.mode.{candidate.origin_mode}') )}"
-            if candidate.origin_mode else ""
-        )
-        text = "\n".join((
-            t("harmony.detail.degree", roman=candidate.roman),
-            t("harmony.detail.symbol", symbol=candidate.symbol),
-            t("harmony.detail.pcs", pcs=" · ".join(str(pc) for pc in candidate.pitch_classes)),
-            t("harmony.detail.outside", pcs=outside),
-            t("harmony.detail.common", pcs=common),
-            t(candidate.explanation_key),
-        )) + target + origin
+        notes = chord_diagram(self.chord_keyboard, candidate.symbol, self.controller.session.convention,
+                              self.harmonic_map.tonic, candidate.origin_mode or self.harmonic_map.mode)
+        target = t("guided.moves_to", chord=candidate.target_symbol) if candidate.target_symbol else ""
+        text = "\n".join(filter(None, (f"{candidate.symbol}  ·  {notes}", target, t("guided.diagram_hint"))))
         self.detail_text.configure(state=tk.NORMAL)
         self.detail_text.delete("1.0", tk.END)
         self.detail_text.insert("1.0", text)
@@ -683,26 +719,15 @@ class HarmonyWorkspace(tk.Frame):
         self.selected_node = next(node for node in self.harmonic_map.nodes if node.degree == degree)
         chord_type = self.chord_type_var.get()
         symbol = self.selected_node.seventh_symbol if chord_type == "seventh" else self.selected_node.symbol
-        roman = self.selected_node.roman_seventh if chord_type == "seventh" else self.selected_node.roman_triad
         self.controller.set_preview_chord(symbol, chord_type=chord_type, source="harmonic_map")
         if 0 <= degree - 1 < self.node_list.size():
             self.node_list.selection_clear(0, tk.END)
             self.node_list.selection_set(degree - 1)
             self.node_list.see(degree - 1)
         t = self.i18n.translate
-        common = " · ".join(str(pc) for pc in self.selected_node.pitch_classes)
-        shared = harmonic_relationships(self.harmonic_map, degree, chord_type=chord_type)
-        relationship_text = ", ".join(
-            f"{item.to_degree}: {item.shared_count}" for item in shared
-        )
-        text = "\n".join((
-            t("harmony.detail.degree", roman=roman),
-            t("harmony.detail.symbol", symbol=symbol),
-            t("harmony.detail.relation", relation=t(f"harmony.relation.{self.selected_node.relation.lower()}")),
-            t("harmony.detail.pcs", pcs=common),
-            t("harmony.detail.scale", scale=" - ".join(self.harmonic_map.scale_notes)),
-            t("harmony.detail.shared", relationships=relationship_text),
-        ))
+        notes = chord_diagram(self.chord_keyboard, symbol, self.controller.session.convention,
+                              self.harmonic_map.tonic, self.harmonic_map.mode)
+        text = f"{symbol}  ·  {notes}\n{t('guided.diagram_hint')}"
         self.detail_text.configure(state=tk.NORMAL)
         self.detail_text.delete("1.0", tk.END)
         self.detail_text.insert("1.0", text)
@@ -717,8 +742,8 @@ class HarmonyWorkspace(tk.Frame):
     def _draw_map(self) -> None:
         canvas = self.map_canvas
         canvas.delete("all")
-        width = max(canvas.winfo_width(), 300)
-        height = max(canvas.winfo_height(), 300)
+        width = max(canvas.winfo_width(), 220)
+        height = max(canvas.winfo_height(), 220)
         colors = self.theme.colors
         if self.relationship_var.get() != "diatonic" and hasattr(self, "advanced_candidates"):
             candidates = self.advanced_candidates
@@ -736,7 +761,7 @@ class HarmonyWorkspace(tk.Frame):
                 oval = canvas.create_oval(
                     px - radius, py - radius, px + radius, py + radius,
                     fill=fill,
-                    outline=colors.border_focus if is_selected else colors.card_border,
+                    outline=colors.border_focus if is_selected else colors.border,
                     width=3,
                 )
                 symbol_text = canvas.create_text(
@@ -781,17 +806,16 @@ class HarmonyWorkspace(tk.Frame):
             selected = self.selected_node is not None and node.degree == self.selected_node.degree
             symbol = node.seventh_symbol if use_seventh else node.symbol
             roman = node.roman_seventh if use_seventh else node.roman_triad
-            fill = colors.harmonic_tonic if selected else (
-                colors.harmonic_dominant if node.relation == "TONIC" else colors.bg_active
-            )
+            tonic = node.relation == "TONIC"
+            fill = colors.border_focus if tonic else colors.bg_active
+            outline = (readable_text(fill) if tonic else colors.border_focus) if selected else colors.border
             oval = canvas.create_oval(px - radius, py - radius, px + radius, py + radius,
-                                      fill=fill, outline=colors.border_focus if selected else colors.card_border,
-                                      width=3)
+                                      fill=fill, outline=outline, width=3)
             symbol_text = canvas.create_text(px, py - 8, text=symbol,
-                                             fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_primary,
+                                             fill=readable_text(fill) if tonic else colors.text_primary,
                                              font=self.theme.font_spec(self.theme.typography.size_md, "bold"))
             roman_text = canvas.create_text(px, py + 16, text=roman,
-                                            fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_secondary,
+                                            fill=readable_text(fill) if tonic else colors.text_secondary,
                                             font=self.theme.font_spec(self.theme.typography.size_sm))
             tag = f"node-{node.degree}"
             for item in (oval, symbol_text, roman_text):

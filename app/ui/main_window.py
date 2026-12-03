@@ -12,6 +12,7 @@ import logging
 import re
 import sys
 import tkinter as tk
+from fractions import Fraction
 from functools import partial
 from pathlib import Path
 from tkinter import filedialog, messagebox
@@ -26,9 +27,13 @@ from app.i18n import LocaleManager
 from app.knowledge import get_reviewed_progression, list_reviewed_progressions
 from app.ui import layout_policy
 from app.ui.custom_widgets import RoundedSurfaceCard
+from app.ui.chord_types_dialog import ChordTypesDialog
 from app.ui.dialog_support import configure_readonly_preview
-from app.ui.ecosystem import StartPage, show_action_picker, show_component_gallery, show_portfolio
+from app.ui.ecosystem import BentoViewport, StartPage, bento_context, show_action_picker, show_component_gallery, show_portfolio
 from app.ui.file_feedback import format_project_file_error
+from app.ui.guided_composition import GuidedComposition
+from app.ui.keyboard_dock import KeyboardDock, chord_diagram
+from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
 from app.ui.harmonic_inspector import format_beginner_voicings, format_chord_analysis
 from app.ui.harmonic_map_dialog import HarmonicMapDialog
 from app.ui.harmony_workspace import HarmonyWorkspace
@@ -69,6 +74,7 @@ from src.steps.models.timeline import TimeSignature
 from src.steps.progression.reviewed import PublicationError
 from src.steps.progression.session import ChordRecommendation
 from src.steps.storage.exceptions import StorageError
+from src.steps.theory.chord import parse_chord
 from src.steps.theory.exceptions import MusicTheoryError
 
 
@@ -362,8 +368,10 @@ class StepsMainWindow:
         if self._startup_workspace is not None:
             self.view_menu = tk.Menu(self.menu_bar, tearoff=False)
             self.view_menu.add_command(label="", command=lambda: self._show_workspace("home"))
-            self.view_menu.add_command(label="", command=lambda: self._show_workspace("workspace"))
+            self.view_menu.add_command(label="", command=lambda: self._show_workspace("guided"))
             self.view_menu.add_command(label="", command=self._open_action_picker, accelerator=f"{shortcut}Shift+P")
+            self.view_menu.add_command(label="", command=lambda: self._show_workspace("workspace"))
+            self.view_menu.add_command(label="", command=self._on_open_harmony_workspace)
             self.help_menu = tk.Menu(self.menu_bar, tearoff=False)
             self.help_menu.add_command(label="", command=lambda: show_portfolio(self))
             self.help_menu.add_command(label="", command=lambda: show_component_gallery(self))
@@ -430,6 +438,8 @@ class StepsMainWindow:
             self.view_menu.entryconfigure(0, label=t("home.title"))
             self.view_menu.entryconfigure(1, label=t("home.progression"))
             self.view_menu.entryconfigure(2, label=t("home.action_picker"))
+            self.view_menu.entryconfigure(3, label=t("guided.editor"))
+            self.view_menu.entryconfigure(4, label=t("home.harmony"))
             self.menu_bar.add_cascade(label=t("home.help_menu"), menu=self.help_menu)
             self.help_menu.entryconfigure(0, label=t("home.more_apps"))
             self.help_menu.entryconfigure(1, label=t("home.gallery"))
@@ -476,7 +486,12 @@ class StepsMainWindow:
         for index, key in enumerate(("language.system", "language.en", "language.de")):
             self.language_menu.entryconfigure(index, label=t(key))
         self._localize_sidebar_widgets()
-        self.title_lbl.configure(text=layout_policy.clip_title(t("workspace.heading")))
+        desktop = getattr(self, "workspace_host", None) is not None
+        title_key = "guided.editor" if desktop else "workspace.heading"
+        self.title_lbl.configure(text=layout_policy.clip_title(t(title_key)))
+        if desktop:
+            self.editor_types_btn.configure(text=t("chord.types"))
+            self._sync_editor_disclosures()
         self._update_header_subtitle()
         self.project_title_lbl.configure(text=t("project.title"))
         self.key_lbl.configure(text=t("context.key"))
@@ -494,7 +509,7 @@ class StepsMainWindow:
             self._localize_voice_style_menu()
         self._update_event_timing_labels()
         self.event_timing_btn.configure(text=t("event.apply"))
-        self.add_btn.configure(text=t("chord.add"))
+        self.add_btn.configure(text=t("editor.add_chord" if desktop else "chord.add"))
         self.update_btn.configure(text=t("chord.update"))
         self.remove_btn.configure(text=t("chord.remove"))
         self.move_up_btn.configure(text=t("chord.move_up"))
@@ -524,6 +539,8 @@ class StepsMainWindow:
             self.workspace_host.registry = self._workspace_registry()
             self.workspace_host.set_theme(theme_roles(self.theme))
             self._apply_sidebar_visibility()
+        if hasattr(self, "keyboard_dock"):
+            self.keyboard_dock.set_theme()
         self._update_window_title()
         self._persist_settings()
         chords = self.controller.session.chords
@@ -883,9 +900,10 @@ class StepsMainWindow:
         t = self.i18n.translate
         return WorkspaceRegistry((
             Workspace("home", t("home.title"), lambda parent, _host: StartPage(
-                parent, self, lambda: self._show_workspace("workspace"),
+                parent, self, lambda: self._show_workspace("guided"),
             )),
-            Workspace("workspace", t("home.progression"), lambda _parent, _host: self.paned),
+            Workspace("guided", t("guided.title"), lambda parent, _host: GuidedComposition(parent, self)),
+            Workspace("workspace", t("guided.editor"), lambda _parent, _host: self.editor_viewport),
             Workspace("harmony", t("home.harmony"), lambda parent, _host: HarmonyWorkspace(
                 parent,
                 controller=self.controller,
@@ -901,6 +919,23 @@ class StepsMainWindow:
             self._apply_sidebar_visibility()
         if workspace == "workspace":
             self._focus_workspace()
+
+    def _sync_keyboard(self, symbol: str | None = None) -> None:
+        dock = getattr(self, "keyboard_dock", None)
+        if dock is not None:
+            dock.preview_symbol = symbol
+            dock.sync()
+
+    def _on_workspace_switched(self, workspace: str) -> None:
+        if workspace == "workspace":
+            self.next_chord_panel.refresh_for_selection()
+        if workspace != "guided":
+            symbol = self.controller.musical_preview.selected_symbol if workspace == "harmony" else None
+            self._sync_keyboard(symbol)
+
+    def _on_musical_preview(self) -> None:
+        if self.workspace_host is not None and self.workspace_host.current == "harmony":
+            self._sync_keyboard(self.controller.musical_preview.selected_symbol)
 
     def _focus_workspace(self) -> None:
         if hasattr(self, "chord_listbox"):
@@ -1231,7 +1266,8 @@ class StepsMainWindow:
         pad_y = 2 if self._height_density == "minimal" else sp.xs
         self.control_bar.configure(pady=sp.xs if self._height_density == "minimal" else sp.sm)
         for bar in (self.edit_bar, self.context_bar, self.playback_bar, self.timing_bar):
-            bar.pack_configure(pady=(0, pad_y))
+            if bar.winfo_manager():
+                bar.pack_configure(pady=(0, pad_y))
         if hasattr(self, "toolbar_card") and hasattr(self.toolbar_card, "_sync_auto_height"):
             self.toolbar_card._sync_auto_height()
 
@@ -1240,6 +1276,11 @@ class StepsMainWindow:
         height = getattr(event, "height", 0) or self._current_window_height()
         if width <= 1 or height <= 1:
             return
+        dock = getattr(self, "keyboard_dock", None)
+        if dock is not None:
+            expected = max(94, round(height * 0.20))
+            if int(dock.cget("height")) != expected:
+                dock.configure(height=expected)
         previous_header = self._header_density
         previous_height = self._height_density
         previous_sidebar = getattr(self, "_last_sidebar_mode", None)
@@ -1265,45 +1306,60 @@ class StepsMainWindow:
         else:
             self.workspace_host = WorkspaceHost(
                 self.root, self._workspace_registry(), theme_roles(self.theme),
+                on_change=self._on_workspace_switched,
             )
             self.shell_frame = self.workspace_host
             self.workspace_host.status.pack_forget()
             self.workspace_host.actionbar.pack_forget()
-            parent = self.workspace_host.area
+            area = self.workspace_host.area
+            self.editor_viewport = BentoViewport(area, bento_context(self.theme, area))
+            parent = self.editor_viewport.content
             # The root allocates the workspace. Editor requests do not need to
             # propagate back through the workspace during sash or window resize.
-            parent.pack_propagate(False)
+            area.pack_propagate(False)
+            self.keyboard_dock = KeyboardDock(self.root, self)
+            self.keyboard_dock.configure(height=round(self._current_window_height() * 0.20))
+            self.keyboard_dock.pack_propagate(False)
+            self.keyboard_dock.pack(side=tk.BOTTOM, fill=tk.X, padx=sp.sm, pady=(0, sp.sm))
+            self.controller.add_preview_listener(self._on_musical_preview)
+            self.keyboard_dock.bind("<Destroy>", lambda event: self.controller.remove_preview_listener(
+                self._on_musical_preview) if event.widget is self.keyboard_dock else None, add="+")
         self.shell_frame.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=sp.sm)
 
-        # Main vertical PanedWindow (right workspace + theory split)
-        self.paned = tk.PanedWindow(
-            parent,
-            orient=tk.VERTICAL,
-            bg=colors.bg_window,
-            bd=0,
-            sashrelief=tk.FLAT,
-            sashwidth=sp.sm,
-            sashpad=0,
-        )
-        if self.workspace_host is None:
+        # The desktop viewport scrolls the complete editor. Embedded legacy
+        # callers retain their resizable workspace/theory split.
+        desktop = self.workspace_host is not None
+        card_insets = {}
+        if desktop:
+            tokens = self.editor_viewport.context.tokens
+            margin = tokens.grid_margin
+            card_insets = {"inner_pad_x": tokens.card_padding_x, "inner_pad_y": tokens.card_padding_y}
+            self.paned = tk.Frame(parent, bg=colors.bg_window)
+            self.paned.pack(fill=tk.BOTH, expand=True, padx=margin, pady=margin)
+        else:
+            self.paned = tk.PanedWindow(
+                parent, orient=tk.VERTICAL, bg=colors.bg_window, bd=0,
+                sashrelief=tk.FLAT, sashwidth=sp.md, sashpad=0,
+            )
             self.paned.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        # ----------------------------------------------------
-        # Area 1: Arbeitsbereich (Timeline & Progression)
-        # ----------------------------------------------------
         self.work_area = tk.Frame(self.paned, bg=colors.bg_window, bd=0)
-        self.paned.add(self.work_area, minsize=260)
+        if desktop:
+            self.work_area.pack(fill=tk.X)
+        else:
+            self.paned.add(self.work_area, minsize=260)
 
         self.toolbar_card = self.theme.make_surface_card(
             self.work_area,
             radius=self.theme.corner_radius,
             padding=sp.xs,
+            **card_insets,
             auto_height=True,
         )
-        self.toolbar_card.pack(fill=tk.X, padx=0, pady=(0, sp.sm))
+        self.toolbar_card.pack(fill=tk.X, padx=0, pady=(0, sp.md))
 
         # Top Control Bar (Logo, Title, Add Chord, Transpose, Export, Sidebar toggle, Settings)
-        self.control_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, pady=sp.sm, padx=sp.sm)
+        self.control_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, pady=sp.sm, padx=0 if desktop else sp.sm)
         self.control_bar.pack(fill=tk.X)
 
         self.settings_btn = create_button(
@@ -1374,29 +1430,46 @@ class StepsMainWindow:
         self._apply_sidebar_visibility(width=w)
         self.sync_header_logo()
 
-        # Add Chord Entry & Button
+        # Keep the primary action on its own row, including narrow windows.
+        chord_bar = self.control_bar
+        if desktop:
+            chord_bar = self.editor_chord_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface)
+            self.editor_hint = tk.Label(
+                chord_bar, anchor=tk.W, justify=tk.LEFT,
+                bg=colors.bg_surface, fg=colors.text_secondary,
+            )
+            self.editor_hint.pack(fill=tk.X, pady=(0, sp.xs))
+            self.editor_hint.bind("<Configure>", lambda event: self.editor_hint.configure(wraplength=event.width))
+            chord_bar.pack(fill=tk.X, pady=(0, sp.sm))
         self.chord_entry = tk.Entry(
-            self.control_bar,
+            chord_bar,
             width=10,
             font=self.theme.font_spec(layout_policy.FONT_SIZES["body"], mono=True),
         )
         style_entry(self.chord_entry, colors)
-        self.chord_entry.pack(side=tk.LEFT, padx=sp.xs)
+        self.chord_entry.pack(side=tk.LEFT, padx=(0, sp.xs))
         self.chord_entry.insert(0, "Cmaj7")
 
         self.add_btn = create_button(
-            self.control_bar,
+            chord_bar,
             text=self.i18n.translate("chord.add"),
             command=self._on_add_chord,
-            bg=colors.harmonic_tonic,
-            fg=colors.text_inverted,
-            hover_bg=colors.harmonic_tonic,
+            bg=colors.border_focus,
+            fg=readable_text(colors.border_focus),
+            hover_bg=colors.border_focus,
             relief=tk.FLAT,
             padx=sp.sm
         )
-        self.add_btn.pack(side=tk.LEFT, padx=sp.xs)
+        self.add_btn.pack(side=tk.LEFT, padx=(0, sp.xs))
+        self.chord_entry.bind("<Return>", lambda _event: self._on_add_chord())
+        if desktop:
+            self.editor_types_btn = create_button(
+                chord_bar, text="", command=self._open_editor_chord_types,
+                bg=colors.bg_active, fg=colors.text_primary, hover_bg=colors.bg_surface_hover,
+            )
+            self.editor_types_btn.pack(side=tk.LEFT)
 
-        self.edit_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, padx=sp.sm)
+        self.edit_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, padx=0 if desktop else sp.sm)
         self.edit_bar.pack(fill=tk.X, pady=(0, sp.xs))
         self.update_btn = create_button(
             self.edit_bar,
@@ -1465,8 +1538,9 @@ class StepsMainWindow:
         )
         self.redo_btn.pack(side=tk.LEFT, padx=sp.xs)
 
-        self.context_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, padx=sp.sm)
-        self.context_bar.pack(fill=tk.X, pady=(0, sp.xs))
+        self.context_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, padx=0 if desktop else sp.sm)
+        if not desktop:
+            self.context_bar.pack(fill=tk.X, pady=(0, sp.xs))
         self.project_title_lbl = tk.Label(
             self.context_bar, text="", bg=colors.bg_surface, fg=colors.text_primary
         )
@@ -1543,8 +1617,9 @@ class StepsMainWindow:
         )
         self.notation_de_btn.pack(side=tk.LEFT, padx=(0, sp.sm))
 
-        self.playback_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, padx=sp.sm)
-        self.playback_bar.pack(fill=tk.X, pady=(0, sp.xs))
+        self.playback_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, padx=0 if desktop else sp.sm)
+        if not desktop:
+            self.playback_bar.pack(fill=tk.X, pady=(0, sp.xs))
         self.tempo_lbl = tk.Label(
             self.playback_bar, text="", bg=colors.bg_surface, fg=colors.text_primary
         )
@@ -1579,15 +1654,20 @@ class StepsMainWindow:
         )
         self.context_btn.pack(side=tk.LEFT, padx=sp.xs)
 
+        transform_bar = self.playback_bar
+        if desktop:
+            transform_bar = self.editor_transform_bar = tk.Frame(
+                self.toolbar_card.inner, bg=colors.bg_surface,
+            )
         self.voice_style_lbl = tk.Label(
-            self.playback_bar, text="", bg=colors.bg_surface, fg=colors.text_primary
+            transform_bar, text="", bg=colors.bg_surface, fg=colors.text_primary
         )
-        self.voice_style_lbl.pack(side=tk.LEFT, padx=(sp.md, sp.xs))
+        self.voice_style_lbl.pack(side=tk.LEFT, padx=(0 if desktop else sp.md, sp.xs))
         self.voice_style_var = tk.StringVar(
             self.root, value=self.controller.session.voice_leading_style.value
         )
         self.voice_style_menu = tk.OptionMenu(
-            self.playback_bar,
+            transform_bar,
             self.voice_style_var,
             *(style.value for style, _ in VOICE_LEADING_STYLE_OPTIONS),
             command=self._on_voice_style_change,
@@ -1601,8 +1681,9 @@ class StepsMainWindow:
         )
         self.voice_style_menu.pack(side=tk.LEFT, padx=(0, sp.sm))
 
-        self.timing_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, padx=sp.sm)
-        self.timing_bar.pack(fill=tk.X, pady=(0, sp.xs))
+        self.timing_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface, padx=0 if desktop else sp.sm)
+        if not desktop:
+            self.timing_bar.pack(fill=tk.X, pady=(0, sp.xs))
         self.event_start_lbl = tk.Label(
             self.timing_bar, text="", bg=colors.bg_surface, fg=colors.text_primary
         )
@@ -1635,9 +1716,10 @@ class StepsMainWindow:
         )
         self.event_timing_btn.pack(side=tk.LEFT, padx=sp.xs)
 
-        # Transpose Buttons
+        # Project-wide commands live together when the project controls are open.
+        transpose_bar = transform_bar if desktop else self.control_bar
         self.trans_down_btn = create_button(
-            self.control_bar,
+            transpose_bar,
             text=self.i18n.translate("transpose.down"),
             command=lambda: self._on_transpose(-1),
             bg=colors.bg_active,
@@ -1649,7 +1731,7 @@ class StepsMainWindow:
         self.trans_down_btn.pack(side=tk.LEFT, padx=sp.xs)
 
         self.trans_up_btn = create_button(
-            self.control_bar,
+            transpose_bar,
             text=self.i18n.translate("transpose.up"),
             command=lambda: self._on_transpose(1),
             bg=colors.bg_active,
@@ -1665,34 +1747,57 @@ class StepsMainWindow:
             self.control_bar,
             text=self.i18n.translate("midi.export"),
             command=self._on_export_midi,
-            bg=colors.harmonic_subdominant,
-            fg=colors.text_inverted,
-            hover_bg=colors.harmonic_subdominant,
+            bg=colors.bg_active,
+            fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover,
             relief=tk.FLAT,
             padx=sp.sm
         )
         self.export_btn.pack(side=tk.RIGHT, padx=sp.xs)
+        if desktop:
+            self.editor_options_open = False
+            self.editor_options_btn = create_button(
+                self.control_bar, text="", command=self._toggle_editor_options,
+                bg=colors.bg_active, fg=colors.text_primary, hover_bg=colors.bg_surface_hover,
+            )
+            self.editor_options_btn.pack(side=tk.RIGHT, padx=sp.xs)
 
         # Chord Listbox / Progression Display
         self.prog_frame = self.theme.make_surface_card(
             self.work_area,
             radius=self.theme.corner_radius,
             padding=sp.xs,
+            **card_insets,
+            auto_height=desktop,
         )
         self.prog_frame.pack(fill=tk.BOTH, expand=True, padx=0, pady=0)
+        roll_parent = self.prog_frame.inner
+        if desktop:
+            roll_parent = self.editor_roll_row = tk.Frame(roll_parent, bg=colors.bg_surface)
+            roll_parent.pack(fill=tk.X, pady=(0, sp.sm))
+            roll_parent.columnconfigure(0, weight=3, uniform="editor_preview")
+            roll_parent.columnconfigure(1, weight=2, uniform="editor_preview")
         self.timeline_roll = PianoRoll(
-            self.prog_frame.inner,
+            roll_parent,
             colors,
             self.theme.font_spec(layout_policy.FONT_SIZES["caption"]),
         )
-        self.timeline_roll.configure(height=40)
-        self.timeline_roll.pack(fill=tk.X, pady=(0, sp.xs))
+        self.timeline_roll.configure(height=174 if desktop else 124)
+        if desktop:
+            self.timeline_roll.grid(row=0, column=0, sticky="ew")
+        else:
+            self.timeline_roll.pack(fill=tk.X, pady=(0, sp.xs))
         self.timeline_roll.bind("<Configure>", lambda _event: self._refresh_timeline_roll())
         self.timeline_roll.bind("<Button-1>", self._on_timeline_roll_click)
 
+        progression_body = self.prog_frame.inner
+        if desktop:
+            self.editor_list_panel = tk.Frame(progression_body, bg=colors.bg_surface)
+            progression_body = self.editor_list_panel
         self.chord_listbox = tk.Listbox(
-            self.prog_frame.inner,
+            progression_body,
             font=("Helvetica", 13),
+            height=4 if desktop else 10,
             bg=colors.bg_surface,
             fg=colors.text_primary,
             selectbackground=colors.harmonic_tonic,
@@ -1706,7 +1811,7 @@ class StepsMainWindow:
             highlightcolor=colors.border_focus,
         )
         self.progression_scrollbar = ThemedAutoScrollbar(
-            self.prog_frame.inner,
+            progression_body,
             bg_color=colors.bg_surface,
             track_color=colors.bg_surface_hover,
             thumb_color=colors.border,
@@ -1715,12 +1820,14 @@ class StepsMainWindow:
             radius=6,
             orient="vertical",
         )
+        if desktop:
+            self.progression_scrollbar.configure(height=1)
         self.progression_scrollbar.set_command(self.chord_listbox.yview)
         self.chord_listbox.configure(yscrollcommand=self.progression_scrollbar.set)
         self.progression_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        self.chord_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=sp.xs, pady=sp.xs)
+        self.chord_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, pady=(sp.xs, 0) if desktop else sp.xs)
         self.chord_listbox.bind("<<ListboxSelect>>", self._on_chord_selected)
-        modifier = "Option" if sys.platform == "darwin" else "Alt"
+        modifier = "Mod1"
         self.chord_listbox.bind(f"<{modifier}-Up>", lambda _event: self._move_chord_shortcut(-1))
         self.chord_listbox.bind(f"<{modifier}-Down>", lambda _event: self._move_chord_shortcut(1))
         edit_modifier = "Command" if sys.platform == "darwin" else "Control"
@@ -1730,28 +1837,50 @@ class StepsMainWindow:
                 lambda _event, selected=action: self._chord_event_edit_shortcut(selected),
             )
 
-        # ----------------------------------------------------
-        # Area 2: Informations- und Theoriebereich
-        # ----------------------------------------------------
+        if desktop:
+            inner = self.editor_preview_panel = tk.Frame(roll_parent, bg=colors.bg_surface)
+            inner.grid(row=0, column=1, sticky="new", padx=(sp.md, 0))
+            self.editor_preview_title = tk.Label(
+                inner, anchor=tk.W, justify=tk.LEFT, bg=colors.bg_surface, fg=colors.text_primary,
+                font=self.theme.font_spec(self.theme.typography.size_sm, "bold"),
+            )
+            self.editor_preview_title.pack(fill=tk.X, pady=(0, sp.sm))
+            self.editor_preview_title.bind(
+                "<Configure>", lambda event: self.editor_preview_title.configure(wraplength=event.width),
+            )
+            self.editor_preview_keys = PianoKeyboardCanvas(
+                inner, colors, self.theme.font_spec(10), height=92, show_badges=False,
+            )
+            self.editor_preview_keys.configure(width=1, takefocus=False)
+            self.editor_preview_keys.pack(fill=tk.X)
+            self.editor_theory_open = False
+            self.editor_theory_btn = create_button(
+                inner, text="", command=self._toggle_editor_theory,
+                bg=colors.bg_active, fg=colors.text_primary, hover_bg=colors.bg_surface_hover,
+            )
+            self.editor_theory_btn.pack(anchor=tk.W, pady=(sp.sm, 0))
+
         self.info_area = tk.Frame(self.paned, bg=colors.bg_window, bd=0)
-        self.paned.add(self.info_area, minsize=260)
+        if not desktop:
+            self.paned.add(self.info_area, minsize=260)
 
         self.info_header_card = self.theme.make_surface_card(
             self.info_area,
             radius=self.theme.corner_radius,
             padding=sp.xs,
+            **card_insets,
             auto_height=True,
         )
-        self.info_header_card.pack(fill=tk.X, padx=0, pady=(0, sp.sm))
+        self.info_header_card.pack(fill=tk.X, padx=0, pady=(0, sp.md))
 
-        self.info_bar = tk.Frame(self.info_header_card.inner, bg=colors.bg_surface, pady=sp.xs, padx=sp.sm)
+        self.info_bar = tk.Frame(self.info_header_card.inner, bg=colors.bg_surface, pady=sp.xs, padx=0 if desktop else sp.sm)
         self.info_bar.pack(fill=tk.X)
 
         self.info_lbl = tk.Label(
             self.info_bar,
             text=self.i18n.translate("information.heading"),
             font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
-            fg=colors.harmonic_dominant,
+            fg=colors.text_primary,
             bg=colors.bg_surface
         )
         self.info_lbl.pack(side=tk.LEFT)
@@ -1772,6 +1901,8 @@ class StepsMainWindow:
             self.info_area,
             radius=self.theme.corner_radius,
             padding=sp.xs,
+            **card_insets,
+            auto_height=desktop,
         )
         self.detail_frame.pack(fill=tk.BOTH, expand=True, padx=0, pady=0)
 
@@ -1783,6 +1914,7 @@ class StepsMainWindow:
             relief=tk.FLAT,
             bd=0,
             wrap=tk.WORD,
+            height=9 if desktop else 15,
             padx=sp.md,
             pady=sp.md
         )
@@ -1814,8 +1946,66 @@ class StepsMainWindow:
         # A regular toplevel bind also receives every descendant's Configure
         # event. This bindtag belongs to the window alone.
         resize_tag = f"StepsWindowResize:{self.root}"
+        if self.workspace_host is not None:
+            self.editor_viewport.bind_scrolling()
         self.root.bindtags((*self.root.bindtags(), resize_tag))
         self.root.bind_class(resize_tag, "<Configure>", self._on_window_resize)
+
+    def _open_editor_chord_types(self) -> ChordTypesDialog:
+        session = self.controller.session
+        try:
+            symbol = self.chord_entry.get().strip()
+            parse_chord(symbol, convention=session.convention)
+        except MusicTheoryError:
+            symbol = session.key_root
+        return ChordTypesDialog(
+            self.root, self.theme, self.i18n.translate, session.convention,
+            symbol, self._use_catalog_symbol, "editor.use_symbol",
+        )
+
+    def _use_catalog_symbol(self, symbol: str) -> None:
+        self.chord_entry.delete(0, tk.END)
+        self.chord_entry.insert(0, symbol)
+
+    def _toggle_editor_options(self) -> None:
+        self.editor_options_open = not self.editor_options_open
+        self._sync_editor_disclosures()
+
+    def _toggle_editor_theory(self) -> None:
+        self.editor_theory_open = not self.editor_theory_open
+        self._sync_editor_disclosures()
+
+    def _sync_editor_disclosures(self) -> None:
+        t = self.i18n.translate
+        session = self.controller.session
+        has_chords = bool(session.chords)
+        self.editor_hint.configure(text=t("editor.select_chord" if has_chords else "editor.first_chord"))
+        self.editor_options_btn.configure(
+            text=t("editor.hide_options" if self.editor_options_open else "editor.show_options"),
+        )
+        self.editor_theory_btn.configure(
+            text=t("editor.hide_theory" if self.editor_theory_open else "editor.show_theory"),
+        )
+        pad = (0, self.theme.spacing.xs)
+        if has_chords or session.can_undo or session.can_redo:
+            self.edit_bar.pack(fill=tk.X, pady=pad, after=self.editor_chord_bar)
+        else:
+            self.edit_bar.pack_forget()
+        for row in (self.context_bar, self.playback_bar, self.editor_transform_bar, self.timing_bar):
+            if self.editor_options_open and (row is not self.timing_bar or has_chords):
+                row.pack(fill=tk.X, pady=pad)
+            else:
+                row.pack_forget()
+        if has_chords:
+            self.prog_frame.pack(fill=tk.X, pady=(0, self.theme.spacing.md))
+            self.editor_list_panel.pack(fill=tk.X)
+        else:
+            self.prog_frame.pack_forget()
+        if self.editor_theory_open and has_chords:
+            self.info_area.pack(fill=tk.X, pady=(self.theme.spacing.md, 0))
+            self.editor_viewport.bind_scrolling()
+        else:
+            self.info_area.pack_forget()
 
     def set_theme_preference(self, preference: str) -> str:
         """Switch UI appearance between themes or OS system mode via glide_shell."""
@@ -1839,6 +2029,9 @@ class StepsMainWindow:
             self.theme.set_mode(mode)
         colors = self.theme.colors
         self.root.configure(bg=colors.bg_window)
+        if hasattr(self, "keyboard_dock"):
+            self.keyboard_dock.set_theme()
+        self.timeline_roll.set_colors(colors)
         self.shell_frame.configure(bg=colors.bg_window)
         self.paned.configure(bg=colors.bg_window)
         if getattr(self, "workspace_host", None) is not None:
@@ -1900,7 +2093,7 @@ class StepsMainWindow:
 
         self.title_lbl.configure(font=title_font, fg=colors.harmonic_tonic, bg=colors.bg_surface)
         self.subtitle_lbl.configure(font=subtitle_font, fg=colors.text_secondary, bg=colors.bg_surface)
-        self.info_lbl.configure(font=title_font, fg=colors.harmonic_dominant, bg=colors.bg_surface)
+        self.info_lbl.configure(font=title_font, fg=colors.text_primary, bg=colors.bg_surface)
         if hasattr(self, "sidebar_heading_lbl"):
             self.sidebar_heading_lbl.configure(font=heading_font, fg=colors.text_secondary, bg=colors.bg_surface)
         for lbl in (
@@ -1966,6 +2159,13 @@ class StepsMainWindow:
             highlightcolor=colors.border_focus,
         )
         self.next_chord_panel.apply_theme(self.theme)
+        if self.workspace_host:
+            for surface in (self.editor_chord_bar, self.editor_list_panel, self.editor_transform_bar,
+                            self.editor_roll_row, self.editor_preview_panel):
+                surface.configure(bg=colors.bg_surface)
+            self.editor_hint.configure(bg=colors.bg_surface, fg=colors.text_secondary, font=body_font)
+            self.editor_preview_title.configure(bg=colors.bg_surface, fg=colors.text_primary, font=form_label_font)
+            self.editor_preview_keys.set_colors(colors)
         for item_id in getattr(self, "_sidebar_buttons", {}):
             is_ws = item_id == "workspace"
             for btn in (self._sidebar_buttons[item_id], self._rail_button_map[item_id]):
@@ -2010,6 +2210,10 @@ class StepsMainWindow:
             self.trans_up_btn,
             self.voice_lab_btn,
             self.settings_btn,
+            getattr(self, "editor_options_btn", None),
+            getattr(self, "editor_theory_btn", None),
+            getattr(self, "editor_types_btn", None),
+            self.export_btn,
         ):
             if btn is None:
                 continue
@@ -2024,18 +2228,9 @@ class StepsMainWindow:
         retheme_button(
             self.add_btn,
             colors,
-            base_bg=colors.harmonic_tonic,
-            base_fg=colors.text_inverted,
-            hover_bg=colors.harmonic_tonic,
-            radius=self.theme.corner_radius,
-            font=button_font,
-        )
-        retheme_button(
-            self.export_btn,
-            colors,
-            base_bg=colors.harmonic_subdominant,
-            base_fg=colors.text_inverted,
-            hover_bg=colors.harmonic_subdominant,
+            base_bg=colors.border_focus,
+            base_fg=readable_text(colors.border_focus),
+            hover_bg=colors.border_focus,
             radius=self.theme.corner_radius,
             font=button_font,
         )
@@ -2075,13 +2270,25 @@ class StepsMainWindow:
             self._update_chord_controls(None, 0)
             self._display_empty_info()
         self._refresh_timeline_roll()
+        if getattr(self, "workspace_host", None) is not None:
+            self._sync_editor_disclosures()
+            if self.workspace_host.current == "workspace":
+                self.next_chord_panel.refresh_for_selection()
+        if hasattr(self, "keyboard_dock"):
+            self.keyboard_dock.sync()
 
     def _render_chord_rows(self, chords: list[str]) -> None:
         self.chord_listbox.delete(0, tk.END)
         t = self.i18n.translate
         for index, chord in enumerate(chords):
             position, duration = self._event_timing_display(index)
-            timing = t("event.row.timing", position=position, duration=duration)
+            beat_ticks = self._ticks_per_metric_beat()
+            bar, beat, subdivision = position.split(":")
+            if int(subdivision):
+                beat = f"{beat}+{Fraction(int(subdivision), beat_ticks)}"
+            length = str(Fraction(duration, beat_ticks))
+            length_key = "event.beats.one" if length == "1" else "event.beats.many"
+            timing = t("event.row.musical_timing", bar=bar, beat=beat, duration=t(length_key, count=length))
             self.chord_listbox.insert(tk.END, f"  [{index + 1:02d}]   {chord}   ·   {timing}")
 
     def _refresh_timeline_roll(self) -> None:
@@ -2116,6 +2323,7 @@ class StepsMainWindow:
             (low, high),
             viewport,
             selected,
+            bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
         )
 
     def _on_timeline_roll_click(self, event: tk.Event) -> str:
@@ -2142,12 +2350,20 @@ class StepsMainWindow:
         )
         return f"{bar}:{beat}:{tick}", duration_ticks
 
+    def _ticks_per_metric_beat(self) -> int:
+        session = self.controller.session
+        return RationalMidiTime.ticks_per_beat(session.state.ppq, session.time_signature[1])
+
     def _load_event_timing_controls(self, index: Optional[int]) -> None:
-        position, duration_ticks = self._event_timing_display(index) if index is not None else ("", "")
+        position, length = "", ""
+        if index is not None:
+            position, duration = self._event_timing_display(index)
+            position = position.removesuffix(":0")
+            length = f"{Fraction(duration, self._ticks_per_metric_beat())}b"
         self.event_start_entry.delete(0, tk.END)
         self.event_start_entry.insert(0, position)
         self.event_duration_entry.delete(0, tk.END)
-        self.event_duration_entry.insert(0, str(duration_ticks))
+        self.event_duration_entry.insert(0, length)
         self.event_timing_btn.configure(state=tk.NORMAL if index is not None else tk.DISABLED)
 
     def _on_event_timing_shortcut(self, _event: tk.Event) -> str:
@@ -2165,8 +2381,10 @@ class StepsMainWindow:
             if tick < 0:
                 raise ValueError("Start tick must be non-negative.")
             return tick
+        if len(fields) == 2:
+            fields.append("0")
         if len(fields) != 3:
-            raise ValueError("Expected an absolute tick or bar:beat:tick position.")
+            raise ValueError("Expected a bar and beat position.")
 
         session = self.controller.session
         bar, beat, tick = map(int, fields)
@@ -2193,18 +2411,24 @@ class StepsMainWindow:
         try:
             start_tick = self._parse_event_start(self.event_start_entry.get())
         except ValueError:
-            beats, denominator = session.time_signature
-            last_tick = RationalMidiTime.ticks_per_beat(session.state.ppq, denominator) - 1
+            beats, _denominator = session.time_signature
             self._show_event_timing_error(
-                self.event_start_entry, t("event.start.invalid", beats=beats, last_tick=last_tick),
+                self.event_start_entry, t("event.start.invalid", beats=beats),
             )
             return
 
         try:
-            duration_ticks = int(self.event_duration_entry.get())
+            duration_text = self.event_duration_entry.get().strip().lower()
+            if duration_text.endswith("b"):
+                duration = Fraction(duration_text[:-1].replace(",", ".")) * self._ticks_per_metric_beat()
+                if duration.denominator != 1:
+                    raise ValueError("Cannot represent duration on the project grid.")
+                duration_ticks = int(duration)
+            else:
+                duration_ticks = int(duration_text)
             if duration_ticks <= 0:
                 raise ValueError("Duration must be positive.")
-        except ValueError:
+        except (ValueError, ZeroDivisionError):
             self._show_event_timing_error(self.event_duration_entry, t("event.duration.invalid"))
             return
 
@@ -2234,13 +2458,8 @@ class StepsMainWindow:
         self._update_event_timing_labels()
 
     def _update_event_timing_labels(self) -> None:
-        ppq = self.controller.session.state.ppq
-        self.event_start_lbl.configure(
-            text=self.i18n.translate("event.start", ppq=ppq)
-        )
-        self.event_duration_lbl.configure(
-            text=self.i18n.translate("event.duration", ppq=ppq)
-        )
+        self.event_start_lbl.configure(text=self.i18n.translate("event.start"))
+        self.event_duration_lbl.configure(text=self.i18n.translate("event.duration"))
 
     def _on_notation_change(self) -> None:
         convention = self.notation_var.get()
@@ -2433,6 +2652,14 @@ class StepsMainWindow:
         """Update the inspector, keeping optional keyboard details independent."""
         translate = self.i18n.translate
         try:
+            if getattr(self, "workspace_host", None) is not None:
+                convention = self.controller.session.convention
+                notes = chord_diagram(self.editor_preview_keys, chord_name, convention)
+                summary = f"{chord_name}  ·  {notes}"
+                _, _, bass = chord_name.partition("/")
+                if bass:
+                    summary += "  ·  " + translate("editor.preview_bass", note=bass)
+                self.editor_preview_title.configure(text=summary)
             degree = self.controller.harmonic_degree_at(index) if index is not None else None
             details = format_chord_analysis(
                 chord_name, self.controller.session.convention, translate, degree=degree,
@@ -2607,6 +2834,9 @@ class StepsMainWindow:
                 self._load_event_timing_controls(idx)
                 self.next_chord_panel.clear()
                 self._display_chord_details(state["chords"][idx], index=idx)
+                if getattr(self, "workspace_host", None) is not None:
+                    self.next_chord_panel.refresh_for_selection()
+                self._sync_keyboard()
 
     def _on_explore_next(self) -> None:
         self.next_chord_panel.explore()
