@@ -9,8 +9,8 @@ from app.i18n import LocaleManager
 from app.ui.chord_types_dialog import ChordTypesDialog
 from app.ui.dialog_support import configure_readonly_preview
 from app.ui.ecosystem import BentoViewport, bento_context
-from app.ui.keyboard_dock import chord_diagram
-from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
+from app.ui.keyboard_dock import ChordKeyboardDiagram, voicing_note_labels
+from app.ui.keyboard_view import readable_text
 from app.ui.instrument_panel import InstrumentPanel
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.session_controller import ProgressionSessionController
@@ -333,8 +333,8 @@ class HarmonyWorkspace(BentoViewport):
         body.add(right, minsize=290, stretch="always")
         detail_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, auto_height=True, **card_insets)
         detail_card.pack(fill=tk.X)
-        self.chord_keyboard = PianoKeyboardCanvas(detail_card.inner, colors, self.theme.font_spec(10), height=92, show_badges=False)
-        self.chord_keyboard.configure(width=1, takefocus=False)
+        self.chord_keyboard = ChordKeyboardDiagram(detail_card.inner, colors, self.theme.font_spec(10), height=92)
+        self.chord_keyboard.configure(width=1)
         self.chord_keyboard.pack(fill=tk.X, pady=(0, sp.sm))
         self.detail_text = tk.Text(
             detail_card.inner, width=1, height=4, wrap=tk.WORD, relief=tk.FLAT, bd=0,
@@ -571,6 +571,8 @@ class HarmonyWorkspace(BentoViewport):
             low, high = low - 4, high + 4
         original_timings = tuple(session.state.chord_event_timings)
         alternative_timings = tuple(alternative.state.chord_event_timings)
+        original_labels = voicing_note_labels(session.chords, original_notes, session.convention)
+        alternative_labels = voicing_note_labels(variation.symbols, alternative_notes, session.convention)
         original_end = max(
             (start + duration for start, duration in original_timings),
             default=1920,
@@ -591,6 +593,8 @@ class HarmonyWorkspace(BentoViewport):
             viewport,
             selected,
             bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
+            time_signature=session.time_signature,
+            note_labels=original_labels,
         )
         self.alternative_variation_roll.draw(
             alternative_timings,
@@ -599,6 +603,8 @@ class HarmonyWorkspace(BentoViewport):
             viewport,
             min(selected, max(0, len(alternative_notes) - 1)),
             bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
+            time_signature=session.time_signature,
+            note_labels=alternative_labels,
         )
 
     def _create_variation(self) -> None:
@@ -698,8 +704,10 @@ class HarmonyWorkspace(BentoViewport):
             source="harmonic_map",
         )
         t = self.i18n.translate
-        notes = chord_diagram(self.chord_keyboard, candidate.symbol, self.controller.session.convention,
-                              self.harmonic_map.tonic, candidate.origin_mode or self.harmonic_map.mode)
+        notes = self.chord_keyboard.set_chord(
+            candidate.symbol, self.controller.session.convention,
+            self.harmonic_map.tonic, candidate.origin_mode or self.harmonic_map.mode,
+        )
         target = t("guided.moves_to", chord=candidate.target_symbol) if candidate.target_symbol else ""
         text = "\n".join(filter(None, (f"{candidate.symbol}  ·  {notes}", target, t("guided.diagram_hint"))))
         self.detail_text.configure(state=tk.NORMAL)
@@ -725,8 +733,9 @@ class HarmonyWorkspace(BentoViewport):
             self.node_list.selection_set(degree - 1)
             self.node_list.see(degree - 1)
         t = self.i18n.translate
-        notes = chord_diagram(self.chord_keyboard, symbol, self.controller.session.convention,
-                              self.harmonic_map.tonic, self.harmonic_map.mode)
+        notes = self.chord_keyboard.set_chord(
+            symbol, self.controller.session.convention, self.harmonic_map.tonic, self.harmonic_map.mode,
+        )
         text = f"{symbol}  ·  {notes}\n{t('guided.diagram_hint')}"
         self.detail_text.configure(state=tk.NORMAL)
         self.detail_text.delete("1.0", tk.END)

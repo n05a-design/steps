@@ -9,8 +9,7 @@ silently overwritten:
 * ``outline`` – scale membership whenever ``fill`` is not already a scale state,
 * ``badges``  – text markers (role label, bass ``B``, held ``=``, previous ``·``,
   pressed ``▾``, selected ``●``, scale degree ``(n)``, practice ``✓ ✗ ?``) so every
-  state also has a non-colour cue (WCAG 1.4.1). Scale degree is omitted on keys
-  that already carry a chord-role label.
+  state also has a non-colour cue (WCAG 1.4.1).
 
 No colour values live here; a view maps ``KeyState`` names to theme tokens.
 """
@@ -185,7 +184,7 @@ def build_view_model(
         if KeyState.SELECTED in states:
             badges.append("●")
         degree = layers.scale_pitch_classes.get(midi % 12)
-        if degree is not None and role is None:
+        if degree is not None:
             badges.append(f"({degree})")
         if KeyState.PRACTICE_WRONG in states:
             badges.append("✗")

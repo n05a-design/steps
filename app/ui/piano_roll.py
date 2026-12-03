@@ -10,7 +10,7 @@ from tkinter.font import Font
 from glide_shell import custom_controls
 
 from app.ui.theme import ThemeColors
-from app.ui.keyboard_view import KEY_EDGE, NATURAL_KEY, RAISED_KEY
+from app.ui.keyboard_view import KEY_EDGE, NATURAL_KEY, RAISED_KEY, readable_text
 from src.steps.keyboard.model import is_black_key, octave_of
 
 
@@ -52,6 +52,20 @@ def elapsed_time_label(tick: int, bpm: float, ppq: int) -> str:
     return f"{minutes}:{seconds:02d}.{decimal}" if decimal else f"{minutes}:{seconds:02d}"
 
 
+def musical_position_label(tick: int, ppq: int, time_signature: tuple[int, int]) -> str:
+    """Return one-based bar.beat position from the project's tick and meter data."""
+    numerator, denominator = time_signature
+    if tick < 0 or ppq <= 0 or numerator <= 0 or denominator <= 0:
+        raise ValueError("Timeline position requires non-negative ticks and positive meter/PPQ.")
+    beat_numerator = ppq * 4
+    if beat_numerator % denominator:
+        raise ValueError("PPQ cannot represent the selected time-signature denominator.")
+    beat_ticks = beat_numerator // denominator
+    bar, remaining = divmod(tick, beat_ticks * numerator)
+    beat, _subdivision = divmod(remaining, beat_ticks)
+    return f"{bar + 1}.{beat + 1}"
+
+
 def piano_note_label(note: int, convention: str) -> str:
     names = (("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B")
              if convention != "DE" else
@@ -90,10 +104,32 @@ class PianoRoll(tk.Canvas):
         bpm: float = 120.0,
         ppq: int = 480,
         convention: str = "INT",
+        time_signature: tuple[int, int] = (4, 4),
+        note_labels: Sequence[Sequence[str]] | None = None,
+        empty_message: str | None = None,
     ) -> None:
         self.delete("all")
-        if not timings or self.winfo_width() < 64 or self.winfo_height() <= 30:
+        if not timings:
+            if empty_message:
+                self.draw_empty(empty_message)
             return
+        if self.winfo_width() < 64 or self.winfo_height() <= 30:
+            return
+        if len(timings) != len(midi_notes):
+            raise ValueError("Timeline events and voicings must have matching lengths.")
+        if note_labels is not None and (
+            len(note_labels) != len(midi_notes)
+            or any(len(labels) != len(notes) for labels, notes in zip(note_labels, midi_notes, strict=True))
+        ):
+            raise ValueError("Every MIDI note must have exactly one corresponding notation label.")
+        numerator, denominator = time_signature
+        beat_numerator = ppq * 4
+        if (
+            ppq <= 0 or numerator <= 0 or denominator <= 0
+            or beat_numerator % denominator
+            or viewport.start < 0 or viewport.end <= viewport.start
+        ):
+            raise ValueError("Timeline requires a valid tick viewport, PPQ, and time signature.")
         w, h = self.winfo_width(), self.winfo_height()
         pts = custom_controls.rounded_rect_points(1, 1, w - 1, h - 1, 8)
         self.create_polygon(
@@ -106,7 +142,7 @@ class PianoRoll(tk.Canvas):
         label_width = max(self._label_font.measure(piano_note_label(note, convention))
                           for note in range(low, high + 1))
         left = max(44, label_width * 2 + 10)
-        top = 6
+        top = 16
         right, bottom = w - 10, h - self._label_font.metrics("linespace") - 6
         lane = (bottom - top) / (high - low + 1)
         colors = self._colors
@@ -135,20 +171,34 @@ class PianoRoll(tk.Canvas):
                         outline=colors.border_focus, tags=("following-event",),
                     )
 
-        pixels_per_beat = (right - left) * ppq / (viewport.end - viewport.start)
+        beat_ticks = beat_numerator // denominator
+        bar_ticks = beat_ticks * numerator
+        pixels_per_beat = (right - left) * beat_ticks / (viewport.end - viewport.start)
         beat_stride = max(1, int(24 / pixels_per_beat) + 1)
-        step = ppq * beat_stride
+        step = beat_ticks * beat_stride
         for tick in range((viewport.start // step + 1) * step, viewport.end, step):
-            self.create_line(x(tick), top, x(tick), bottom, fill=colors.border)
+            if tick % bar_ticks:
+                self.create_line(x(tick), top, x(tick), bottom, fill=colors.border)
+        first_bar = ((viewport.start + bar_ticks - 1) // bar_ticks) * bar_ticks
+        for tick in range(first_bar, viewport.end, bar_ticks):
+            self.create_line(x(tick), top, x(tick), bottom, fill=colors.border_focus, width=2)
 
         middle = (viewport.start + viewport.end) // 2
         for tick in sorted({viewport.start, middle, viewport.end}):
             anchor = tk.NW if tick == viewport.start else tk.NE if tick == viewport.end else tk.N
+            label = (
+                f"{musical_position_label(tick, ppq, time_signature)} · "
+                f"{elapsed_time_label(tick, bpm, ppq)}"
+            )
             self.create_text(
-                x(tick), bottom + 2, text=elapsed_time_label(tick, bpm, ppq),
+                x(tick), bottom + 2, text=label,
                 anchor=anchor,
                 fill=colors.text_secondary, font=self._label_font, tags=("time-label",),
             )
+        self.create_text(
+            right, 2, text=f"{bpm:g} BPM", anchor=tk.NE,
+            fill=colors.text_secondary, font=self._label_font, tags=("tempo-label",),
+        )
         for start, _ in timings:
             if viewport.start <= start < viewport.end:
                 self.create_line(x(start), top, x(start), bottom, fill=colors.border)
@@ -161,12 +211,40 @@ class PianoRoll(tk.Canvas):
             x_right = min(right, max(x_left + 1, x(event_right)))
             inset = 1 if x_right - x_left > 3 else 0
             half_height = max(1, lane * 0.38)
-            for note in notes:
+            for note_index, note in enumerate(notes):
+                selected = index == selected_event
+                fill = colors.border_focus if selected else colors.harmonic_minor
                 self.create_rectangle(
                     x_left + inset, y(note) - half_height, x_right - inset, y(note) + half_height,
-                    fill=colors.border_focus if index == selected_event else colors.harmonic_minor,
-                    outline="", tags=("note", f"event:{index}"),
+                    fill=fill,
+                    outline=colors.text_primary if selected else colors.border_focus,
+                    width=2 if selected else 1,
+                    tags=("note", f"event:{index}"),
                 )
+                spelling = note_labels[index][note_index] if note_labels is not None else ""
+                if spelling and x_right - x_left >= self._label_font.measure(spelling) + 8:
+                    self.create_text(
+                        x_left + 4, y(note), text=spelling, anchor=tk.W,
+                        fill=readable_text(fill), font=self._label_font,
+                        tags=("note-label", f"event:{index}"),
+                    )
+
+    def draw_empty(self, message: str) -> None:
+        self.delete("all")
+        if self.winfo_width() < 64 or self.winfo_height() <= 30:
+            return
+        w, h = self.winfo_width(), self.winfo_height()
+        pts = custom_controls.rounded_rect_points(1, 1, w - 1, h - 1, 8)
+        self.create_polygon(
+            pts, smooth=True, splinesteps=20,
+            fill=self._colors.bg_window, outline=self._colors.border, width=1,
+            tags=("roll-backdrop",),
+        )
+        self.create_text(
+            w / 2, h / 2, text=message, width=max(1, w - 32),
+            fill=self._colors.text_secondary, font=self._label_font,
+            tags=("empty-message",),
+        )
 
     def _draw_keyboard(self, low, high, left, right, y, lane, convention):
         colors = self._colors

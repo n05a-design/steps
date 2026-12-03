@@ -6,8 +6,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app.ui.dialog_support import ModalDialog
-from app.ui.keyboard_dock import chord_diagram
-from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
+from app.ui.keyboard_dock import ChordKeyboardDiagram
+from app.ui.keyboard_view import readable_text
 from app.ui.theme import create_button
 from src.steps.keyboard.chord_tones import render_chord_symbol
 from src.steps.theory.chord import CHORD_TEMPLATES, ChordDefinition, parse_chord
@@ -33,14 +33,13 @@ class ChordTypesDialog(ModalDialog):
         picker = ttk.Combobox(card.inner, values=symbols, state="readonly")
         picker.current(tuple(CHORD_TEMPLATES).index(source.quality))
         picker.pack(fill=tk.X, pady=sp.sm)
-        piano = PianoKeyboardCanvas(card.inner, colors, theme.font_spec(10), height=96, show_badges=False)
-        piano.configure(takefocus=False)
+        piano = ChordKeyboardDiagram(card.inner, colors, theme.font_spec(10), height=96)
         piano.pack(fill=tk.X)
         notes = tk.Label(card.inner, bg=colors.bg_surface, fg=colors.text_primary, anchor=tk.W)
         notes.pack(fill=tk.X, pady=sp.sm)
 
         def preview(_event=None):
-            names = chord_diagram(piano, picker.get(), convention)
+            names = piano.set_chord(picker.get(), convention)
             notes.configure(text=f"{picker.get()}  ·  {names}")
 
         def apply():

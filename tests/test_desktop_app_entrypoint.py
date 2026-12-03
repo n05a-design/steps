@@ -685,7 +685,10 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             ))
 
             def visible_times(roll):
-                labels = (roll.itemcget(item, "text").split(":") for item in roll.find_withtag("time-label"))
+                labels = (
+                    roll.itemcget(item, "text").rsplit(" · ", 1)[-1].split(":")
+                    for item in roll.find_withtag("time-label")
+                )
                 return [int(minutes) * 60 + float(seconds) for minutes, seconds in labels]
 
             overview = visible_times(rolls[0])

@@ -2,7 +2,7 @@
 
 **Status:** proposed
 **Date:** 2026-11-26
-**Decision owner / evidence:** The owner has confirmed the persistent, full-width instrument dock as a product requirement for E10-B. Other architectural choices remain proposed. Prepared on branch `feat/steps-music-keyboard-interactive-engine` (base `cd455e31bc25b87b33634d2feea40453deaf67e7`); implementation report: [`docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md`](../docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md).
+**Decision owner / evidence:** The owner has confirmed the persistent, full-width instrument dock as a product requirement for E10-B. Other architectural choices remain proposed. The original implementation is described in [`docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md`](../docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md); E10-B follow-up evidence is in [`docs/audit/2026-12-03/E10-B_UNIVERSAL_PIANO_AND_MUSICAL_TIMELINE.md`](../docs/audit/2026-12-03/E10-B_UNIVERSAL_PIANO_AND_MUSICAL_TIMELINE.md).
 
 > This ADR remains a proposal. The persistent-dock placement and cross-workspace availability below are explicit owner requirements; they do not imply approval of unrelated audio, MIDI-input, or framework decisions.
 
@@ -36,12 +36,14 @@ Alternatives considered:
 7. The keyboard gives immediate visual feedback for pointer and computer-key interaction only. This is not authorization for internal audio, soundfont bundling or physical MIDI input. Those remain governed by ADR-007 and ADR-019.
 8. The dock registers its preview listener with the controller and removes it when destroyed; held visual input is cleared on focus loss. The canvas is keyboard-focusable. Accessibility acceptance still requires checking focus, non-color state cues, labels and native screen-reader behavior; no screen-reader approval is claimed here.
 9. Glide Bento may provide layout and host surfaces, but STEPS retains the keyboard's musical domain, project data and interaction semantics. The handoff contract is [`docs/architecture/KEYBOARD_ARCHITECTURE.md`](../docs/architecture/KEYBOARD_ARCHITECTURE.md) §8.
+10. The shared piano roll derives note pitches, spellings, event positions and durations from the selected progression's actual MIDI voicings and event ticks. Bar/beat labels use the project's PPQ and meter; elapsed-time labels use the session's single BPM value. An empty progression has an explicit localized state.
 
 ## Consequences
 
 - No new dependency, asset, soundfont or schema change; project files are unchanged (`schema_version` untouched).
 - Recognition returns several readings for symmetric or overlapping sets (C6/Am7, dim7, aug, sus2/sus4). Users see that ambiguity; the order is deterministic, not a truth ranking.
 - Practice content is an unreviewed AI draft and must not be published or labelled as approved before human music-theory review (OA-0038 style acceptance).
+- The project format already accepts `time_settings.tempo_points`, but `ProgressionSession` currently loads only `tempo_bpm` and saves a single point at tick zero. Opening and saving a multi-tempo project through the session therefore loses its later tempo points. E10-B does not add a persistence structure or migration and does not claim tempo-map round-trip support. A follow-up should add an immutable session tempo map, retain `bpm` as the tick-zero compatibility value, preserve all points through load/save/undo/redo, and make timeline seconds piecewise tempo-aware. Because the existing project format already supports tempo points, this proposal does not itself require a schema migration; any format change must use the documented migration process.
 - Rollback: remove the menu/sidebar entries and the `src/steps/keyboard` package; no data migration is involved.
 
 ## Links

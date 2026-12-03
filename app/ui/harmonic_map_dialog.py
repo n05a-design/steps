@@ -8,8 +8,8 @@ from typing import Callable
 
 from app.i18n import LocaleManager
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
-from app.ui.keyboard_dock import chord_diagram
-from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
+from app.ui.keyboard_dock import ChordKeyboardDiagram
+from app.ui.keyboard_view import readable_text
 from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, apply_window_geometry, create_button
 from src.steps.progression.harmonic_map import (
@@ -142,8 +142,8 @@ class HarmonicMapDialog(ModalDialog):
 
         detail_frame = theme.make_surface_card(body, radius=theme.corner_radius, padding=spacing.sm)
         detail_frame.grid(row=0, column=1, sticky="nsew")
-        self.chord_keyboard = PianoKeyboardCanvas(detail_frame.inner, colors, theme.font_spec(10), height=104, show_badges=False)
-        self.chord_keyboard.configure(width=1, takefocus=False)
+        self.chord_keyboard = ChordKeyboardDiagram(detail_frame.inner, colors, theme.font_spec(10), height=104)
+        self.chord_keyboard.configure(width=1)
         self.chord_keyboard.pack(fill=tk.X, pady=(0, spacing.sm))
         self.detail_text = tk.Text(
             detail_frame.inner, width=1, height=4, wrap=tk.WORD, relief=tk.FLAT, bd=0,
@@ -293,8 +293,9 @@ class HarmonicMapDialog(ModalDialog):
         )
         self.apply_button.configure(state=tk.NORMAL)
         t = self.i18n.translate
-        notes = chord_diagram(self.chord_keyboard, symbol, self.controller.session.convention,
-                              self.harmonic_map.tonic, self.harmonic_map.mode)
+        notes = self.chord_keyboard.set_chord(
+            symbol, self.controller.session.convention, self.harmonic_map.tonic, self.harmonic_map.mode,
+        )
         text = f"{symbol}  ·  {notes}\n{t('guided.diagram_hint')}"
         self.detail_text.configure(state=tk.NORMAL)
         self.detail_text.delete("1.0", tk.END)
