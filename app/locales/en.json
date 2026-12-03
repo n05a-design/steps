@@ -698,7 +698,7 @@
   "guided.start": "Start composing",
   "guided.resume": "Continue composing",
   "guided.editor": "Detailed editor",
-  "guided.key_label": "Starting note",
+  "guided.key_label": "Key",
   "guided.key_step": "1. Choose a key",
   "guided.chord_step": "2. Pick and preview chords",
   "guided.progression_step": "3. Build your progression",

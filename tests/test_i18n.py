@@ -121,6 +121,21 @@ class FakeVariable:
 
 
 class TestLocaleManager(unittest.TestCase):
+    def test_guided_key_and_diagram_labels_are_localized(self):
+        english = LocaleManager(preference="en")
+        german = LocaleManager(preference="de")
+
+        self.assertEqual(english.translate("guided.key_label"), "Key")
+        self.assertEqual(german.translate("guided.key_label"), "Tonart")
+        self.assertEqual(
+            english.translate("guided.diagram_hint"),
+            "Highlighted keys are chord tones. Outlines show the scale.",
+        )
+        self.assertEqual(
+            german.translate("guided.diagram_hint"),
+            "Farbmarkierungen zeigen Akkordtöne. Umrandungen zeigen die Tonleiter.",
+        )
+
     def test_every_catalog_explorer_reason_is_localized_in_both_notations(self):
         observed = set()
         translations = [LocaleManager(preference=language).translate for language in ("en", "de")]

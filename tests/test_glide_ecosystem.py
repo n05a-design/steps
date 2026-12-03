@@ -144,19 +144,60 @@ class GlideEcosystemDesktop(unittest.TestCase):
         window.workspace_host.nav_buttons["guided"].invoke()
         root.update()
         guide = window.workspace_host.view("guided")
+        labels = [widget.cget("text") for widget in descendants(guide) if isinstance(widget, tk.Label)]
+        self.assertIn("Key", labels)
+        self.assertIn("Highlighted keys are chord tones. Outlines show the scale.", labels)
         before = window.controller.session.state
         guide.key_picker.set("G")
         guide.key_picker.event_generate("<<ComboboxSelected>>")
         root.update()
         self.assertEqual(window.controller.session.state, before)
         self.assertEqual(guide.options.get(0), "G")
-        guide.key_picker.set("C")
-        guide.key_picker.event_generate("<<ComboboxSelected>>")
-        guide.add.invoke()
+        guide._apply_key()
         root.update()
-        self.assertEqual(window.controller.session.chords, ["C"])
-        self.assertTrue(guide.suggestion_row.winfo_children())
+        self.assertEqual(window.controller.session.key_root, "G")
+        add_x, add_y = guide.add.winfo_width() // 2, guide.add.winfo_height() // 2
+        guide.add.event_generate("<ButtonPress-1>", x=add_x, y=add_y)
+        guide.add.event_generate("<ButtonRelease-1>", x=add_x, y=add_y)
+        root.update()
+        self.assertEqual(window.controller.session.chords, ["G"])
+        suggestion_buttons = [widget for widget in guide.suggestion_row.winfo_children()
+                              if isinstance(widget, ShellButton)]
+        self.assertTrue(suggestion_buttons)
+        suggestion_buttons[0].invoke()
+        root.update()
+        self.assertEqual(len(window.controller.session.chords), 2)
         self.assertTrue(guide.roll.find_withtag("piano-key"))
+
+        window.workspace_host.nav_buttons["workspace"].invoke()
+        root.update()
+        window.chord_listbox.selection_clear(0, tk.END)
+        window.chord_listbox.selection_set(1)
+        window._on_chord_selected(None)
+        replacement = next(
+            symbol for symbol in ("C", "D", "Em", "Am")
+            if symbol != window.controller.session.chords[1]
+        )
+        window.chord_entry.delete(0, tk.END)
+        window.chord_entry.insert(0, replacement)
+        window._on_update_chord()
+        root.update()
+        self.assertEqual(window.controller.session.chords[1], replacement)
+
+        window.workspace_host.nav_buttons["guided"].invoke()
+        root.update()
+        export_button = next(
+            widget for widget in descendants(guide)
+            if isinstance(widget, ShellButton) and widget.text == window.i18n.translate("midi.export")
+        )
+        with patch("app.ui.main_window.MidiExportOptionsDialog") as dialog_class:
+            export_button.invoke()
+        dialog_class.assert_called_once()
+        self.assertEqual(
+            dialog_class.call_args.kwargs["preview"],
+            window.controller.midi_export_preview,
+        )
+
         guide.tempo.delete(0, tk.END)
         guide.tempo.insert(0, "60")
         guide._apply_tempo()

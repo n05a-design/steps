@@ -698,7 +698,7 @@
   "guided.start": "Mit dem Komponieren beginnen",
   "guided.resume": "Weiter komponieren",
   "guided.editor": "Detail-Editor",
-  "guided.key_label": "Grundton",
+  "guided.key_label": "Tonart",
   "guided.key_step": "1. Tonart auswählen",
   "guided.chord_step": "2. Akkorde auswählen und ansehen",
   "guided.progression_step": "3. Akkordfolge entwickeln",
