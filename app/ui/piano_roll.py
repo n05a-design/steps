@@ -10,6 +10,8 @@ from tkinter.font import Font
 from glide_shell import custom_controls
 
 from app.ui.theme import ThemeColors
+from app.ui.keyboard_view import KEY_EDGE, NATURAL_KEY, RAISED_KEY
+from src.steps.keyboard.model import is_black_key, octave_of
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,20 @@ def pitch_axis_labels(low: int, high: int, height: int, line_height: int) -> tup
     return (*labels, high)
 
 
+def elapsed_time_label(tick: int, bpm: float, ppq: int) -> str:
+    tenths = round(tick * 600 / (bpm * ppq))
+    minutes, remainder = divmod(tenths, 600)
+    seconds, decimal = divmod(remainder, 10)
+    return f"{minutes}:{seconds:02d}.{decimal}" if decimal else f"{minutes}:{seconds:02d}"
+
+
+def piano_note_label(note: int, convention: str) -> str:
+    names = (("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B")
+             if convention != "DE" else
+             ("C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H"))
+    return f"{names[note % 12]}{octave_of(note)}"
+
+
 class PianoRoll(tk.Canvas):
     """Draw notes using the scale shared by both comparison panes."""
 
@@ -50,6 +66,10 @@ class PianoRoll(tk.Canvas):
         super().__init__(parent, width=320, height=140, bg=colors.bg_surface, highlightthickness=0)
         self._colors = colors
         self._label_font = Font(root=self, font=label_font)
+
+    def set_colors(self, colors: ThemeColors) -> None:
+        self._colors = colors
+        self.configure(bg=colors.bg_surface)
 
     def event_at(self, x: int, y: int) -> int | None:
         """Find the topmost note with a small pointer hit area."""
@@ -66,6 +86,10 @@ class PianoRoll(tk.Canvas):
         pitch_range: tuple[int, int],
         viewport: TickViewport,
         selected_event: int,
+        *,
+        bpm: float = 120.0,
+        ppq: int = 480,
+        convention: str = "INT",
     ) -> None:
         self.delete("all")
         if not timings or self.winfo_width() < 64 or self.winfo_height() <= 30:
@@ -78,16 +102,18 @@ class PianoRoll(tk.Canvas):
             tags=("roll-backdrop",),
         )
         low, high = pitch_range
-        left = max(28, self._label_font.measure(str(high)) + 8)
-        top = 10
-        right, bottom = self.winfo_width() - 10, self.winfo_height() - 20
+        low, high = max(0, low - 1), min(127, high + 1)
+        left = max(44, self._label_font.measure(piano_note_label(1, convention)) + 12)
+        top = 6
+        right, bottom = w - 10, h - self._label_font.metrics("linespace") - 6
+        lane = (bottom - top) / (high - low + 1)
         colors = self._colors
 
         def x(tick: int) -> float:
             return left + (tick - viewport.start) / (viewport.end - viewport.start) * (right - left)
 
         def y(note: int) -> float:
-            return bottom - (note - low) / (high - low) * (bottom - top)
+            return bottom - (note - low + 0.5) * lane
 
         if 0 <= selected_event < len(timings):
             event = viewport.clip_event(*timings[selected_event])
@@ -106,20 +132,14 @@ class PianoRoll(tk.Canvas):
                         outline=colors.border_focus, tags=("following-event",),
                     )
 
-        for note in (low, *range((low // 12 + 1) * 12, high, 12), high):
-            self.create_line(left, y(note), right, y(note), fill=colors.border)
-        line_height = self._label_font.metrics("linespace") + 2
-        for note in pitch_axis_labels(low, high, bottom - top, line_height):
-            self.create_text(
-                left - 4, y(note), text=str(note), anchor=tk.E,
-                fill=colors.text_secondary, font=self._label_font, tags=("pitch-label",),
-            )
+        self._draw_keyboard(low, high, left, right, y, lane, convention)
         middle = (viewport.start + viewport.end) // 2
         for tick in sorted({viewport.start, middle, viewport.end}):
-            anchor = tk.W if tick == viewport.start else tk.E if tick == viewport.end else tk.CENTER
+            anchor = tk.NW if tick == viewport.start else tk.NE if tick == viewport.end else tk.N
             self.create_text(
-                x(tick), bottom + 10, text=str(tick), anchor=anchor,
-                fill=colors.text_secondary, font=self._label_font, tags=("tick-label",),
+                x(tick), bottom + 2, text=elapsed_time_label(tick, bpm, ppq),
+                anchor=anchor,
+                fill=colors.text_secondary, font=self._label_font, tags=("time-label",),
             )
         for start, _ in timings:
             if viewport.start <= start < viewport.end:
@@ -131,10 +151,27 @@ class PianoRoll(tk.Canvas):
             event_left, event_right = event
             x_left = x(event_left)
             x_right = min(right, max(x_left + 1, x(event_right)))
-            bass = min(notes, default=None)
             for note in notes:
-                self.create_line(
-                    x_left, y(note), x_right, y(note), width=3 if note == bass else 2,
-                    fill=colors.harmonic_tonic if note == bass else colors.text_primary,
-                    tags=("note", f"event:{index}"),
+                self.create_rectangle(
+                    x_left, y(note) - lane * 0.39, x_right, y(note) + lane * 0.39,
+                    fill=colors.harmonic_tonic if index == selected_event else colors.text_primary,
+                    outline="", tags=("note", f"event:{index}"),
                 )
+
+    def _draw_keyboard(self, low, high, left, right, y, lane, convention):
+        colors = self._colors
+        line_height = self._label_font.metrics("linespace")
+        labels = set(range(low, high + 1)) if lane >= line_height else set(
+            pitch_axis_labels(low, high, (high - low) * lane, line_height + 2)
+        )
+        for note in range(low, high + 1):
+            center = y(note)
+            raised = is_black_key(note)
+            base = RAISED_KEY if raised else NATURAL_KEY
+            self.create_rectangle(2, center - lane / 2, left, center + lane / 2,
+                                  fill=base, outline=KEY_EDGE if lane >= 4 else "", tags=("piano-key",))
+            if note in labels:
+                self.create_text(left - 4, center, text=piano_note_label(note, convention),
+                                 fill=NATURAL_KEY if raised else RAISED_KEY,
+                                 anchor=tk.E, font=self._label_font, tags=("pitch-label",))
+            self.create_line(left, center + lane / 2, right, center + lane / 2, fill=colors.border)

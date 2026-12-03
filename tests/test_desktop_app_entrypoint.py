@@ -350,7 +350,7 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
                 self.assertEqual(rows.curselection(), (last - 1,))
                 self.assertEqual(window.project_title_entry.get(), "Draft")
                 self.assertEqual(window.event_start_entry.get(), "15:2:")
-                self.assertIn(" Ticks", rows.get(last - 1))
+                self.assertIn(" Schläge", rows.get(last - 1))
                 self.assertEqual(controller.session.state, state_before_language)
                 window.language_menu.invoke(1)
                 root.update()
@@ -382,7 +382,7 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             root.update()
             self.assertEqual(controller.session.get_chord_event_timing(last - 1), (1320, 240))
             self.assertEqual(start_entry.get(), "1:3:360")
-            self.assertIn("1:3:360 · 240 ticks", rows.get(last - 1))
+            self.assertIn("Bar 1, beat 3+3/4 · 1/2 beats", rows.get(last - 1))
             window.undo_btn.invoke()
             self.assertEqual(controller.session.state, state_before_language)
 
@@ -678,18 +678,19 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
                 for preview in widgets(lab, tk.Text)
             ))
 
-            def visible_ticks(roll):
-                return [int(roll.itemcget(item, "text")) for item in roll.find_withtag("tick-label")]
+            def visible_times(roll):
+                labels = (roll.itemcget(item, "text").split(":") for item in roll.find_withtag("time-label"))
+                return [int(minutes) * 60 + float(seconds) for minutes, seconds in labels]
 
-            overview = visible_ticks(rolls[0])
-            self.assertEqual(overview, visible_ticks(rolls[1]))
+            overview = visible_times(rolls[0])
+            self.assertEqual(overview, visible_times(rolls[1]))
             zoom_selector.focus_force()
             for _ in range(2):
                 zoom_selector.event_generate("<Right>")
             root.update()
             self.assertEqual(zoom_selector.get(), "4×")
-            zoomed = visible_ticks(rolls[0])
-            self.assertEqual(zoomed, visible_ticks(rolls[1]))
+            zoomed = visible_times(rolls[0])
+            self.assertEqual(zoomed, visible_times(rolls[1]))
             self.assertGreater(zoomed[0], overview[0])
             self.assertEqual(zoomed[-1], overview[-1])
             self.assertTrue(all(roll.coords("selected-event") for roll in rolls))
@@ -701,8 +702,8 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             event_selector.current(0)
             event_selector.event_generate("<<ComboboxSelected>>")
             root.update()
-            first_zoomed = visible_ticks(rolls[0])
-            self.assertEqual(first_zoomed, visible_ticks(rolls[1]))
+            first_zoomed = visible_times(rolls[0])
+            self.assertEqual(first_zoomed, visible_times(rolls[1]))
             self.assertEqual(first_zoomed[0], overview[0])
             self.assertLess(first_zoomed[-1], overview[-1])
             self.assertEqual(controller.session.state, before_comparison)
@@ -711,11 +712,11 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             selector.event_generate("<<ComboboxSelected>>")
             root.update()
             self.assertEqual(controller.session.state, before_comparison)
-            self.assertEqual(first_zoomed, visible_ticks(rolls[1]))
+            self.assertEqual(first_zoomed, visible_times(rolls[1]))
             zoom_selector.current(0)
             zoom_selector.event_generate("<<ComboboxSelected>>")
             root.update()
-            self.assertTrue(all(visible_ticks(roll) == overview for roll in rolls))
+            self.assertTrue(all(visible_times(roll) == overview for roll in rolls))
             target_roll = rolls[1]
             note = target_roll.find_withtag("event:2")[0]
             x_start, y_note, x_end, _ = target_roll.coords(note)

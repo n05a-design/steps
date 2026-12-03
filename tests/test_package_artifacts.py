@@ -28,6 +28,9 @@ class TestPackageArtifacts(unittest.TestCase):
                 plistlib.dump({
                     "CFBundleIdentifier": "de.n05a.steps.dev",
                     "CFBundleExecutable": "STEPS-Dev",
+                    "CFBundleShortVersionString": (ROOT / "VERSION").read_text().strip().split("-", 1)[0],
+                    "STEPSDevelopmentVersion": (ROOT / "VERSION").read_text().strip(),
+                    "CFBundleIconFile": "STEPS.icns",
                 }, handle)
             (resources / "LICENSE").write_bytes(b"Unexpected file content")
             with self.assertRaisesRegex(ValueError, "Packaged resource differs.*LICENSE"):

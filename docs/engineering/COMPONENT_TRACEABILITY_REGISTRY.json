@@ -116,6 +116,27 @@
       "known_limits": "Seven diatonic modes are implemented; secondary dominants and modal interchange require supported domain evidence."
     },
     {
+      "id": "COMP-GUIDED-COMPOSITION",
+      "category": "productive_core",
+      "package_root": "src/steps/progression",
+      "implementation_path": "src/steps/progression/guided.py",
+      "public_symbols": ["GuidedChord", "chord_choices"],
+      "purpose": "Deterministic, correctly spelled chord palettes for guided composition.",
+      "owner_role": "Music Core Engineering",
+      "dependencies": ["COMP-THEORY", "COMP-HARMONIC-MAP", "COMP-ADVANCED-HARMONY"],
+      "io_contract": "Exploration key, chord type, group and convention -> chord symbols, optional target and scale context",
+      "error_states": ["ValueError for an unsupported group", "MusicTheoryError on invalid tonic"],
+      "canonical_docs": ["docs/IMPLEMENTATION.md"],
+      "tests": ["tests/test_glide_ecosystem.py"],
+      "implementation_revision": "HEAD",
+      "last_tested_revision": "HEAD",
+      "verified_date": "2026-12-03",
+      "technical_status": "CORRECTED_AND_TESTED",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "BLOCKED",
+      "known_limits": "Suggested targets are musical options. Independent musical review remains open."
+    },
+    {
       "id": "COMP-ADVANCED-HARMONY",
       "category": "productive_core",
       "package_root": "src/steps/progression",

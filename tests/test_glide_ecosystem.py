@@ -18,6 +18,7 @@ from glide_bento.marketing import PortfolioView
 from glide_shell.app_host import AppHost
 from glide_shell.controls import SearchField, ShellButton
 from glide_shell.software_catalog import load_ecosystem
+from src.steps.progression.guided import chord_choices
 from src.steps.progression.session import ProgressionSession
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +42,20 @@ class EmptyProjectRegression(unittest.TestCase):
                 self.assertEqual(session.chords, [])
                 self.assertEqual(session.state.chord_event_timings, [])
 
+    def test_guided_palettes_use_theory_and_project_notation(self):
+        main = chord_choices("C", False, "triad", "main", "INT")
+        self.assertEqual([chord.symbol for chord in main], ["C", "Dm", "Em", "F", "G", "Am", "Bdim"])
+        applied = chord_choices("C", False, "triad", "secondary_dominants", "DE")
+        self.assertIn(("H7", "Em"), [(chord.symbol, chord.target) for chord in applied])
+        borrowed = chord_choices("C", False, "triad", "modal_interchange", "INT")
+        self.assertTrue({"Eb", "Ab", "Fm"}.issubset({chord.symbol for chord in borrowed}))
+        dark = chord_choices("A", True, "seventh", "harmonic_minor", "INT")
+        self.assertIn("E7", [chord.symbol for chord in dark])
+        diminished = chord_choices("C", False, "seventh", "secondary_diminished", "INT")
+        self.assertIn(("F#dim7", "G7"), [(chord.symbol, chord.target) for chord in diminished])
+        neapolitan, = chord_choices("A", True, "triad", "neapolitan", "INT")
+        self.assertEqual((neapolitan.symbol, neapolitan.target), ("Bb/D", "E"))
+
 
 class GlideEcosystemDesktop(unittest.TestCase):
     def setUp(self):
@@ -50,6 +65,8 @@ class GlideEcosystemDesktop(unittest.TestCase):
             if os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1":
                 self.fail(f"Tk is required: {error}")
             self.skipTest("No Tk graphics display")
+        root.update_idletasks()
+
         root.destroy()
         directory = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, {"STEPS_DATA_DIR": directory}))
@@ -67,7 +84,67 @@ class GlideEcosystemDesktop(unittest.TestCase):
             self.assertEqual(main(list(arguments)), 0)
         return hosts[0]
 
-    def test_default_home_routes_to_editor_and_uses_shared_breakpoints(self):
+    def test_guided_composition_scroll_harmony_and_polyphonic_keyboard(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        root.geometry("860x600")
+        root.update()
+        window.workspace_host.nav_buttons["harmony"].invoke()
+        root.update()
+        self.assertEqual(window.workspace_host.current, "harmony")
+        harmony = window.workspace_host.view("harmony")
+        self.assertTrue(harmony.map_canvas.find_all())
+        self.assertEqual(harmony.chord_keyboard.model.viewport.low, 60)
+
+        window.workspace_host.nav_buttons["guided"].invoke()
+        root.update()
+        guide = window.workspace_host.view("guided")
+        before = window.controller.session.state
+        guide.key_picker.set("G")
+        guide.key_picker.event_generate("<<ComboboxSelected>>")
+        root.update()
+        self.assertEqual(window.controller.session.state, before)
+        self.assertEqual(guide.options.get(0), "G")
+        guide.key_picker.set("C")
+        guide.key_picker.event_generate("<<ComboboxSelected>>")
+        guide.add.invoke()
+        root.update()
+        self.assertEqual(window.controller.session.chords, ["C"])
+        self.assertTrue(guide.suggestion_row.winfo_children())
+        self.assertTrue(guide.roll.find_withtag("piano-key"))
+        guide.tempo.delete(0, tk.END)
+        guide.tempo.insert(0, "60")
+        guide._apply_tempo()
+        root.update()
+        self.assertEqual(window.controller.session.bpm, 60)
+        self.assertIn("0:04", [guide.roll.itemcget(i, "text") for i in guide.roll.find_withtag("time-label")])
+
+        dock = window.keyboard_dock
+        dock.keyboard.focus_force()
+        dock.keyboard.event_generate("<KeyPress-a>")
+        dock.keyboard.event_generate("<KeyPress-d>")
+        root.update()
+        self.assertEqual(set(dock.held.values()), {60, 64})
+        for note in (60, 64):
+            key = dock.keyboard.item_ids(note)["rect"]
+            self.assertEqual(dock.keyboard.itemcget(key, "fill"), window.theme.colors.border_focus)
+        dock.keyboard.event_generate("<KeyRelease-a>")
+        self.assertEqual(set(dock.held.values()), {64})
+
+        window.workspace_host.nav_buttons["home"].invoke()
+        root.update()
+        home = window.workspace_host.view("home")
+        self.assertLess(home.canvas.yview()[1], 1)
+        home.canvas.event_generate("<MouseWheel>", delta=-120)
+        root.update()
+        self.assertGreater(home.canvas.yview()[0], 0)
+        if home._has_precise_scroll:
+            home.canvas.yview_moveto(0)
+            home.canvas.event_generate("<TouchpadScroll>", delta=65516)
+            root.update()
+            self.assertGreater(home.canvas.yview()[0], 0)
+
+    def test_default_home_routes_to_composition_and_uses_shared_breakpoints(self):
         host = self.open("--language", "en")
         window = host.controller
         root = host.root
@@ -86,7 +163,7 @@ class GlideEcosystemDesktop(unittest.TestCase):
                 home.grid_view.reflow()
                 self.assertEqual(home.grid_view.current_columns, columns)
         home.open_workspace()
-        self.assertEqual(window.workspace_host.current, "workspace")
+        self.assertEqual(window.workspace_host.current, "guided")
         window.controller.add_chord("Dm7")
         picker = show_action_picker(window)
         root.update()

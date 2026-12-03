@@ -75,6 +75,7 @@ class PianoKeyboardCanvas(tk.Canvas):
         on_press: Optional[Callable[[int], None]] = None,
         on_release: Optional[Callable[[int], None]] = None,
         height: int = 150,
+        show_badges: bool = True,
     ) -> None:
         super().__init__(
             parent, height=height, width=640, bg=colors.bg_surface, highlightthickness=2,
@@ -83,6 +84,7 @@ class PianoKeyboardCanvas(tk.Canvas):
         self._colors = colors
         self._font = Font(root=self, font=font)
         self._small = Font(root=self, family=self._font.actual("family"), size=max(7, font[1] - 2))
+        self._show_badges = show_badges
         self._on_press = on_press
         self._on_release = on_release
         self._model: Optional[KeyboardViewModel] = None
@@ -98,6 +100,12 @@ class PianoKeyboardCanvas(tk.Canvas):
     @property
     def model(self) -> Optional[KeyboardViewModel]:
         return self._model
+
+    def set_colors(self, colors: ThemeColors) -> None:
+        self._colors = colors
+        self.configure(bg=colors.bg_surface, highlightbackground=colors.bg_surface,
+                       highlightcolor=colors.border_focus)
+        self._paint()
 
     def set_model(self, model: KeyboardViewModel) -> None:
         self._model = model
@@ -192,12 +200,15 @@ class PianoKeyboardCanvas(tk.Canvas):
         scale_state = visual.fill if visual.fill in _RING_STATES else visual.outline
         marker_state = None if visual.fill in _RING_STATES else visual.fill
         fill = state_color(marker_state, colors) if marker_state is not None else ""
-        self.itemconfigure(items["marker"], fill=fill)
+        pressed = visual.fill is KeyState.PRESSED
+        key_background = colors.border_focus if pressed else base
+        self.itemconfigure(items["rect"], fill=key_background)
+        self.itemconfigure(items["marker"], fill="" if pressed else fill)
         ring = state_color(scale_state, colors) if scale_state is not None else ""
         self.itemconfigure(items["ring"], outline=ring, width=3 if scale_state is KeyState.SCALE_ROOT else 2)
         badge_bg = fill or base
-        self.itemconfigure(items["badge"], text=" ".join(visual.badges), fill=readable_text(badge_bg))
-        self.itemconfigure(items["label"], text=visual.label, fill=readable_text(base))
+        self.itemconfigure(items["badge"], text=" ".join(visual.badges) if self._show_badges else "", fill=readable_text(badge_bg))
+        self.itemconfigure(items["label"], text=visual.label, fill=readable_text(key_background))
 
     def _on_button_press(self, event: tk.Event) -> None:
         self.focus_set()

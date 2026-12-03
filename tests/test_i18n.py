@@ -294,10 +294,14 @@ class TestLocaleManager(unittest.TestCase):
             "MIDI file exported to:\n/tmp/result.mid",
         )
 
+    def test_isolated_data_dir_also_contains_ui_language_preference(self):
+        path = Path("/isolated-steps-settings").resolve()
+        self.assertEqual(preference_path(environ={"STEPS_DATA_DIR": str(path)}), path / "preferences.json")
+
     def test_language_preference_paths_follow_platform_conventions(self):
         home = Path("/home/tester")
         self.assertEqual(
-            preference_path(platform="darwin", home=home),
+            preference_path(platform="darwin", environ={}, home=home),
             home / "Library/Application Support/STEPS/preferences.json",
         )
         self.assertEqual(
@@ -380,9 +384,9 @@ class TestLocaleManager(unittest.TestCase):
             self.assertEqual(window.meter_lbl.options["text"], "Taktart")
             self.assertEqual(
                 window.event_start_lbl.options["text"],
-                "Start (Takt:Zählzeit:Tick oder Ticks, PPQ 480)",
+                "Start (Takt:Schlag)",
             )
-            self.assertEqual(window.event_duration_lbl.options["text"], "Dauer in Ticks (PPQ 480)")
+            self.assertEqual(window.event_duration_lbl.options["text"], "Länge (z. B. 2b)")
             self.assertEqual(window.event_timing_btn.options["text"], "Timing setzen")
             self.assertEqual(window.update_btn.options["text"], "Auswahl ändern")
             self.assertEqual(window.remove_btn.options["text"], "Entfernen")
@@ -409,7 +413,7 @@ class TestLocaleManager(unittest.TestCase):
             self.assertEqual(window.event_duration_entry.get(), "420")
             self.assertEqual(window.chord_listbox.curselection(), (1,))
             self.assertEqual(window.chord_listbox.first_visible, 0.25)
-            self.assertIn("1920 Ticks", window.chord_listbox.items[1])
+            self.assertIn("4 Schläge", window.chord_listbox.items[1])
 
     def test_refresh_preserves_selected_chord(self):
         window = StepsMainWindow.__new__(StepsMainWindow)
@@ -542,9 +546,9 @@ class TestDesktopChordEditing(unittest.TestCase):
         self.assertEqual(window.move_up_btn.options["state"], "disabled")
         self.assertEqual(window.move_down_btn.options["state"], "normal")
         self.assertEqual(window.controller.session.get_chord_event_timing(0), (2000, 960))
-        self.assertEqual(window.chord_listbox.items[0], "  [01]   G   ·   Start 2:1:80 · 960 ticks")
+        self.assertEqual(window.chord_listbox.items[0], "  [01]   G   ·   Bar 2, beat 1+1/6 · 2 beats")
         self.assertEqual(window.event_start_entry.get(), "2:1:80")
-        self.assertEqual(window.event_duration_entry.get(), "960")
+        self.assertEqual(window.event_duration_entry.get(), "2b")
 
         window._on_undo()
         self.assertEqual(window.controller.session.chords, ["C", "G", "Am"])
@@ -657,7 +661,7 @@ class TestDesktopChordEditing(unittest.TestCase):
 
         self.assertEqual(session.get_chord_event_timing(1), (1320, 240))
         self.assertEqual(window.event_start_entry.get(), "1:6:120")
-        self.assertIn("1:6:120 · 240 ticks", window.chord_listbox.items[1])
+        self.assertIn("Bar 1, beat 6+1/2 · 1 beat", window.chord_listbox.items[1])
         self.assertEqual(session.get_chord_event_timing(0), (0, 1920))
 
     def test_reset_and_equivalent_timing_keep_project_revision_and_undo(self):
@@ -669,13 +673,13 @@ class TestDesktopChordEditing(unittest.TestCase):
         window.event_duration_entry.value = "100"
 
         self.assertEqual(window._on_reset_event_timing(SimpleNamespace()), "break")
-        self.assertEqual(window.event_start_entry.get(), "2:1:0")
-        self.assertEqual(window.event_duration_entry.get(), "1920")
+        self.assertEqual(window.event_start_entry.get(), "2:1")
+        self.assertEqual(window.event_duration_entry.get(), "4b")
 
         window.event_start_entry.value = "1920"
         window.next_chord_panel.reset_mock()
         window._on_apply_event_timing()
-        self.assertEqual(window.event_start_entry.get(), "2:1:0")
+        self.assertEqual(window.event_start_entry.get(), "2:1")
         self.assertEqual(window.controller.session.state, before)
         self.assertEqual(window.controller.revision, revision)
         self.assertFalse(window.controller.session.can_undo)
@@ -783,7 +787,7 @@ class TestDesktopChordEditing(unittest.TestCase):
                     entry = getattr(window, f"event_{field}_entry")
                     self.assertEqual(entry.selection, (0, "end"))
                     show_error.assert_called_once()
-                    params = {"beats": 6, "last_tick": 239} if field == "start" else {}
+                    params = {"beats": 6} if field == "start" else {}
                     self.assertEqual(
                         show_error.call_args.args[1], window.i18n.translate(f"event.{field}.invalid", **params),
                     )
@@ -812,7 +816,7 @@ class TestDesktopChordEditing(unittest.TestCase):
         window._on_apply_context()
 
         self.assertEqual(session.get_chord_event_timing(0), (480, 960))
-        self.assertEqual(window.event_start_entry.value, "1:3:0")
+        self.assertEqual(window.event_start_entry.value, "1:3")
 
     def test_context_controls_apply_and_undo_key_mode_and_tempo_atomically(self):
         window = self.make_window(["C", "G"])

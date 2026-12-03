@@ -1,0 +1,344 @@
+"""Guided composition in the STEPS workspace and project session."""
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import ttk
+
+from glide_bento import BentoCard, BentoCardSpec
+from glide_shell.controls import ShellButton
+
+from app.ui.ecosystem import BentoViewport, bento_context
+from app.ui.harmony_workspace import TONIC_OPTIONS, TONIC_OPTIONS_DE
+from app.ui.keyboard_dock import chord_diagram
+from app.ui.keyboard_view import PianoKeyboardCanvas
+from app.ui.piano_roll import PianoRoll, TickViewport
+from app.ui.theme import style_entry, theme_roles
+from src.steps.progression.guided import chord_choices
+from src.steps.theory.exceptions import MusicTheoryError
+
+GROUPS = ("main", "secondary_dominants", "modal_interchange", "harmonic_minor",
+          "secondary_diminished", "neapolitan")
+
+
+class GuidedComposition(BentoViewport):
+    def __init__(self, parent, window):
+        self.window = window
+        self.controller = window.controller
+        super().__init__(parent, bento_context(window.theme, parent))
+        self.tonic = self.controller.session.key_root
+        self.minor = self.controller.session.is_minor
+        self.chord_type = "triad"
+        self.group = "main"
+        self.selected = 0
+        self.choices = ()
+        self.project_context = self._project_context()
+        self.controller.add_listener(self._project_changed)
+        self.bind("<Destroy>", self._unsubscribe, add="+")
+        self._build()
+
+    def _project_context(self):
+        session = self.controller.session
+        return session.key_root, session.is_minor, session.convention
+
+    def _unsubscribe(self, event):
+        if event.widget is self:
+            self.controller.remove_listener(self._project_changed)
+
+    def _project_changed(self):
+        previous = self.project_context
+        self.project_context = self._project_context()
+        if previous != self.project_context:
+            self.tonic, self.minor, _ = self.project_context
+            self.key_value.set(self.tonic)
+            self.mode_picker.current(int(self.minor))
+            self._update_tonics()
+            self._refresh_choices()
+        self._refresh_progression()
+
+    def _card(self, key, title):
+        card = BentoCard(self.content, context=self.context, spec=BentoCardSpec(key, title=title), auto_height=True)
+        margin = self.context.tokens.grid_margin
+        card.pack(fill=tk.X, padx=margin, pady=(self.context.tokens.gap_default, 0))
+        return card.body
+
+    def _label(self, parent, text="", *, muted=False):
+        colors = self.window.theme.colors
+        return tk.Label(parent, text=text, anchor=tk.W, justify=tk.LEFT,
+                        fg=colors.text_secondary if muted else colors.text_primary,
+                        bg=colors.bg_surface, font=self.context.resolve_font(self.context.tokens.font_size_body, "normal"))
+
+    def _button(self, parent, label, action, *, primary=False):
+        button = ShellButton(parent, self.window.i18n.translate(label), action,
+                             theme_roles(self.window.theme), variant="primary" if primary else "secondary",
+                             font=self.context.resolve_font(self.context.tokens.font_size_small, "normal"))
+        button.pack(side=tk.LEFT, padx=(0, self.context.tokens.header_icon_gap))
+        return button
+
+    def _picker(self, parent, caption, values, callback):
+        column = tk.Frame(parent, bg=self.window.theme.colors.bg_surface)
+        column.pack(side=tk.LEFT, padx=(0, self.context.tokens.gap_default))
+        self._label(column, caption).pack(fill=tk.X)
+        picker = ttk.Combobox(column, state="readonly", values=values, width=9)
+        picker.pack(anchor=tk.W, pady=(self.context.tokens.header_icon_gap, 0))
+        picker.bind("<<ComboboxSelected>>", callback)
+        return picker
+
+    def _build(self):
+        t = self.window.i18n.translate
+        for child in self.content.winfo_children():
+            child.destroy()
+        context = self._card("guided-key", t("guided.key_step"))
+        self._build_context(context)
+        choices = self._card("guided-choices", t("guided.chord_step"))
+        self._build_choices(choices)
+        progression = self._card("guided-progression", t("guided.progression_step"))
+        self._build_progression(progression)
+        self._refresh_choices()
+        self._refresh_progression()
+        self.bind_scrolling()
+
+    def _build_context(self, body):
+        t = self.window.i18n.translate
+        row = tk.Frame(body, bg=self.window.theme.colors.bg_surface)
+        row.pack(fill=tk.X)
+        self.key_picker = self._picker(row, t("guided.key_label"), (), self._change_context)
+        self.key_value = tk.StringVar(self.key_picker, value=self.tonic)
+        self.key_picker.configure(textvariable=self.key_value)
+        self._update_tonics()
+        self.mode_picker = self._picker(row, t("harmony.mode"), (t("context.major"), t("context.minor")),
+                                        self._change_context)
+        self.mode_picker.current(int(self.minor))
+        self.type_picker = self._picker(row, t("harmony.chord_type"),
+                                        (t("harmony.chord_type.triad"), t("harmony.chord_type.seventh")),
+                                        self._change_context)
+        self.type_picker.configure(width=15)
+        self.type_picker.current(int(self.chord_type == "seventh"))
+        actions = tk.Frame(body, bg=self.window.theme.colors.bg_surface)
+        actions.pack(fill=tk.X, pady=(self.context.tokens.header_gap, 0))
+        self._button(actions, "guided.set_project_key", self._apply_key)
+        self._label(actions, t("guided.project_bpm")).pack(side=tk.LEFT, padx=self.context.tokens.header_icon_gap)
+        self.tempo = tk.Entry(actions, width=6, font=self.context.resolve_font(self.context.tokens.font_size_body, "normal"))
+        style_entry(self.tempo, self.window.theme.colors)
+        self.tempo.pack(side=tk.LEFT, padx=(0, self.context.tokens.header_icon_gap))
+        self.tempo.bind("<Return>", lambda _event: self._apply_tempo())
+        self._button(actions, "context.apply", self._apply_tempo)
+        self.context_note = self._label(body, muted=True)
+        self.context_note.pack(fill=tk.X, pady=(self.context.tokens.header_icon_gap, 0))
+        self.context_note.bind("<Configure>", lambda event: self.context_note.configure(wraplength=event.width))
+
+    def _update_tonics(self):
+        options = TONIC_OPTIONS_DE if self.controller.session.convention == "DE" else TONIC_OPTIONS
+        values = options if self.tonic in options else (*options, self.tonic)
+        self.key_picker.configure(values=values)
+
+    def _build_choices(self, body):
+        t = self.window.i18n.translate
+        categories = ttk.Combobox(body, state="readonly", values=[t(f"guided.group.{g}") for g in GROUPS], width=26)
+        categories.current(GROUPS.index(self.group))
+        categories.pack(anchor=tk.W)
+        categories.bind("<<ComboboxSelected>>", lambda _event: self._change_group(categories.current()))
+
+        colors = self.window.theme.colors
+        gap = self.context.tokens.gap_compact
+        panel = tk.Frame(body, bg=colors.bg_surface)
+        panel.pack(fill=tk.X, pady=(gap, 0))
+        panel.columnconfigure(2, weight=1)
+        self.options = tk.Listbox(panel, height=5, width=19, exportselection=False,
+                                  bg=colors.bg_window, fg=colors.text_primary,
+                                  selectbackground=colors.harmonic_tonic, selectforeground=colors.text_inverted,
+                                  highlightbackground=colors.border, highlightcolor=colors.border_focus)
+        self.options.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(panel, orient=tk.VERTICAL, command=self.options.yview)
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self.options.configure(yscrollcommand=scrollbar.set)
+        self.options.bind("<<ListboxSelect>>", self._select)
+        self.options.bind("<Return>", self._append_selected)
+
+        preview = tk.Frame(panel, bg=colors.bg_surface)
+        preview.grid(row=0, column=2, sticky="nsew", padx=(gap, 0))
+        self.chord_label = self._label(preview)
+        self.chord_label.pack(fill=tk.X)
+        self.diagram = PianoKeyboardCanvas(preview, colors, self.window.theme.font_spec(10), height=78, show_badges=False)
+        self.diagram.configure(width=1, takefocus=False)
+        self.diagram.pack(fill=tk.X, pady=(gap, 0))
+        self.lesson = self._label(body, muted=True)
+        self.lesson.pack(fill=tk.X, pady=(gap, 0))
+        self.lesson.bind("<Configure>", lambda event: self.lesson.configure(wraplength=event.width))
+        row = tk.Frame(body, bg=colors.bg_surface)
+        row.pack(fill=tk.X, pady=(gap, 0))
+        self.add = self._button(row, "guided.add", self._append_selected, primary=True)
+        self.target = self._button(row, "guided.add_target", self._append_target)
+
+    def _build_progression(self, body):
+        t = self.window.i18n.translate
+        colors = self.window.theme.colors
+        self.progression_label = self._label(body)
+        self.progression_label.pack(fill=tk.X)
+        self.progression_label.bind("<Configure>", lambda event: self.progression_label.configure(wraplength=event.width))
+        self.roll = PianoRoll(body, colors, self.window.theme.font_spec(10))
+        self.roll.pack(fill=tk.X, pady=self.context.tokens.gap_compact)
+        self.roll.bind("<Configure>", self._draw_roll)
+        self.suggestion_label = self._label(body, t("guided.next"))
+        self.suggestion_label.pack(fill=tk.X)
+        self.suggestion_row = tk.Frame(body, bg=colors.bg_surface)
+        self.suggestion_row.pack(fill=tk.X, pady=self.context.tokens.gap_compact)
+        actions = tk.Frame(body, bg=colors.bg_surface)
+        actions.pack(fill=tk.X)
+        self.undo = self._button(actions, "history.undo", self.window._on_undo)
+        self.redo = self._button(actions, "history.redo", self.window._on_redo)
+        self._button(actions, "guided.editor", lambda: self.window._show_workspace("workspace"))
+        self._button(actions, "midi.export", self.window._on_export_midi)
+
+    def on_show(self):
+        self._refresh_preview()
+        self._refresh_progression()
+
+    def on_hide(self):
+        self.window._sync_keyboard(None)
+
+    def set_theme(self, roles):
+        scroll = self.canvas.yview()[0]
+        super().set_theme(roles)
+        self._build()
+        self.after_idle(lambda: self.canvas.yview_moveto(scroll))
+
+    def _change_context(self, _event):
+        self.tonic = self.key_value.get()
+        self.minor = self.mode_picker.current() == 1
+        self.chord_type = "seventh" if self.type_picker.current() == 1 else "triad"
+        self._refresh_choices()
+
+    def _change_group(self, index):
+        self.group = GROUPS[index]
+        self.selected = 0
+        self._refresh_choices()
+
+    def _apply_key(self):
+        session = self.controller.session
+        self.controller.set_context(self.tonic, self.minor, session.bpm)
+        self.window._load_context_controls()
+        self.window._refresh_all(preserve_selection=True)
+
+    def _apply_tempo(self):
+        session = self.controller.session
+        try:
+            self.controller.set_context(session.key_root, session.is_minor, float(self.tempo.get().replace(",", ".")))
+        except (ValueError, MusicTheoryError):
+            self.context_note.configure(text=self.window.i18n.translate("guided.tempo_error"))
+            self.tempo.focus_set()
+            return
+        self.window._load_context_controls()
+        self.window._refresh_all(preserve_selection=True)
+
+    def _refresh_choices(self):
+        t = self.window.i18n.translate
+        self.choices = chord_choices(self.tonic, self.minor, self.chord_type, self.group,
+                                     self.controller.session.convention)
+        self.options.delete(0, tk.END)
+        for chord in self.choices:
+            self.options.insert(tk.END, f"{chord.symbol} → {chord.target}" if chord.target else chord.symbol)
+        if self.choices:
+            self.selected = min(self.selected, len(self.choices) - 1)
+            self.options.selection_set(self.selected)
+            self.options.activate(self.selected)
+            self.options.see(self.selected)
+        self.context_note.configure(text=t("guided.exploring" if (self.tonic, self.minor) != self.project_context[:2]
+                                           else "guided.project_key"))
+        self._refresh_preview()
+
+    def _select(self, _event):
+        selection = self.options.curselection()
+        if selection:
+            self.selected = selection[0]
+            self._refresh_preview()
+
+    def _refresh_preview(self):
+        t = self.window.i18n.translate
+        choice = self.choices[self.selected] if self.choices else None
+        self.add.set_enabled(choice is not None)
+        self.target.set_enabled(bool(choice and choice.target and self.controller.session.chords
+                                     and self.controller.session.chords[-1] == choice.symbol))
+        if choice is None:
+            if self.window.workspace_host.current == "guided":
+                self.window._sync_keyboard(None)
+            self.chord_label.configure(text=t("guided.empty_group"))
+            chord_diagram(self.diagram, None, self.controller.session.convention)
+        else:
+            notes = chord_diagram(self.diagram, choice.symbol, self.controller.session.convention,
+                                  self.tonic, choice.scale_mode)
+            self.chord_label.configure(text=f"{choice.symbol}  ·  {notes}")
+            if self.window.workspace_host.current == "guided":
+                self.window._sync_keyboard(choice.symbol)
+        self.lesson.configure(text=t(f"guided.lesson.{self.group}"))
+
+    def _append_selected(self, _event=None):
+        if self.choices:
+            self._append(self.choices[self.selected].symbol)
+        return "break"
+
+    def _append_target(self):
+        choice = self.choices[self.selected]
+        if choice.target and self.controller.session.chords and self.controller.session.chords[-1] == choice.symbol:
+            self._append(choice.target)
+
+    def _append(self, symbol):
+        self.controller.add_chord(symbol)
+        self.window._refresh_all(selected_index=len(self.controller.session.chords) - 1)
+        self._refresh_preview()
+
+    def _refresh_progression(self):
+        t = self.window.i18n.translate
+        session = self.controller.session
+        self.tempo.delete(0, tk.END)
+        self.tempo.insert(0, f"{session.bpm:g}")
+        self.progression_label.configure(text="  →  ".join(session.chords) or t("guided.empty_progression"))
+        self.undo.set_enabled(session.can_undo)
+        self.redo.set_enabled(session.can_redo)
+        self._draw_roll()
+        for child in self.suggestion_row.winfo_children():
+            child.destroy()
+        self._build_suggestions()
+        self._refresh_preview()
+        self.bind_scrolling()
+
+    def _build_suggestions(self):
+        session = self.controller.session
+        t = self.window.i18n.translate
+        if session.chords:
+            index = len(session.chords) - 1
+            revision = self.controller.revision
+            by_symbol = {}
+            for candidate in self.controller.explore_next(index):
+                by_symbol.setdefault(candidate.candidate_symbol, candidate)
+            for candidate in tuple(by_symbol.values())[:3]:
+                button = self._button(self.suggestion_row, "guided.suggestion",
+                                      lambda s=candidate: self._append_suggestion(index, revision, s))
+                relation = t(f"next_chord.relation.{candidate.relation_type}")
+                button.set_text(f"+ {candidate.candidate_symbol} · {relation}")
+            if by_symbol:
+                return
+        key = "guided.no_suggestions" if session.chords else "guided.start_hint"
+        self._label(self.suggestion_row, t(key), muted=True).pack(fill=tk.X)
+
+    def _append_suggestion(self, index, revision, candidate):
+        try:
+            self.controller.apply_next_recommendation(
+                index, candidate.candidate_symbol, selected=candidate, expected_revision=revision,
+            )
+        except (ValueError, MusicTheoryError):
+            self._refresh_progression()
+            return
+        self.window._refresh_all(selected_index=index + 1)
+
+    def _draw_roll(self, _event=None):
+        session = self.controller.session
+        timings = tuple(session.state.chord_event_timings)
+        if not timings:
+            self.roll.delete("all")
+            return
+        _, voicings = session.analyze_progression_with_voicings()
+        notes = tuple(tuple(item.midi_notes) for item in voicings)
+        pitches = [note for event in notes for note in event]
+        if pitches:
+            self.roll.draw(timings, notes, (min(pitches), max(pitches)), TickViewport(0, max(s + d for s, d in timings)),
+                           len(timings) - 1, bpm=session.bpm, ppq=session.state.ppq, convention=session.convention)

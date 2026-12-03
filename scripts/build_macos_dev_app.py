@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import platform
+import plistlib
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from app.brand import MACOS_ICON_SHARE
 from scripts.distribution_resources import resource_mappings
 from scripts.package_license_notices import copy_notices
 
@@ -28,14 +30,22 @@ def build(output: Path) -> Path:
     assets = ROOT / "app/assets/brand"
     iconset = output / "STEPS.iconset"
     iconset.mkdir()
-    for size in (16, 32, 256, 512):
-        (iconset / f"icon_{size}x{size}.png").write_bytes(
-            (assets / f"steps-app-icon-{size}.png").read_bytes()
-        )
-    for size in (16, 128, 256):
-        (iconset / f"icon_{size}x{size}@2x.png").write_bytes(
-            (assets / f"steps-app-icon-{size * 2}.png").read_bytes()
-        )
+    # Match the visible footprint of Glide's dedicated macOS icon master.
+    master = output / "STEPS-macos-1024.png"
+    footprint = str(round(1024 * MACOS_ICON_SHARE))
+    subprocess.run(
+        ["sips", "-z", footprint, footprint, "-p", "1024", "1024",
+         str(assets / "steps-app-icon-512.png"), "--out", str(master)],
+        check=True, capture_output=True,
+    )
+    for size in (16, 32, 128, 256, 512):
+        for factor, suffix in ((1, ""), (2, "@2x")):
+            pixels = str(size * factor)
+            subprocess.run(
+                ["sips", "-z", pixels, pixels, str(master),
+                 "--out", str(iconset / f"icon_{size}x{size}{suffix}.png")],
+                check=True, capture_output=True,
+            )
     icon = output / "STEPS.icns"
     subprocess.run(
         ["iconutil", "-c", "icns", str(iconset), "-o", str(icon)],
@@ -55,6 +65,13 @@ def build(output: Path) -> Path:
     subprocess.run(command, cwd=ROOT, check=True)
 
     bundle = output / "dist/STEPS-Dev.app"
+    plist = bundle / "Contents/Info.plist"
+    metadata = plistlib.loads(plist.read_bytes())
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    metadata["CFBundleShortVersionString"] = version.split("-", 1)[0]
+    metadata["CFBundleVersion"] = metadata["CFBundleShortVersionString"]
+    metadata["STEPSDevelopmentVersion"] = version
+    plist.write_bytes(plistlib.dumps(metadata))
     copy_notices(bundle / "Contents/Resources/licenses")
     subprocess.run(
         ["codesign", "--force", "--deep", "--sign", "-", str(bundle)],

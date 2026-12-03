@@ -12,6 +12,7 @@ import logging
 import re
 import sys
 import tkinter as tk
+from fractions import Fraction
 from functools import partial
 from pathlib import Path
 from tkinter import filedialog, messagebox
@@ -27,8 +28,10 @@ from app.knowledge import get_reviewed_progression, list_reviewed_progressions
 from app.ui import layout_policy
 from app.ui.custom_widgets import RoundedSurfaceCard
 from app.ui.dialog_support import configure_readonly_preview
-from app.ui.ecosystem import StartPage, show_action_picker, show_component_gallery, show_portfolio
+from app.ui.ecosystem import BentoViewport, StartPage, bento_context, show_action_picker, show_component_gallery, show_portfolio
 from app.ui.file_feedback import format_project_file_error
+from app.ui.guided_composition import GuidedComposition
+from app.ui.keyboard_dock import KeyboardDock
 from app.ui.harmonic_inspector import format_beginner_voicings, format_chord_analysis
 from app.ui.harmonic_map_dialog import HarmonicMapDialog
 from app.ui.harmony_workspace import HarmonyWorkspace
@@ -362,8 +365,10 @@ class StepsMainWindow:
         if self._startup_workspace is not None:
             self.view_menu = tk.Menu(self.menu_bar, tearoff=False)
             self.view_menu.add_command(label="", command=lambda: self._show_workspace("home"))
-            self.view_menu.add_command(label="", command=lambda: self._show_workspace("workspace"))
+            self.view_menu.add_command(label="", command=lambda: self._show_workspace("guided"))
             self.view_menu.add_command(label="", command=self._open_action_picker, accelerator=f"{shortcut}Shift+P")
+            self.view_menu.add_command(label="", command=lambda: self._show_workspace("workspace"))
+            self.view_menu.add_command(label="", command=self._on_open_harmony_workspace)
             self.help_menu = tk.Menu(self.menu_bar, tearoff=False)
             self.help_menu.add_command(label="", command=lambda: show_portfolio(self))
             self.help_menu.add_command(label="", command=lambda: show_component_gallery(self))
@@ -430,6 +435,8 @@ class StepsMainWindow:
             self.view_menu.entryconfigure(0, label=t("home.title"))
             self.view_menu.entryconfigure(1, label=t("home.progression"))
             self.view_menu.entryconfigure(2, label=t("home.action_picker"))
+            self.view_menu.entryconfigure(3, label=t("guided.editor"))
+            self.view_menu.entryconfigure(4, label=t("home.harmony"))
             self.menu_bar.add_cascade(label=t("home.help_menu"), menu=self.help_menu)
             self.help_menu.entryconfigure(0, label=t("home.more_apps"))
             self.help_menu.entryconfigure(1, label=t("home.gallery"))
@@ -524,6 +531,8 @@ class StepsMainWindow:
             self.workspace_host.registry = self._workspace_registry()
             self.workspace_host.set_theme(theme_roles(self.theme))
             self._apply_sidebar_visibility()
+        if hasattr(self, "keyboard_dock"):
+            self.keyboard_dock.set_theme()
         self._update_window_title()
         self._persist_settings()
         chords = self.controller.session.chords
@@ -883,9 +892,10 @@ class StepsMainWindow:
         t = self.i18n.translate
         return WorkspaceRegistry((
             Workspace("home", t("home.title"), lambda parent, _host: StartPage(
-                parent, self, lambda: self._show_workspace("workspace"),
+                parent, self, lambda: self._show_workspace("guided"),
             )),
-            Workspace("workspace", t("home.progression"), lambda _parent, _host: self.paned),
+            Workspace("guided", t("guided.title"), lambda parent, _host: GuidedComposition(parent, self)),
+            Workspace("workspace", t("guided.editor"), lambda _parent, _host: self.editor_viewport),
             Workspace("harmony", t("home.harmony"), lambda parent, _host: HarmonyWorkspace(
                 parent,
                 controller=self.controller,
@@ -901,6 +911,23 @@ class StepsMainWindow:
             self._apply_sidebar_visibility()
         if workspace == "workspace":
             self._focus_workspace()
+
+    def _sync_keyboard(self, symbol: str | None = None) -> None:
+        dock = getattr(self, "keyboard_dock", None)
+        if dock is not None:
+            dock.preview_symbol = symbol
+            dock.sync()
+
+    def _on_workspace_switched(self, workspace: str) -> None:
+        if workspace == "workspace":
+            self.next_chord_panel.refresh_for_selection()
+        if workspace != "guided":
+            symbol = self.controller.musical_preview.selected_symbol if workspace == "harmony" else None
+            self._sync_keyboard(symbol)
+
+    def _on_musical_preview(self) -> None:
+        if self.workspace_host is not None and self.workspace_host.current == "harmony":
+            self._sync_keyboard(self.controller.musical_preview.selected_symbol)
 
     def _focus_workspace(self) -> None:
         if hasattr(self, "chord_listbox"):
@@ -1240,6 +1267,11 @@ class StepsMainWindow:
         height = getattr(event, "height", 0) or self._current_window_height()
         if width <= 1 or height <= 1:
             return
+        dock = getattr(self, "keyboard_dock", None)
+        if dock is not None:
+            expected = max(94, round(height * 0.20))
+            if int(dock.cget("height")) != expected:
+                dock.configure(height=expected)
         previous_header = self._header_density
         previous_height = self._height_density
         previous_sidebar = getattr(self, "_last_sidebar_mode", None)
@@ -1265,14 +1297,24 @@ class StepsMainWindow:
         else:
             self.workspace_host = WorkspaceHost(
                 self.root, self._workspace_registry(), theme_roles(self.theme),
+                on_change=self._on_workspace_switched,
             )
             self.shell_frame = self.workspace_host
             self.workspace_host.status.pack_forget()
             self.workspace_host.actionbar.pack_forget()
-            parent = self.workspace_host.area
+            area = self.workspace_host.area
+            self.editor_viewport = BentoViewport(area, bento_context(self.theme, area))
+            parent = self.editor_viewport.content
             # The root allocates the workspace. Editor requests do not need to
             # propagate back through the workspace during sash or window resize.
-            parent.pack_propagate(False)
+            area.pack_propagate(False)
+            self.keyboard_dock = KeyboardDock(self.root, self)
+            self.keyboard_dock.configure(height=round(self._current_window_height() * 0.20))
+            self.keyboard_dock.pack_propagate(False)
+            self.keyboard_dock.pack(side=tk.BOTTOM, fill=tk.X, padx=sp.sm, pady=(0, sp.sm))
+            self.controller.add_preview_listener(self._on_musical_preview)
+            self.keyboard_dock.bind("<Destroy>", lambda event: self.controller.remove_preview_listener(
+                self._on_musical_preview) if event.widget is self.keyboard_dock else None, add="+")
         self.shell_frame.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=sp.sm)
 
         # Main vertical PanedWindow (right workspace + theory split)
@@ -1287,6 +1329,9 @@ class StepsMainWindow:
         )
         if self.workspace_host is None:
             self.paned.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        else:
+            self.paned.configure(height=640)
+            self.paned.pack(fill=tk.BOTH, expand=True)
 
         # ----------------------------------------------------
         # Area 1: Arbeitsbereich (Timeline & Progression)
@@ -1685,7 +1730,7 @@ class StepsMainWindow:
             colors,
             self.theme.font_spec(layout_policy.FONT_SIZES["caption"]),
         )
-        self.timeline_roll.configure(height=40)
+        self.timeline_roll.configure(height=116 if self.workspace_host else 70)
         self.timeline_roll.pack(fill=tk.X, pady=(0, sp.xs))
         self.timeline_roll.bind("<Configure>", lambda _event: self._refresh_timeline_roll())
         self.timeline_roll.bind("<Button-1>", self._on_timeline_roll_click)
@@ -1814,6 +1859,8 @@ class StepsMainWindow:
         # A regular toplevel bind also receives every descendant's Configure
         # event. This bindtag belongs to the window alone.
         resize_tag = f"StepsWindowResize:{self.root}"
+        if self.workspace_host is not None:
+            self.editor_viewport.bind_scrolling()
         self.root.bindtags((*self.root.bindtags(), resize_tag))
         self.root.bind_class(resize_tag, "<Configure>", self._on_window_resize)
 
@@ -1839,6 +1886,9 @@ class StepsMainWindow:
             self.theme.set_mode(mode)
         colors = self.theme.colors
         self.root.configure(bg=colors.bg_window)
+        if hasattr(self, "keyboard_dock"):
+            self.keyboard_dock.set_theme()
+        self.timeline_roll.set_colors(colors)
         self.shell_frame.configure(bg=colors.bg_window)
         self.paned.configure(bg=colors.bg_window)
         if getattr(self, "workspace_host", None) is not None:
@@ -2075,13 +2125,23 @@ class StepsMainWindow:
             self._update_chord_controls(None, 0)
             self._display_empty_info()
         self._refresh_timeline_roll()
+        if getattr(self, "workspace_host", None) is not None and self.workspace_host.current == "workspace":
+            self.next_chord_panel.refresh_for_selection()
+        if hasattr(self, "keyboard_dock"):
+            self.keyboard_dock.sync()
 
     def _render_chord_rows(self, chords: list[str]) -> None:
         self.chord_listbox.delete(0, tk.END)
         t = self.i18n.translate
         for index, chord in enumerate(chords):
             position, duration = self._event_timing_display(index)
-            timing = t("event.row.timing", position=position, duration=duration)
+            beat_ticks = self._ticks_per_metric_beat()
+            bar, beat, subdivision = position.split(":")
+            if int(subdivision):
+                beat = f"{beat}+{Fraction(int(subdivision), beat_ticks)}"
+            length = str(Fraction(duration, beat_ticks))
+            length_key = "event.beats.one" if length == "1" else "event.beats.many"
+            timing = t("event.row.musical_timing", bar=bar, beat=beat, duration=t(length_key, count=length))
             self.chord_listbox.insert(tk.END, f"  [{index + 1:02d}]   {chord}   ·   {timing}")
 
     def _refresh_timeline_roll(self) -> None:
@@ -2116,6 +2176,7 @@ class StepsMainWindow:
             (low, high),
             viewport,
             selected,
+            bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
         )
 
     def _on_timeline_roll_click(self, event: tk.Event) -> str:
@@ -2142,12 +2203,20 @@ class StepsMainWindow:
         )
         return f"{bar}:{beat}:{tick}", duration_ticks
 
+    def _ticks_per_metric_beat(self) -> int:
+        session = self.controller.session
+        return RationalMidiTime.ticks_per_beat(session.state.ppq, session.time_signature[1])
+
     def _load_event_timing_controls(self, index: Optional[int]) -> None:
-        position, duration_ticks = self._event_timing_display(index) if index is not None else ("", "")
+        position, length = "", ""
+        if index is not None:
+            position, duration = self._event_timing_display(index)
+            position = position.removesuffix(":0")
+            length = f"{Fraction(duration, self._ticks_per_metric_beat())}b"
         self.event_start_entry.delete(0, tk.END)
         self.event_start_entry.insert(0, position)
         self.event_duration_entry.delete(0, tk.END)
-        self.event_duration_entry.insert(0, str(duration_ticks))
+        self.event_duration_entry.insert(0, length)
         self.event_timing_btn.configure(state=tk.NORMAL if index is not None else tk.DISABLED)
 
     def _on_event_timing_shortcut(self, _event: tk.Event) -> str:
@@ -2165,8 +2234,10 @@ class StepsMainWindow:
             if tick < 0:
                 raise ValueError("Start tick must be non-negative.")
             return tick
+        if len(fields) == 2:
+            fields.append("0")
         if len(fields) != 3:
-            raise ValueError("Expected an absolute tick or bar:beat:tick position.")
+            raise ValueError("Expected a bar and beat position.")
 
         session = self.controller.session
         bar, beat, tick = map(int, fields)
@@ -2193,18 +2264,24 @@ class StepsMainWindow:
         try:
             start_tick = self._parse_event_start(self.event_start_entry.get())
         except ValueError:
-            beats, denominator = session.time_signature
-            last_tick = RationalMidiTime.ticks_per_beat(session.state.ppq, denominator) - 1
+            beats, _denominator = session.time_signature
             self._show_event_timing_error(
-                self.event_start_entry, t("event.start.invalid", beats=beats, last_tick=last_tick),
+                self.event_start_entry, t("event.start.invalid", beats=beats),
             )
             return
 
         try:
-            duration_ticks = int(self.event_duration_entry.get())
+            duration_text = self.event_duration_entry.get().strip().lower()
+            if duration_text.endswith("b"):
+                duration = Fraction(duration_text[:-1].replace(",", ".")) * self._ticks_per_metric_beat()
+                if duration.denominator != 1:
+                    raise ValueError("Cannot represent duration on the project grid.")
+                duration_ticks = int(duration)
+            else:
+                duration_ticks = int(duration_text)
             if duration_ticks <= 0:
                 raise ValueError("Duration must be positive.")
-        except ValueError:
+        except (ValueError, ZeroDivisionError):
             self._show_event_timing_error(self.event_duration_entry, t("event.duration.invalid"))
             return
 
@@ -2234,13 +2311,8 @@ class StepsMainWindow:
         self._update_event_timing_labels()
 
     def _update_event_timing_labels(self) -> None:
-        ppq = self.controller.session.state.ppq
-        self.event_start_lbl.configure(
-            text=self.i18n.translate("event.start", ppq=ppq)
-        )
-        self.event_duration_lbl.configure(
-            text=self.i18n.translate("event.duration", ppq=ppq)
-        )
+        self.event_start_lbl.configure(text=self.i18n.translate("event.start"))
+        self.event_duration_lbl.configure(text=self.i18n.translate("event.duration"))
 
     def _on_notation_change(self) -> None:
         convention = self.notation_var.get()
@@ -2607,6 +2679,9 @@ class StepsMainWindow:
                 self._load_event_timing_controls(idx)
                 self.next_chord_panel.clear()
                 self._display_chord_details(state["chords"][idx], index=idx)
+                if getattr(self, "workspace_host", None) is not None:
+                    self.next_chord_panel.refresh_for_selection()
+                self._sync_keyboard()
 
     def _on_explore_next(self) -> None:
         self.next_chord_panel.explore()

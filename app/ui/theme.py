@@ -7,6 +7,8 @@ with runtime support for Light/Dark mode and WCAG 2.1 AA contrast compliance.
 
 from __future__ import annotations
 
+from glide_bento.tokens import DEFAULT_TOKENS
+
 import json
 from dataclasses import dataclass
 from functools import lru_cache
@@ -685,11 +687,11 @@ class ThemeManager:
     def _parse_spacing(self) -> SpacingTokens:
         raw_sp = self._raw["spacing"]
         return SpacingTokens(
-            xs=raw_sp["xs"],
-            sm=raw_sp["sm"],
-            md=raw_sp["md"],
-            lg=raw_sp["lg"],
-            xl=raw_sp["xl"],
+            xs=DEFAULT_TOKENS.header_icon_gap,
+            sm=DEFAULT_TOKENS.gap_compact,
+            md=DEFAULT_TOKENS.gap_default,
+            lg=DEFAULT_TOKENS.gap_relaxed,
+            xl=DEFAULT_TOKENS.card_padding_x,
             radius_sm=raw_sp["radius_sm"],
             radius_md=raw_sp["radius_md"],
         )

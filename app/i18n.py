@@ -27,6 +27,8 @@ def preference_path(
     """Return the per-user settings path without relying on third-party packages."""
     platform = platform or sys.platform
     env = os.environ if environ is None else environ
+    if data_directory := env.get("STEPS_DATA_DIR"):
+        return Path(data_directory).expanduser().resolve() / "preferences.json"
     home = Path.home() if home is None else Path(home)
     if platform == "nt" or platform.startswith("win"):
         root = Path(env.get("APPDATA") or home / "AppData/Roaming")

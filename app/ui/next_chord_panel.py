@@ -172,6 +172,21 @@ class NextChordPanel:
         self._update_comparison_button()
         self._update_source_menu()
 
+    def refresh_for_selection(self) -> None:
+        """Show concrete continuations while preserving the chord inspector."""
+        index = self._selected_chord()
+        if index is None:
+            self.clear()
+            return
+        try:
+            self._recommendations = list(self._controller.explore_next(index))
+        except (IndexError, MusicTheoryError, ValueError):
+            self.clear()
+            return
+        self._comparison_index = None
+        self._context = (index, self._controller.revision)
+        self._render_candidates(0 if self._recommendations else None, describe=False)
+
     def explore(self) -> None:
         index = self._selected_chord()
         t = self._i18n.translate
@@ -229,7 +244,7 @@ class NextChordPanel:
             self.apply()
         return "break"
 
-    def _render_candidates(self, selected: int | None) -> None:
+    def _render_candidates(self, selected: int | None, *, describe: bool = True) -> None:
         t = self._i18n.translate
         self.candidates.delete(0, tk.END)
         for recommendation in self._recommendations:
@@ -241,7 +256,12 @@ class NextChordPanel:
             self.candidates.selection_anchor(selected)
             self.candidates.activate(selected)
             self.candidates.see(selected)
-        self._selection_changed()
+        if describe:
+            self._selection_changed()
+        else:
+            self.apply_button.configure(state=tk.NORMAL if selected is not None else tk.DISABLED)
+            self._update_comparison_button()
+            self._update_source_menu()
 
     def _selection_changed(self, _event: tk.Event | None = None) -> None:
         index = self._selected_recommendation_index()

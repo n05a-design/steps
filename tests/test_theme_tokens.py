@@ -70,9 +70,11 @@ class TestThemeManager(unittest.TestCase):
 
     def test_spacing_tokens(self):
         sp = self.tm.spacing
-        self.assertEqual(sp.xs, 4)
-        self.assertEqual(sp.sm, 8)
-        self.assertEqual(sp.md, 16)
+        from glide_bento.tokens import DEFAULT_TOKENS
+
+        self.assertEqual(sp.xs, DEFAULT_TOKENS.header_icon_gap)
+        self.assertEqual(sp.sm, DEFAULT_TOKENS.gap_compact)
+        self.assertEqual(sp.md, DEFAULT_TOKENS.gap_default)
         self.assertEqual(sp.radius_md, 8)
 
     def test_wcag_contrast_dark_mode(self):
