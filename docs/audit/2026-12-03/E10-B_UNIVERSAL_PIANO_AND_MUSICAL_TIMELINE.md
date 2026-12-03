@@ -26,16 +26,17 @@ The note rows are calculated by the existing progression/voicing APIs and label 
 | `python3 -B -m unittest discover -s tests -p test_glide_ecosystem.py` | **Passed** — 7 tests |
 | `python3 -B -m unittest discover -s tests -p test_keyboard_domain.py` | **Passed** — 32 tests |
 | `python3 -B -m unittest discover -s tests -p 'test_*.py'` | **Passed** — 1,184 tests, 7 skipped |
-| `python3 -B -m py_compile app/ui/keyboard_dock.py app/ui/keyboard_view.py app/ui/piano_roll.py app/ui/main_window.py app/ui/guided_composition.py app/ui/harmony_workspace.py app/ui/harmonic_map_dialog.py app/ui/chord_types_dialog.py app/ui/ecosystem.py app/ui/voice_leading_lab_dialog.py tests/test_universal_instrument.py` and English/German locale JSON parsing | **Passed** |
+| `python3 -B -m py_compile app/ui/keyboard_dock.py app/ui/keyboard_view.py app/ui/piano_roll.py app/ui/main_window.py app/ui/guided_composition.py app/ui/harmony_workspace.py app/ui/harmonic_map_dialog.py app/ui/chord_types_dialog.py app/ui/ecosystem.py app/ui/voice_leading_lab_dialog.py tests/test_universal_instrument.py` | **Passed** |
+| `python3 -B -m json.tool app/locales/en.json >/dev/null && python3 -B -m json.tool app/locales/de.json >/dev/null` | **Passed** |
 | `python3 -B scripts/check_glide_integration.py` | **Passed** — snapshot bytes, packages, catalog, skills, adapters, layers, versions |
 | `python3 -B -m glide_shell.selftest` | **Passed** — 16/16 |
 | `python3 -B -m glide_bento.selftest` | **Passed** — 16/16 |
-| macOS development bundle build and resource/signature verification | **Passed** — Python 3.14.5, Tk 9.0.3, PyInstaller 6.22.3, arm64; archive re-extracted and verified, packaged headless EN/DE starts passed |
+| macOS development bundle build and resource/signature verification | **Passed** — built from clean code commit `0b75a7d`, Python 3.14.5, Tk 9.0.3, PyInstaller 6.22.3, arm64; archive re-extracted and verified, packaged headless EN/DE starts passed |
 | GitHub CI for the dependent PR | Pending PR creation |
 
 ## Artifacts and acceptance
 
 - Screenshot reference: native CUA capture embedded in this session — `STEPS-Dev`, English Home, empty progression, 1024 × 752; it shows the full-width dock and “C major · No chord selected”. The capture is session evidence and is not committed as a binary.
-- Development artifacts: `~/Library/Application Support/STEPS/Owner Acceptance/E10-B/STEPS-Dev-macos-arm64.zip` (SHA-256 `76d77d553ae224165094533ddf59feb727f576500862e1d0099f14de7877f0ed`), `STEPS-Dev-verification.json`, and the embedded app executable SHA-256 `669a0dce78abfb36a0e22afbb5c3191fc438ff78ead0a7a1dc4ac6eb7e32cc57`. This is a local ad-hoc-signed development artifact, not a public release or notarized installer.
+- Development artifacts: `~/Library/Application Support/STEPS/Owner Acceptance/E10-B/STEPS-Dev-macos-arm64-0b75a7d.zip` (SHA-256 `3fc138b0e09edce071e0f2f032c3c058e1df2b95129ce7ed93db45157e1dd147`), `STEPS-Dev-verification-0b75a7d.json`, and the embedded app executable SHA-256 `addab547cf3930ec3ebd986f75baffa094a3835a3428c905686afb62f1702cb4`. The artifact was verified both before and after archive extraction. It is locally ad-hoc-signed, not a public release or notarized installer.
 - E10-A dependency: open PR [#282](https://github.com/n05a-design/steps/pull/282). E10-B must target `feat/steps-e10a-reference` and remain unmerged.
 - Human gates remain open: owner/product acceptance; music-theory review of musical spellings and timeline semantics; design review for small-window and theme behavior; native accessibility and screen-reader acceptance; independent macOS/Windows/Linux artifact review. Automated tests are not substitutes for these approvals.
