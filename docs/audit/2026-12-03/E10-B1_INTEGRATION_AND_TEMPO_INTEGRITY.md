@@ -1,13 +1,13 @@
 # E10-B.1 – Integration Closure and Tempo Integrity
 
-**Status:** implementation and local verification are complete on `fix/steps-e10b-tempo-integrity`, based on `main` at `62a3e44fe7ecbf70b292cafe33a3ef336a2c2d90`. PR CI and refreshed development artifacts are pending; no merge or release is authorized.
+**Status:** implementation, local verification and the macOS arm64 development bundle are complete on `fix/steps-e10b-tempo-integrity`, based on `main` at `62a3e44fe7ecbf70b292cafe33a3ef336a2c2d90`. Cross-platform PR CI and development artifacts are pending; no merge or release is authorized.
 
 ## Readiness assessment
 
 | Gate | Assessment |
 |---|---|
-| `E10_A_INTEGRATION_READY` | Pending — PR #282 is merged and its required CI passed; see §7 for still-open owner and native acceptance. |
-| `E10_B_INTEGRATION_READY` | Pending — PR #283 is merged; B.1 full CI and artifact verification are recorded in §§5–6. |
+| `E10_A_INTEGRATION_READY` | Technically integrated — PR #282 is merged and its required CI passed; owner/native acceptance remains open (§7). |
+| `E10_B_INTEGRATION_READY` | Technically integrated — PR #283 is merged; B.1 full CI and cross-platform artifact evidence remain pending (§§5–6). |
 | `TEMPO_DATA_INTEGRITY` | **Pass locally** — targeted round-trip, scale-map, undo/redo, tempo conversion and export regressions plus the complete local suite are in §4. |
 | `FULL_CI_GREEN` | Pending — only the final PR's observed required jobs and configured skips count; see §5. |
 | `DEVELOPMENT_BUILD_READY` | Pending — the refreshed macOS arm64 bundle and smoke evidence belong in §6. |
@@ -51,6 +51,7 @@ Before B.1, `ProgressionSession.load_from_file()` read only `tempo_bpm`; `save_t
 |---|---|
 | `python3 -B -m unittest tests.test_progression_tempo_integrity -v` | **Pass** — 9 tests. |
 | `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p test_universal_instrument.py -v` | **Pass** — 9 tests; native Tk required. |
+| `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p test_desktop_project_workflow.py -v` | **Pass** — 52 native desktop workflow tests, including project save/reopen. |
 | `python3 -B -m unittest discover -s tests -p test_midi_export_service.py -v` | **Pass** — 27 tests. |
 | `python3 -B -m unittest discover -s tests -p test_midi_golden_fixtures.py -v` | **Pass** — 5 tests, including the T15 multi-tempo fixture. |
 | `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p 'test_*.py'` (full discovery run with `unittest.TextTestRunner` category accounting) | **Pass** — run 1,195; passed 1,188; skipped 7; failures 0; errors 0; expected failures 0; unexpected successes 0. |
@@ -67,7 +68,17 @@ The final pull request targets `main`, which activates the repository's normal P
 
 ## F. Refreshed development artifacts
 
-No public release package is produced. This section records the local macOS arm64 development bundle and the CI Windows x64 and Ubuntu 24.04 x86_64 development builds, each against the exact source commit. It includes product version, architecture, resources/notices, isolated-start and save/reopen/MIDI smoke results, receipt/reference names and SHA-256 values after verification.
+No public release package is produced.
+
+**Local macOS arm64:** built from clean code commit `9c8c7e1453f7f0ab353cf7f1eaf6063f733b89a0` using Python 3.14.5, Tcl/Tk 9.0.3 and PyInstaller 6.22.3. The application version is `0.9.0-dev`; package version is `0.9.0.dev0`; signing is ad-hoc for development only.
+
+- Archive: `~/Library/Application Support/STEPS/Owner Acceptance/E10-B1/STEPS-Dev-macos-arm64-9c8c7e1.zip`
+- SHA-256: `91e20323fdb6d76f089620622ed2da0991b45649c745f28bf54c5eedf2850fb7`
+- Receipt: `STEPS-Dev-macos-arm64-9c8c7e1-receipt.json`; executable SHA-256 `d55d97163a87706c21e5a13acc625a8241c1acb4cd2a5025a4c6204df10fc66b`.
+- `verify_macos_dev_app.py` verified arm64, code signature, bundle identity/version, all shared-manifest resource hashes, Python/PyInstaller/Tcl/Tk notices, reviewed catalog resources, and isolated English/German headless starts. Its MIDI smoke parsed conductor/chord/bass tracks with note counts `[0,16,4]`; MIDI SHA-256 `9048660685274acd4d03081c30726af0f025fb3724296e2e3d4b5f91095359f0`.
+- Save/reopen is covered by the native Tk desktop workflow and the full project-session regressions in §4. The packaged verifier exercises isolated startup and MIDI export; the app's CLI has no project-open/save flags, so no packaged-CLI save/reopen claim is made.
+
+Windows x64 and Ubuntu 24.04 x86_64 PR development builds and their receipts are pending in §5.
 
 ## G. E10-A and E10-B acceptance status
 
