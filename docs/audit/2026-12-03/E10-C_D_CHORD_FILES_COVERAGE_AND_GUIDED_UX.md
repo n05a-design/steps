@@ -90,21 +90,21 @@ module changed after this build.
 
 The clean-head app was opened by absolute bundle path with the approved
 computer-use UI. Home and Guided Composition rendered, and keyboard focus
-could reach the key selector. Attempts to choose `G` (selector click, arrow,
-modifier-arrow, Return, and text input) left the displayed key at `C`; clicking
-“Add chord” also left the progression empty. The native attempt therefore
-stopped before a chord could be added, and the dependent next-suggestion,
-editor, and MIDI-export controls could not be exercised. This is a specific
-native interaction limitation, not a claim that those controls failed after
-being reached. The screenshot is a session observation, not a checked-in
-image artifact or human acceptance.
+could reach the key selector. CUA attempts to select `G` and click “Add chord”
+did not dispatch changes to the displayed key or progression, so that
+interaction attempt did not reach next-suggestion, editor, or MIDI-export
+actions. This records the outcome of those CUA actions; it does not establish a
+product defect or physical-human acceptance. The screenshot is a session
+observation, not a checked-in image artifact or human acceptance.
 
-To improve repeatable evidence, the desktop regression now programmatically
-drives the Guided Composition workflow: preview `G` without mutating the
-project, explicitly apply the key, add a chord, apply a displayed next-chord
-suggestion, edit a chord in the existing editor, and open the guided MIDI
-export options. This is automated Tk interaction, not native manual acceptance
-or a claim that the export dialog completed a file export.
+The desktop regression separately exercises the Tk event path: selecting
+`G` and generating `<<ComboboxSelected>>` previews it without mutating the
+project; explicit apply changes the project key to `G`; generated
+`<ButtonPress-1>` and `<ButtonRelease-1>` events on the Add button add the
+chord. The same test then applies a displayed next-chord suggestion, edits a
+chord in the existing editor, and opens the guided MIDI export options. This is
+automated Tk event dispatch, not physical-human or native manual acceptance,
+and does not claim that the export dialog completed a file export.
 
 ## Verification evidence
 
@@ -123,11 +123,11 @@ as automated evidence, not as human acceptance:
 | `python3 -B scripts/run_knowledge_benchmark.py --scope pilot` | PASS, 8/8 |
 | `python3 -B scripts/run_knowledge_benchmark.py --scope publication` | PASS, 3/3 |
 | `python3 -B scripts/render_reviewed_progressions.py --check` | PASS, exit 0 |
-| `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p 'test_*.py'` | PASS after the guided workflow assertions, 1,196 tests, 7 skipped. An earlier run preceded creation of this report and failed only on its then-missing relative link; it passed once the report existed. |
+| `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p 'test_*.py'` | PASS after the Tk button-event correction, 1,196 tests, 7 skipped. An earlier run preceded creation of this report and failed only on its then-missing relative link; it passed once the report existed. |
 
 The focused guided UI and locale checks:
 
-- `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest tests.test_glide_ecosystem.GlideEcosystemDesktop.test_guided_composition_scroll_harmony_and_polyphonic_keyboard -v` — PASS after expanding this regression to cover preview/apply, add, recommendation, edit, and export-dialog opening.
+- `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest tests.test_glide_ecosystem.GlideEcosystemDesktop.test_guided_composition_scroll_harmony_and_polyphonic_keyboard -v` — PASS; covers preview without mutation, explicit apply, Tk button press/release to add, recommendation, edit, and export-dialog opening.
 - `python3 -B -m unittest tests.test_i18n.TestLocaleManager.test_guided_key_and_diagram_labels_are_localized tests.test_i18n.TestLocaleManager.test_catalogs_have_identical_keys_and_placeholders -v`
 - `python3 -B -m unittest tests.test_glide_ecosystem.EmptyProjectRegression.test_guided_palettes_use_theory_and_project_notation -v`
 - `python3 -B scripts/check_documentation_consistency.py --check` — PASS.

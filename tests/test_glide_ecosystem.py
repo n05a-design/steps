@@ -156,7 +156,9 @@ class GlideEcosystemDesktop(unittest.TestCase):
         guide._apply_key()
         root.update()
         self.assertEqual(window.controller.session.key_root, "G")
-        guide.add.invoke()
+        add_x, add_y = guide.add.winfo_width() // 2, guide.add.winfo_height() // 2
+        guide.add.event_generate("<ButtonPress-1>", x=add_x, y=add_y)
+        guide.add.event_generate("<ButtonRelease-1>", x=add_x, y=add_y)
         root.update()
         self.assertEqual(window.controller.session.chords, ["G"])
         suggestion_buttons = [widget for widget in guide.suggestion_row.winfo_children()
