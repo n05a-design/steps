@@ -352,4 +352,5 @@ class GuidedComposition(BentoViewport):
                 bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
                 time_signature=session.time_signature,
                 note_labels=voicing_note_labels(session.chords, notes, session.convention),
+                tempo_map=session.tempo_map,
             )

@@ -20,6 +20,8 @@
 | DAW-Abnahme | Reaper (strenger SMF-Parser) und MuseScore 4 (Taktart, Tonart, Notation); alternativ Ableton Live oder Logic Pro als zweites Programm. Ergebnis mit Versionsstand protokollieren. |
 | Audio | Siehe [ADR-007](ADR-007-audio-nur-dateiexport-v01.md): kein In-App-Audio in v0.1. |
 
+**Tempo-map implementation clarification (2026-12-03):** The existing v0.1 SMF contract permits the project's complete `tempo_points` sequence on the conductor track as one 0x51 event per point. If no map exists, the scalar BPM supplies the tick-zero event. The session's scalar `tempo_bpm` mirrors its tick-zero point. This follows the already-tested T15 multi-tempo contract; it does not change 480 PPQ, note events, or add an automation editor.
+
 **Begründung:** Typ 1 mit getrennter Bassspur lässt sich in jeder DAW direkt auf zwei Instrumente routen. Bei aufeinanderfolgenden, aneinandergrenzenden Akkordereignissen trennt die feste Lücke von 10 Ticks gleiche Folgetöne. Absolut platzierte überlappende Ereignisse können weiterhin Kollisionen verursachen. Eine Notenlänge von 95 % ergibt bei einem ganztaktigen Akkord 96 Ticks Abstand, also 100 ms bei 120 BPM. Ohne Program Change setzt die DAW keine Instrumente unerwartet auf GM-Piano zurück. Die feste Velocity macht Golden-Fälle über Hashes und Ticks prüfbar.
 
 ## Auswirkungen

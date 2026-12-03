@@ -595,6 +595,7 @@ class HarmonyWorkspace(BentoViewport):
             bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
             time_signature=session.time_signature,
             note_labels=original_labels,
+            tempo_map=session.tempo_map,
         )
         self.alternative_variation_roll.draw(
             alternative_timings,
@@ -605,6 +606,7 @@ class HarmonyWorkspace(BentoViewport):
             bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
             time_signature=session.time_signature,
             note_labels=alternative_labels,
+            tempo_map=session.tempo_map,
         )
 
     def _create_variation(self) -> None:

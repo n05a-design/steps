@@ -12,6 +12,7 @@ from glide_shell import custom_controls
 from app.ui.theme import ThemeColors
 from app.ui.keyboard_view import KEY_EDGE, NATURAL_KEY, RAISED_KEY, readable_text
 from src.steps.keyboard.model import is_black_key, octave_of
+from src.steps.models.timeline import TempoMap, TempoPoint
 
 
 @dataclass(frozen=True)
@@ -45,8 +46,16 @@ def pitch_axis_labels(low: int, high: int, height: int, line_height: int) -> tup
     return (*labels, high)
 
 
-def elapsed_time_label(tick: int, bpm: float, ppq: int) -> str:
-    tenths = round(tick * 600 / (bpm * ppq))
+def elapsed_time_label(
+    tick: int,
+    bpm: float,
+    ppq: int,
+    tempo_map: TempoMap | None = None,
+) -> str:
+    active_map = tempo_map or TempoMap([TempoPoint(0, bpm)], ppq=ppq)
+    if active_map.ppq != ppq:
+        raise ValueError("Tempo map and piano roll must use the same PPQ.")
+    tenths = round(active_map.tick_to_seconds(tick) * 10)
     minutes, remainder = divmod(tenths, 600)
     seconds, decimal = divmod(remainder, 10)
     return f"{minutes}:{seconds:02d}.{decimal}" if decimal else f"{minutes}:{seconds:02d}"
@@ -107,6 +116,7 @@ class PianoRoll(tk.Canvas):
         time_signature: tuple[int, int] = (4, 4),
         note_labels: Sequence[Sequence[str]] | None = None,
         empty_message: str | None = None,
+        tempo_map: TempoMap | None = None,
     ) -> None:
         self.delete("all")
         if not timings:
@@ -130,6 +140,12 @@ class PianoRoll(tk.Canvas):
             or viewport.start < 0 or viewport.end <= viewport.start
         ):
             raise ValueError("Timeline requires a valid tick viewport, PPQ, and time signature.")
+        if tempo_map is not None and tempo_map.ppq != ppq:
+            raise ValueError("Tempo map and piano roll must use the same PPQ.")
+        active_tempo_map = TempoMap(
+            list(tempo_map.points) if tempo_map is not None else [TempoPoint(0, bpm)],
+            ppq=ppq,
+        )
         w, h = self.winfo_width(), self.winfo_height()
         pts = custom_controls.rounded_rect_points(1, 1, w - 1, h - 1, 8)
         self.create_polygon(
@@ -183,20 +199,36 @@ class PianoRoll(tk.Canvas):
         for tick in range(first_bar, viewport.end, bar_ticks):
             self.create_line(x(tick), top, x(tick), bottom, fill=colors.border_focus, width=2)
 
+        for point in active_tempo_map.points:
+            if viewport.start < point.start_tick < viewport.end:
+                marker_x = x(point.start_tick)
+                self.create_line(
+                    marker_x, top, marker_x, bottom,
+                    fill=colors.harmonic_minor, dash=(3, 3), tags=("tempo-change",),
+                )
+                anchor = tk.NW if marker_x < (left + right) / 2 else tk.NE
+                label_x = marker_x + 3 if anchor == tk.NW else marker_x - 3
+                self.create_text(
+                    label_x, top + 1, text=f"{point.bpm:g}", anchor=anchor,
+                    fill=colors.text_secondary, font=self._label_font,
+                    tags=("tempo-change-label",),
+                )
+
         middle = (viewport.start + viewport.end) // 2
         for tick in sorted({viewport.start, middle, viewport.end}):
             anchor = tk.NW if tick == viewport.start else tk.NE if tick == viewport.end else tk.N
             label = (
                 f"{musical_position_label(tick, ppq, time_signature)} · "
-                f"{elapsed_time_label(tick, bpm, ppq)}"
+                f"{elapsed_time_label(tick, bpm, ppq, active_tempo_map)}"
             )
             self.create_text(
                 x(tick), bottom + 2, text=label,
                 anchor=anchor,
                 fill=colors.text_secondary, font=self._label_font, tags=("time-label",),
             )
+        current_tempo = active_tempo_map.get_tempo_at_tick(viewport.start)
         self.create_text(
-            right, 2, text=f"{bpm:g} BPM", anchor=tk.NE,
+            right, 2, text=f"{current_tempo:g} BPM", anchor=tk.NE,
             fill=colors.text_secondary, font=self._label_font, tags=("tempo-label",),
         )
         for start, _ in timings:

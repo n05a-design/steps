@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import List, Literal, Optional, Sequence, Tuple
 
+from ..models.timeline import TempoMap, TempoPoint
 from ..storage.project_io import Project
 from ..theory.chord import ChordDefinition, Voicing, parse_chord
 from ..theory.exceptions import MusicTheoryError
@@ -415,6 +416,7 @@ class MidiExportService:
         voicing_type: Literal["CLOSE", "DROP2", "ROOTLESS"] = "CLOSE",
         note_duration_mode: Literal["FIXED_GAP", "PERCENT_95"] = "FIXED_GAP",
         smf_format: Literal[0, 1] = 1,
+        tempo_points: Optional[Sequence[TempoPoint]] = None,
     ) -> Path:
         """
         Exports a chord progression following the ADR-017 MIDI specification.
@@ -442,7 +444,12 @@ class MidiExportService:
             )
 
         conductor.add_time_signature(0, time_signature[0], time_signature[1])
-        conductor.add_tempo(0, bpm)
+        tempo_map = TempoMap(
+            list(tempo_points) if tempo_points is not None else [TempoPoint(0, bpm)],
+            ppq=ppq,
+        )
+        for point in tempo_map.points:
+            conductor.add_tempo(point.start_tick, point.bpm)
         if key_accidentals is not None and -7 <= key_accidentals <= 7:
             conductor.add_key_signature(0, accidentals=key_accidentals, is_minor=is_minor_key)
 

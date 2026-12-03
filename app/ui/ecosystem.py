@@ -194,6 +194,7 @@ class StartPage(BentoViewport):
                         ppq=self.window.controller.session.state.ppq,
                         convention=self.window.controller.session.convention,
                         time_signature=self.window.controller.session.time_signature,
+                        tempo_map=self.window.controller.session.tempo_map,
                         note_labels=voicing_note_labels(
                             self.window.controller.session.chords,
                             midi_notes,

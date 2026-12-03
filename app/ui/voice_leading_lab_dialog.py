@@ -410,7 +410,9 @@ class VoiceLeadingLabDialog(ModalDialog):
                     time_signature=session.time_signature,
                     note_labels=voicing_note_labels(
                         session.chords, profile.midi_notes, session.convention,
-                    ))
+                    ),
+                    tempo_map=session.tempo_map,
+                )
 
     def _apply_profile(self, side: int) -> None:
         if self._refresh_changed_project():
