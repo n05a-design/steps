@@ -1827,7 +1827,7 @@ class StepsMainWindow:
         self.progression_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.chord_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, pady=(sp.xs, 0) if desktop else sp.xs)
         self.chord_listbox.bind("<<ListboxSelect>>", self._on_chord_selected)
-        modifier = "Option" if sys.platform == "darwin" else "Alt"
+        modifier = "Mod1" if sys.platform == "darwin" else "Alt"
         self.chord_listbox.bind(f"<{modifier}-Up>", lambda _event: self._move_chord_shortcut(-1))
         self.chord_listbox.bind(f"<{modifier}-Down>", lambda _event: self._move_chord_shortcut(1))
         edit_modifier = "Command" if sys.platform == "darwin" else "Control"

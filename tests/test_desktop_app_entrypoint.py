@@ -275,7 +275,7 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
         callback_errors = []
         root.report_callback_exception = lambda *error: callback_errors.append(error)
         i18n = LocaleManager(preference="en")
-        window = StepsMainWindow(root, locale_manager=i18n)
+        window = StepsMainWindow(root, locale_manager=i18n, startup_workspace="workspace")
         controller = window.controller
         root.update()
         self.assertIn(
@@ -319,15 +319,16 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             self.assertEqual(rows.curselection(), (last,))
             self.assertEqual(rows.index(tk.ACTIVE), last)
             self.assertIsNotNone(rows.bbox(last))
-            modifier = "Option" if sys.platform == "darwin" else "Alt"
+            modifier = "Mod1" if sys.platform == "darwin" else "Alt"
+            modifier_state = 0x8 if sys.platform == "darwin" else 0
             rows.focus_force()
             root.update()
             revision = controller.revision
-            rows.event_generate(f"<{modifier}-Down>")
+            rows.event_generate(f"<{modifier}-Down>", state=modifier_state)
             root.update()
             self.assertEqual(controller.revision, revision)
             last_timing = controller.session.get_chord_event_timing(last)
-            rows.event_generate(f"<{modifier}-Up>")
+            rows.event_generate(f"<{modifier}-Up>", state=modifier_state)
             root.update()
             self.assertEqual(rows.curselection(), (last - 1,))
             self.assertEqual(controller.session.chords[last - 1], "G7")
@@ -336,6 +337,8 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             window.undo_btn.invoke()
             self.assertEqual(controller.session.chords[last], "G7")
 
+            window.editor_options_btn.invoke()
+            root.update()
             window.project_title_entry.delete(0, tk.END)
             window.project_title_entry.insert(0, "Draft")
             window.event_start_entry.delete(0, tk.END)
@@ -562,6 +565,8 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             panel = window.next_chord_panel
             root.geometry("860x600")
             root.update()
+            window.editor_theory_btn.invoke()
+            root.update()
             window.chord_listbox.focus_force()
             window.tools_menu.invoke(0)
             root.update()
@@ -628,8 +633,10 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             self.assertEqual(controller.session.chords[1], selected.candidate_symbol)
             self.assertEqual(window.chord_listbox.curselection(), (1,))
             self.assertEqual(root.focus_lastfor(), window.chord_listbox)
-            self.assertEqual(candidates.size(), 0)
-            self.assertEqual(str(panel.comparison_button.cget("state")), tk.DISABLED)
+            next_recommendations = controller.explore_next(1)
+            self.assertEqual(candidates.size(), len(next_recommendations))
+            self.assertEqual(candidates.curselection(), (0,))
+            self.assertIn(next_recommendations[0].candidate_symbol, candidates.get(0))
             detail.focus_set()
             root.update()
             detail.event_generate("<Control-z>")

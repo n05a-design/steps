@@ -64,6 +64,11 @@ class GlideEcosystemDesktop(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"STEPS_DATA_DIR": directory}))
 
     def open(self, *arguments):
+        if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+            if os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1":
+                self.fail("A desktop Tk display is required for this UI smoke test")
+            self.skipTest("Linux runs without a display use the headless CLI; UI coverage runs under Xvfb")
+
         run = AppHost.run
         create_root = AppHost.create_root
         hosts = []

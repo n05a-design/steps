@@ -242,6 +242,7 @@ jobs:
           xvfb-run -a python -B -m unittest \
             tests.test_desktop_app_entrypoint.TestDesktopAppEntrypoint.test_main_window_instantiation_and_wiring \
             tests.test_desktop_app_entrypoint.TestDesktopAppEntrypoint.test_native_dialog_workflow \
+            tests.test_glide_ecosystem.GlideEcosystemDesktop \
             -v
 
   desktop-ui-platform-smoke:
@@ -280,6 +281,15 @@ jobs:
         run: >-
           python -B -m unittest
           tests.test_desktop_app_entrypoint.TestDesktopAppEntrypoint.test_native_dialog_workflow
+          -v
+
+      - name: Smoke-test integrated workspaces and persistent keyboard
+        env:
+          STEPS_REQUIRE_DESKTOP_TK: "1"
+          PYTHONFAULTHANDLER: "1"
+        run: >-
+          python -B -m unittest
+          tests.test_glide_ecosystem.GlideEcosystemDesktop.test_guided_composition_scroll_harmony_and_polyphonic_keyboard
           -v
 
   test:
