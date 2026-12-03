@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 from ..midi.export_service import Adr017ExportPreview, Adr017NoteDuration, Adr017Voicing, MidiExportService
-from ..models.timeline import TimeSignature
+from ..models.timeline import TempoMap, TempoPoint, TimeSignature
 from ..storage.exceptions import CorruptedProjectError
 from ..storage.project_io import Project, load_project_with_status, save_project
 from ..storage.undo import UndoStack
@@ -87,6 +87,18 @@ class SessionState:
     voice_leading_style: str = "CONTEMPORARY_POP"
     time_signature: Tuple[int, int] = (4, 4)
     chord_event_timings: List[Tuple[int, int]] = field(default_factory=list)
+    tempo_points: Tuple[TempoPoint, ...] = ()
+
+    def __post_init__(self) -> None:
+        points = tuple(sorted(self.tempo_points, key=lambda point: point.start_tick))
+        if not points:
+            points = (TempoPoint(0, float(self.bpm)),)
+        elif points[0].start_tick != 0:
+            points = (TempoPoint(0, float(self.bpm)), *points)
+        if any(left.start_tick == right.start_tick for left, right in zip(points, points[1:])):
+            raise ValueError("A session tempo map may contain only one point per tick.")
+        self.tempo_points = points
+        self.bpm = float(points[0].bpm)
 
 
 class ProgressionSession:
@@ -130,6 +142,7 @@ class ProgressionSession:
             for index in range(len(chords))
         ]
         self._undo_stack = UndoStack[SessionState](init_state, max_depth=50)
+        self._project_template: Optional[Project] = None
         self.last_load_recovered_from_backup = False
         self.last_loaded_backup_path: Optional[Path] = None
         self.last_load_migrations: tuple[str, ...] = ()
@@ -181,6 +194,7 @@ class ProgressionSession:
         init_state = SessionState(chords=[], title="My Progression")
         init_state.chord_event_timings = []
         self._undo_stack = UndoStack[SessionState](init_state, max_depth=50)
+        self._project_template = None
         self.last_load_recovered_from_backup = False
         self.last_loaded_backup_path = None
         self.last_load_migrations = ()
@@ -208,6 +222,11 @@ class ProgressionSession:
     @property
     def time_signature(self) -> Tuple[int, int]:
         return self.state.time_signature
+
+    @property
+    def tempo_map(self) -> TempoMap:
+        """Return the session's tempo map in the project's PPQ timebase."""
+        return TempoMap(list(self.state.tempo_points), ppq=self.state.ppq)
 
     def get_chord_event_timing(self, index: int) -> Tuple[int, int]:
         if not 0 <= index < len(self.state.chord_event_timings):
@@ -493,10 +512,23 @@ class ProgressionSession:
             return
 
         new_state = copy.deepcopy(self.state)
+        scale = float(bpm) / self.state.bpm
+        scaled_points = tuple(
+            TempoPoint(
+                point.start_tick,
+                float(bpm) if point.start_tick == 0 else point.bpm * scale,
+            )
+            for point in self.state.tempo_points
+        )
+        if any(not 20.0 <= point.bpm <= 400.0 for point in scaled_points):
+            raise ValueError(
+                "Changing project tempo would place a tempo-map point outside 20–400 BPM."
+            )
         new_state.title = normalized_title
         new_state.key_root = key_root
         new_state.is_minor = is_minor
-        new_state.bpm = float(bpm)
+        new_state.tempo_points = scaled_points
+        new_state.bpm = scaled_points[0].bpm
         new_state.time_signature = meter
         self._push_mutation(new_state)
 
@@ -984,33 +1016,46 @@ class ProgressionSession:
                 "payload": sym
             })
 
-        proj = Project(
-            title=self.state.title,
-            notation_convention=self.convention,
-            metadata={
-                "voice_leading_style": self.voice_leading_style.value,
-                "key_root": self.key_root,
-                "is_minor": self.is_minor,
+        proj = copy.deepcopy(self._project_template) if self._project_template is not None else Project()
+        proj.title = self.state.title
+        proj.notation_convention = self.convention
+        metadata = copy.deepcopy(proj.metadata) if isinstance(proj.metadata, dict) else {}
+        metadata.update({
+            "voice_leading_style": self.voice_leading_style.value,
+            "key_root": self.key_root,
+            "is_minor": self.is_minor,
+        })
+        proj.metadata = metadata
+        time_settings = copy.deepcopy(proj.time_settings) if isinstance(proj.time_settings, dict) else {}
+        time_settings.update({
+            "ppq": self.state.ppq,
+            "time_signature": {
+                "numerator": self.state.time_signature[0],
+                "denominator": self.state.time_signature[1],
             },
-            time_settings={
-                "ppq": self.state.ppq,
-                "time_signature": {
-                    "numerator": self.state.time_signature[0],
-                    "denominator": self.state.time_signature[1],
-                },
-                "tempo_bpm": self.bpm,
-                "tempo_points": [{"start_tick": 0, "bpm": self.bpm}]
-            },
-            tracks=[
-                {
-                    "track_id": "trk_chords",
-                    "track_type": "CHORDS",
-                    "name": "Chords Progression",
-                    "channel": 0,
-                    "events": events
-                }
-            ]
+            "tempo_bpm": self.bpm,
+            "tempo_points": [
+                {"start_tick": point.start_tick, "bpm": point.bpm}
+                for point in self.state.tempo_points
+            ],
+        })
+        proj.time_settings = time_settings
+        tracks = copy.deepcopy(proj.tracks) if isinstance(proj.tracks, list) else []
+        chord_track = next(
+            (track for track in tracks
+             if isinstance(track, dict) and track.get("track_type") == "CHORDS"),
+            None,
         )
+        if chord_track is None:
+            chord_track = {
+                "track_id": "trk_chords",
+                "track_type": "CHORDS",
+                "name": "Chords Progression",
+                "channel": 0,
+            }
+            tracks.append(chord_track)
+        chord_track["events"] = events
+        proj.tracks = tracks
         saved = save_project(proj, file_path)
         self._undo_stack.mark_clean()
         return saved
@@ -1095,6 +1140,29 @@ class ProgressionSession:
             raise CorruptedProjectError(f"Invalid project tempo: {bpm!r}")
         if not isinstance(ppq, int) or isinstance(ppq, bool) or not 96 <= ppq <= 1920:
             raise CorruptedProjectError(f"Invalid project PPQ: {ppq!r}")
+        tempo_data = proj.time_settings.get("tempo_points", [])
+        if not isinstance(tempo_data, list) or not tempo_data:
+            raise CorruptedProjectError("Project tempo map must contain a zero-tick tempo point.")
+        try:
+            tempo_points = tuple(
+                TempoPoint(point["start_tick"], point["bpm"])
+                for point in tempo_data
+                if isinstance(point, dict)
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise CorruptedProjectError(f"Project tempo map is invalid: {exc}") from exc
+        if (
+            len(tempo_points) != len(tempo_data)
+            or tempo_points[0].start_tick != 0
+            or any(not 20.0 <= point.bpm <= 400.0 for point in tempo_points)
+            or any(
+                left.start_tick >= right.start_tick
+                for left, right in zip(tempo_points, tempo_points[1:])
+            )
+        ):
+            raise CorruptedProjectError("Project tempo map is not canonical.")
+        # The tempo map is authoritative when a legacy scalar disagrees.
+        bpm = tempo_points[0].bpm
         if not isinstance(meter_data, dict):
             raise CorruptedProjectError("Project time signature must be an object.")
         numerator = meter_data.get("numerator")
@@ -1124,8 +1192,10 @@ class ProgressionSession:
             chord_duration_ticks=dur,
             voice_leading_style=resolved_style.value,
             chord_event_timings=chord_event_timings,
+            tempo_points=tempo_points,
         )
         self._undo_stack = UndoStack[SessionState](new_state, max_depth=50)
+        self._project_template = copy.deepcopy(proj)
         self.last_load_recovered_from_backup = load_result.recovered_from_backup
         self.last_loaded_backup_path = load_result.backup_path
         self.last_load_migrations = load_result.migrations
@@ -1188,4 +1258,5 @@ class ProgressionSession:
             voicing_type=voicing_type,
             note_duration_mode=note_duration_mode,
             smf_format=smf_format,
+            tempo_points=self.state.tempo_points,
         )

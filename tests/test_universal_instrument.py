@@ -11,6 +11,7 @@ from app.i18n import LocaleManager
 from src.steps.keyboard.chord_tones import ChordToneRole
 from src.steps.keyboard.model import KeyboardViewport
 from src.steps.keyboard.state import KeyboardLayers, KeyState, build_view_model
+from src.steps.models.timeline import TempoMap, TempoPoint
 from src.steps.progression.session import ProgressionSession
 
 
@@ -20,6 +21,14 @@ class MusicalTimelineContracts(unittest.TestCase):
         self.assertEqual(musical_position_label(720, 480, (6, 8)), "1.4")
         self.assertEqual(elapsed_time_label(1920, 120, 480), "0:02")
         self.assertEqual(elapsed_time_label(1920, 60, 480), "0:04")
+        tempo_map = TempoMap(
+            [TempoPoint(0, 120), TempoPoint(3840, 60)],
+            ppq=480,
+        )
+        self.assertEqual(musical_position_label(3840, 480, (4, 4)), "3.1")
+        self.assertEqual(elapsed_time_label(3840, 120, 480, tempo_map), "0:04")
+        self.assertEqual(elapsed_time_label(7680, 120, 480, tempo_map), "0:12")
+        self.assertEqual(tempo_map.tick_to_seconds(7680), 12.0)
 
     def test_roll_note_labels_preserve_domain_spelling_and_notation(self):
         cases = (
@@ -139,6 +148,80 @@ class TkInstrumentVisualTests(unittest.TestCase):
             roll.itemcget(roll.find_withtag("empty-message")[0], "text"),
             "Add chords to see the timeline.",
         )
+
+    def test_piano_roll_uses_tempo_map_for_elapsed_time_and_change_markers(self):
+        from app.ui.theme import default_theme
+
+        roll = PianoRoll(self.root, default_theme.colors, default_theme.font_spec(10))
+        roll.configure(width=960, height=180)
+        roll.pack(fill=self.tk.X)
+        self.root.update()
+        tempo_map = TempoMap(
+            [TempoPoint(0, 120), TempoPoint(3840, 60)],
+            ppq=480,
+        )
+        roll.draw(
+            ((0, 7680),),
+            ((60,),),
+            (60, 60),
+            TickViewport(0, 7680),
+            0,
+            bpm=120,
+            ppq=480,
+            time_signature=(4, 4),
+            tempo_map=tempo_map,
+        )
+        self.root.update()
+
+        labels = [
+            roll.itemcget(item, "text")
+            for item in roll.find_withtag("time-label")
+        ]
+        self.assertIn("3.1 · 0:04", labels)
+        self.assertIn("5.1 · 0:12", labels)
+        self.assertEqual(
+            roll.itemcget(roll.find_withtag("tempo-label")[0], "text"),
+            "120 BPM",
+        )
+        self.assertEqual(len(roll.find_withtag("tempo-change")), 1)
+        self.assertEqual(
+            roll.itemcget(roll.find_withtag("tempo-change-label")[0], "text"),
+            "60",
+        )
+
+    def test_piano_roll_future_tempo_point_does_not_change_visible_elapsed_time(self):
+        from app.ui.theme import default_theme
+
+        roll = PianoRoll(self.root, default_theme.colors, default_theme.font_spec(10))
+        roll.configure(width=960, height=180)
+        roll.pack(fill=self.tk.X)
+        self.root.update()
+        roll.draw(
+            ((0, 3840),),
+            ((60,),),
+            (60, 60),
+            TickViewport(0, 3840),
+            0,
+            bpm=120,
+            ppq=480,
+            time_signature=(4, 4),
+            tempo_map=TempoMap(
+                [TempoPoint(0, 120), TempoPoint(7680, 60)],
+                ppq=480,
+            ),
+        )
+        self.root.update()
+
+        labels = [
+            roll.itemcget(item, "text")
+            for item in roll.find_withtag("time-label")
+        ]
+        self.assertIn("3.1 · 0:04", labels)
+        self.assertEqual(
+            roll.itemcget(roll.find_withtag("tempo-label")[0], "text"),
+            "120 BPM",
+        )
+        self.assertEqual(len(roll.find_withtag("tempo-change")), 0)
 
     def test_global_dock_survives_workspace_settings_and_resize(self):
         from app.ui.main_window import StepsMainWindow
