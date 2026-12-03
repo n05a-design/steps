@@ -68,20 +68,43 @@ calculation.
 A macOS arm64 development app was built and its built-in verification
 completed. A native screenshot at 1024×752 showed the Guided Composition
 surface with the “Choose a key” step, chord palette and preview, visible
-diagram legend, add action, and global keyboard. Direct native control clicks
-did not visibly change state in the available computer-use interaction, so an
-end-to-end native manual run through progression editing and MIDI export was
-**not** observed. The screenshot is a session observation, not a checked-in
-image artifact or human acceptance. Desktop regression tests provide
-automated interaction evidence separately.
+diagram legend, add action, and global keyboard. The initial bundle receipt
+was **not** evidence for the PR revision: it named qualified `main`
+`74f37dc660ec0b23194bd628e614475eb014d993` and reported
+`checkout_has_tracked_changes: true`. Its executable hash did match the
+bundle bytes, but that does not make its source revision the PR commit.
 
-The build receipt at `/tmp/STEPS-E10C-macos-arm64/STEPS-Dev-verification.json`
-records checkout revision `74f37dc660ec0b23194bd628e614475eb014d993`,
-`checkout_has_tracked_changes: true`, and executable SHA-256
-`95ff9115fe75b581dd213383217ce2432d97b207b7b9af67bdb157b3cd8baa4f`.
-The development bundle is 31 MiB; aggregate SHA-256 over its sorted files is
-`79c4614141dd5828de25dd6fbe3fb1bf814e5ea7e0b783cc1c94e2bab40fc658`.
-These temporary build artifacts are not included in the repository.
+A fresh bundle was then built from committed PR revision
+`d88577f89fee95b526c613b7b7fdf46772a7cd32`, while the checkout was clean.
+The receipt at
+`/tmp/STEPS-E10C-final-committed-head/STEPS-Dev-verification.json` records
+that exact revision and `checkout_has_tracked_changes: false`. Its
+`executable_sha256` (`328fdba611b89c2219f3591fd108132ad64a3a5a441abec7ec430acaffad0b54`)
+matches the SHA-256 calculated directly from
+`dist/STEPS-Dev.app/Contents/MacOS/STEPS-Dev`. The build command was
+`PYTHONPATH=/tmp/STEPS-E10C-build-venv/lib/python3.14/site-packages /tmp/STEPS-E10C-build-venv/bin/python -B scripts/build_macos_dev_app.py /tmp/STEPS-E10C-final-committed-head`.
+This verifies the app bundle against a clean committed tree; these temporary
+build artifacts are not included in the repository. Follow-up changes in this
+PR add only a desktop test and evidence documentation; no packaged application
+module changed after this build.
+
+The clean-head app was opened by absolute bundle path with the approved
+computer-use UI. Home and Guided Composition rendered, and keyboard focus
+could reach the key selector. Attempts to choose `G` (selector click, arrow,
+modifier-arrow, Return, and text input) left the displayed key at `C`; clicking
+“Add chord” also left the progression empty. The native attempt therefore
+stopped before a chord could be added, and the dependent next-suggestion,
+editor, and MIDI-export controls could not be exercised. This is a specific
+native interaction limitation, not a claim that those controls failed after
+being reached. The screenshot is a session observation, not a checked-in
+image artifact or human acceptance.
+
+To improve repeatable evidence, the desktop regression now programmatically
+drives the Guided Composition workflow: preview `G` without mutating the
+project, explicitly apply the key, add a chord, apply a displayed next-chord
+suggestion, edit a chord in the existing editor, and open the guided MIDI
+export options. This is automated Tk interaction, not native manual acceptance
+or a claim that the export dialog completed a file export.
 
 ## Verification evidence
 
@@ -100,15 +123,20 @@ as automated evidence, not as human acceptance:
 | `python3 -B scripts/run_knowledge_benchmark.py --scope pilot` | PASS, 8/8 |
 | `python3 -B scripts/run_knowledge_benchmark.py --scope publication` | PASS, 3/3 |
 | `python3 -B scripts/render_reviewed_progressions.py --check` | PASS, exit 0 |
-| `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p 'test_*.py'` | PASS, 1,196 tests, 7 skipped. The first run preceded creation of this report and failed only on its then-missing relative link; the rerun after adding it passed. |
+| `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p 'test_*.py'` | PASS after the guided workflow assertions, 1,196 tests, 7 skipped. An earlier run preceded creation of this report and failed only on its then-missing relative link; it passed once the report existed. |
 
-The focused guided UI and locale tests passed before the full suite:
+The focused guided UI and locale checks:
 
-- `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest tests.test_glide_ecosystem.GlideEcosystemDesktop.test_guided_composition_scroll_harmony_and_polyphonic_keyboard -v`
+- `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest tests.test_glide_ecosystem.GlideEcosystemDesktop.test_guided_composition_scroll_harmony_and_polyphonic_keyboard -v` — PASS after expanding this regression to cover preview/apply, add, recommendation, edit, and export-dialog opening.
 - `python3 -B -m unittest tests.test_i18n.TestLocaleManager.test_guided_key_and_diagram_labels_are_localized tests.test_i18n.TestLocaleManager.test_catalogs_have_identical_keys_and_placeholders -v`
 - `python3 -B -m unittest tests.test_glide_ecosystem.EmptyProjectRegression.test_guided_palettes_use_theory_and_project_notation -v`
 - `python3 -B scripts/check_documentation_consistency.py --check` — PASS.
 - `git diff --check` — PASS.
+- Glide integration, Shell 16/16 and Bento 16/16 self-tests — PASS after the
+  added workflow assertions.
+- Knowledge curation register/reference checks, 88 skill tests, coverage
+  inventory check, pilot 8/8 and publication 3/3 benchmarks, and reviewed
+  progression rendering check — PASS after the report update.
 
 ## Outstanding human review
 
@@ -117,7 +145,8 @@ The focused guided UI and locale tests passed before the full suite:
   Cases, and an independent reviewer are still required before expanding
   teaching claims.
 - **Owner/product and desktop MVP:** OA-0038 and open issue #151 remain open.
-  The manual first-time flow and product acceptance are not claimed here.
+  The complete native first-time flow and product acceptance are not claimed
+  here; the UI interaction attempt stopped at key selection.
 - **Localization/accessibility:** OA-0039 and open issue #154 remain open.
   Catalog parity and automated UI checks do not replace native translation,
   keyboard/focus, contrast, or accessibility review.
