@@ -1,16 +1,16 @@
 # E10-B.1 – Integration Closure and Tempo Integrity
 
-**Status:** implementation, local verification and the macOS arm64 development bundle are complete on `fix/steps-e10b-tempo-integrity`, based on `main` at `62a3e44fe7ecbf70b292cafe33a3ef336a2c2d90`. Cross-platform PR CI and development artifacts are pending; no merge or release is authorized.
+**Status:** implementation and local verification are complete on `fix/steps-e10b-tempo-integrity`; follow-up PR [#284](https://github.com/n05a-design/steps/pull/284) is open against `main` and unmerged. The full PR matrices and three-platform development builds passed on the integrated candidate. Human acceptance remains open; no merge, release, or E10-C/D work is authorized.
 
 ## Readiness assessment
 
 | Gate | Assessment |
 |---|---|
 | `E10_A_INTEGRATION_READY` | Technically integrated — PR #282 is merged and its required CI passed; owner/native acceptance remains open (§7). |
-| `E10_B_INTEGRATION_READY` | Technically integrated — PR #283 is merged; B.1 full CI and cross-platform artifact evidence remain pending (§§5–6). |
+| `E10_B_INTEGRATION_READY` | Technically integrated — PR #283 is merged; B.1 implementation and PR CI passed on the integrated candidate. Owner/native acceptance remains open (§§5–8). |
 | `TEMPO_DATA_INTEGRITY` | **Pass locally** — targeted round-trip, scale-map, undo/redo, tempo conversion and export regressions plus the complete local suite are in §4. |
-| `FULL_CI_GREEN` | Pending — only the final PR's observed required jobs and configured skips count; see §5. |
-| `DEVELOPMENT_BUILD_READY` | Pending — the refreshed macOS arm64 bundle and smoke evidence belong in §6. |
+| `FULL_CI_GREEN` | **Pass for configured PR gates** — Python 3.11–3.14, desktop UI, wheels, structure, secret scan, knowledge, music and native builds passed; configured schedule-only skips are distinguished in §5. One separate pilot-evidence workflow had a runner startup failure with no jobs/check; recorded in §5. |
+| `DEVELOPMENT_BUILD_READY` | **Builds and packaged startup/MIDI verification pass** on macOS arm64, Windows x64 and Ubuntu 24.04 x86_64. Packaged Save/Reopen was not available through the app CLI; native project Save/Reopen tests passed, with this distinction recorded in §6. |
 | `READY_FOR_E10_C` | **No** — do not begin E10-C/D until the integrated reference has complete technical evidence and the remaining owner/domain acceptance is explicit. |
 
 ## A. Pull-request dependencies and repository baseline
@@ -18,6 +18,7 @@
 - E10-A PR [#282](https://github.com/n05a-design/steps/pull/282) was merged before E10-B.
 - E10-B PR [#283](https://github.com/n05a-design/steps/pull/283) was then merged to `main`. Their merged history is preserved; this follow-up does not rewrite either PR.
 - The refreshed `origin/main` base for B.1 is `62a3e44fe7ecbf70b292cafe33a3ef336a2c2d90`. B.1 is a dependent integrity correction on a new branch, not duplicate E10-A/B work.
+- Follow-up PR [#284](https://github.com/n05a-design/steps/pull/284) targets `main`; its source head at the recorded CI run is `ca571cdb3e503713d0a32f12becbb8d3c5de762d`. The development-build workflow produced its artifacts from the GitHub integrated merge candidate `b998228052b28efa7d3fdecd25fd446aa408c6b7` (parents: `main` base and that PR head).
 - No schema migration, release, or independent merge is part of this task.
 
 ## B. Reproduced tempo-map data loss
@@ -64,7 +65,15 @@ The seven local skips are explicitly environment-scoped: six Windows-only proces
 
 ## E. Full CI evidence
 
-The final pull request targets `main`, which activates the repository's normal PR workflows and their Python 3.11–3.14 and macOS/Windows/Linux desktop matrices. This section records the actual required job conclusions and run links after they finish. Schedule/manual-only music validation is reported separately from PR-triggered checks; configured skips are not counted as passes.
+PR [#284](https://github.com/n05a-design/steps/pull/284) targets `main`, so the normal PR workflows ran without changing branch or job filters. All configured PR checks passed on `ca571cdb3e503713d0a32f12becbb8d3c5de762d`:
+
+- [Python Tests & Verification Suite #47069270904](https://github.com/n05a-design/steps/actions/runs/47069270904) — **success**. Python 3.11, 3.12, 3.13 and 3.14 passed; macOS, Windows and Ubuntu/Xvfb desktop UI smoke passed; macOS/Windows/Ubuntu wheel-artifact checks, curation, knowledge inventory, external music validation, pilot publication gate, and Windows AutoCRLF checks passed. The PR-triggered **Continuous music validation** job was **skipped by its existing schedule/manual condition**; it is not counted as a pass.
+- [Repository structure #47069270901](https://github.com/n05a-design/steps/actions/runs/47069270901) and [Secret Scanning Guardrail #47069270928](https://github.com/n05a-design/steps/actions/runs/47069270928) — **success**.
+- [Native Development Builds #47069270887](https://github.com/n05a-design/steps/actions/runs/47069270887) — **success** on macOS, Windows and Ubuntu; artifact and receipt details are in §6.
+- The schedule/manual music workflow was deliberately dispatched on the same source at [#47069276942](https://github.com/n05a-design/steps/actions/runs/47069276942) — **success** for both technical Continuous music validation and External music validation. Stateful Hypothesis and Sunday mutation-gate steps were skipped by their existing schedule-only conditions; no result is claimed for those steps.
+- A distinct [Pilot review evidence run #47069271028](https://github.com/n05a-design/steps/actions/runs/47069271028) ended `startup_failure` before creating any jobs or logs. GitHub refused a rerun; it created no status check in the PR check rollup. This is distinct from the **passing Pilot publication gate** in the Python suite and is not reported as a successful run.
+
+The local full suite's exact category accounting remains in §4 (1,195 run; 1,188 passed; 7 skipped; no failures/errors/expected failures/unexpected successes). The seven skips were six Windows-only cases on macOS and the optional stateful Hypothesis test, whose hashed dependencies do not support the local macOS arm64 environment. No CI filters were changed to disguise skips.
 
 ## F. Refreshed development artifacts
 
@@ -78,7 +87,15 @@ No public release package is produced.
 - `verify_macos_dev_app.py` verified arm64, code signature, bundle identity/version, all shared-manifest resource hashes, Python/PyInstaller/Tcl/Tk notices, reviewed catalog resources, and isolated English/German headless starts. Its MIDI smoke parsed conductor/chord/bass tracks with note counts `[0,16,4]`; MIDI SHA-256 `9048660685274acd4d03081c30726af0f025fb3724296e2e3d4b5f91095359f0`.
 - Save/reopen is covered by the native Tk desktop workflow and the full project-session regressions in §4. The packaged verifier exercises isolated startup and MIDI export; the app's CLI has no project-open/save flags, so no packaged-CLI save/reopen claim is made.
 
-Windows x64 and Ubuntu 24.04 x86_64 PR development builds and their receipts are pending in §5.
+**Integrated PR development artifacts:** all three receipts identify the same clean integrated source commit `b998228052b28efa7d3fdecd25fd446aa408c6b7`, version `0.9.0-dev` / package `0.9.0.dev0`, and successful resource, license-notice, isolated English/German startup, and MIDI smoke verification. Downloaded archives were independently SHA-256 checked against their receipts.
+
+| Platform | CI artifact | SHA-256 |
+|---|---|---|
+| macOS arm64 | [STEPS-Dev-macos.zip](https://github.com/n05a-design/steps/actions/runs/47069270887/artifacts/15700449343) | `ef068a9bbd405367aa16a84b5c655399cf765fec7764e8b50df985e153196698` |
+| Ubuntu 24.04 x86_64 | [STEPS-0.9.0-dev-linux-x86_64.tar.gz](https://github.com/n05a-design/steps/actions/runs/47069270887/artifacts/15701787037) | `7913e8676045bac493c70eeb6f9c4af940286aaae1c0da8c27b8d2473dd46d2f` |
+| Windows x64 | [STEPS-0.9.0-dev-windows-x64.zip](https://github.com/n05a-design/steps/actions/runs/47069270887/artifacts/15701671760) | `9b38baa4a17cef9495943bd9ca9b6e3799fcdda7c285abe496597ce9a2f3e7b9` |
+
+The Windows and Linux receipts identify their distribution-license audit as `pending`; required license notices are present and hashed, but this is not a public-release or distribution approval. The packaged CLI supports isolated startup and MIDI export, not project open/save. Save/Reopen is therefore evidenced by the native desktop project workflow and real session round-trip tests (§4), not claimed as a packaged-binary smoke on all three platforms. The CI native desktop UI smokes passed on macOS, Windows and Ubuntu/Xvfb.
 
 ## G. E10-A and E10-B acceptance status
 
