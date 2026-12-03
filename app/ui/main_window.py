@@ -32,8 +32,8 @@ from app.ui.dialog_support import configure_readonly_preview
 from app.ui.ecosystem import BentoViewport, StartPage, bento_context, show_action_picker, show_component_gallery, show_portfolio
 from app.ui.file_feedback import format_project_file_error
 from app.ui.guided_composition import GuidedComposition
-from app.ui.keyboard_dock import KeyboardDock, chord_diagram
-from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
+from app.ui.keyboard_dock import ChordKeyboardDiagram, KeyboardDock, voicing_note_labels
+from app.ui.keyboard_view import readable_text
 from app.ui.harmonic_inspector import format_beginner_voicings, format_chord_analysis
 from app.ui.harmonic_map_dialog import HarmonicMapDialog
 from app.ui.harmony_workspace import HarmonyWorkspace
@@ -929,9 +929,8 @@ class StepsMainWindow:
     def _on_workspace_switched(self, workspace: str) -> None:
         if workspace == "workspace":
             self.next_chord_panel.refresh_for_selection()
-        if workspace != "guided":
-            symbol = self.controller.musical_preview.selected_symbol if workspace == "harmony" else None
-            self._sync_keyboard(symbol)
+        symbol = self.controller.musical_preview.selected_symbol if workspace == "harmony" else None
+        self._sync_keyboard(symbol)
 
     def _on_musical_preview(self) -> None:
         if self.workspace_host is not None and self.workspace_host.current == "harmony":
@@ -1320,7 +1319,7 @@ class StepsMainWindow:
             self.keyboard_dock = KeyboardDock(self.root, self)
             self.keyboard_dock.configure(height=round(self._current_window_height() * 0.20))
             self.keyboard_dock.pack_propagate(False)
-            self.keyboard_dock.pack(side=tk.BOTTOM, fill=tk.X, padx=sp.sm, pady=(0, sp.sm))
+            self.keyboard_dock.pack(side=tk.BOTTOM, fill=tk.X)
             self.controller.add_preview_listener(self._on_musical_preview)
             self.keyboard_dock.bind("<Destroy>", lambda event: self.controller.remove_preview_listener(
                 self._on_musical_preview) if event.widget is self.keyboard_dock else None, add="+")
@@ -1848,8 +1847,8 @@ class StepsMainWindow:
             self.editor_preview_title.bind(
                 "<Configure>", lambda event: self.editor_preview_title.configure(wraplength=event.width),
             )
-            self.editor_preview_keys = PianoKeyboardCanvas(
-                inner, colors, self.theme.font_spec(10), height=92, show_badges=False,
+            self.editor_preview_keys = ChordKeyboardDiagram(
+                inner, colors, self.theme.font_spec(10), height=92,
             )
             self.editor_preview_keys.configure(width=1, takefocus=False)
             self.editor_preview_keys.pack(fill=tk.X)
@@ -2297,17 +2296,18 @@ class StepsMainWindow:
         session = self.controller.session
         timings = tuple(session.state.chord_event_timings)
         if not session.chords:
-            self.timeline_roll.delete("all")
+            self.timeline_roll.draw_empty(self.i18n.translate("timeline.empty"))
             return
         try:
             _, voicings = session.analyze_progression_with_voicings()
             midi_notes = tuple(tuple(voicing.midi_notes) for voicing in voicings)
         except Exception:
             logger.exception("Could not render progression timeline voicings")
+            self.timeline_roll.draw_empty(self.i18n.translate("timeline.unavailable"))
             return
         pitches = [note for notes in midi_notes for note in notes]
         if not pitches:
-            self.timeline_roll.delete("all")
+            self.timeline_roll.draw_empty(self.i18n.translate("timeline.unavailable"))
             return
         low, high = min(pitches), max(pitches)
         if low == high:
@@ -2324,6 +2324,8 @@ class StepsMainWindow:
             viewport,
             selected,
             bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
+            time_signature=session.time_signature,
+            note_labels=voicing_note_labels(session.chords, midi_notes, session.convention),
         )
 
     def _on_timeline_roll_click(self, event: tk.Event) -> str:
@@ -2654,7 +2656,7 @@ class StepsMainWindow:
         try:
             if getattr(self, "workspace_host", None) is not None:
                 convention = self.controller.session.convention
-                notes = chord_diagram(self.editor_preview_keys, chord_name, convention)
+                notes = self.editor_preview_keys.set_chord(chord_name, convention)
                 summary = f"{chord_name}  ·  {notes}"
                 _, _, bass = chord_name.partition("/")
                 if bass:

@@ -1,0 +1,41 @@
+# E10-B – Universal Piano and Musical Timeline
+
+**Status:** implementation and local verification complete; dependent E10-B PR and CI are pending. This branch is based on `feat/steps-e10a-reference` at `f90f1e5eb82ff45d966f1401e30266ff539b456c`. No merge or release is authorized by this report.
+
+## Scope delivered
+
+- Extends the existing `KeyboardDock`, `KeyboardWorkbench`, and `PianoKeyboardCanvas`; it does not add another keyboard engine.
+- Keeps the dock in the app shell across workspace switches, spanning available width and using the existing lower-fifth layout target. The dock displays current key/chord or empty/preview context.
+- Adds the reusable `ChordKeyboardDiagram` for compact C-to-C diagrams. It uses existing chord/scale domain data, labels root/chord/scale membership without relying on colour alone, and repeats C at the upper boundary. The dock separately shows selected-chord context and transient held-key feedback.
+- Updates the shared `PianoRoll` and its consumers to use actual MIDI voicings, chord-derived spellings, event ticks/durations, PPQ, meter and session BPM. It shows an explicit empty state, tempo, musical bar/beat positions, readable note names, and a distinct selected-event outline.
+- Keeps preview rendering read-only. The changes do not add playback, a soundfont, live MIDI, a second theory engine, or project-schema migration. English/German UI strings are added to the existing catalogs; music notation remains controlled by `INT`/`DE`, independently of UI language.
+
+## Data and architecture boundary
+
+The note rows are calculated by the existing progression/voicing APIs and label adapter. The view does not reconstruct chords or infer inversions. Start positions and lengths come from the stored chord-event timings, including gaps and overlaps.
+
+**Tempo-map gap:** project storage already recognizes and persists `time_settings.tempo_points`, but `ProgressionSession` currently loads only `tempo_bpm` and writes one point at tick zero. Consequently a multi-tempo project opened and saved through the session loses later tempo points. The present ruler's bar/beat positions remain PPQ/meter-based, but its elapsed-time conversion uses the single session BPM for the full range. E10-B introduces neither a new persistence structure nor a migration.
+
+**Follow-up proposal:** make tempo points session-owned and undoable; preserve all points on load/save while retaining a backward-compatible `bpm` value at tick zero; use piecewise tempo conversion for elapsed time; test legacy files, multi-point round trips and undo/redo. Since the storage format already has tempo points, this proposal does not in itself require a schema migration. Any actual format change must have an explicit migration proposal and manifest.
+
+## Validation evidence
+
+| Check | Result |
+|---|---|
+| `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p test_universal_instrument.py` | **Passed** — 7 tests, native Tk required |
+| `python3 -B -m unittest discover -s tests -p test_glide_ecosystem.py` | **Passed** — 7 tests |
+| `python3 -B -m unittest discover -s tests -p test_keyboard_domain.py` | **Passed** — 32 tests |
+| `python3 -B -m unittest discover -s tests -p 'test_*.py'` | **Passed** — 1,184 tests, 7 skipped |
+| `python3 -B -m py_compile app/ui/keyboard_dock.py app/ui/keyboard_view.py app/ui/piano_roll.py app/ui/main_window.py app/ui/guided_composition.py app/ui/harmony_workspace.py app/ui/harmonic_map_dialog.py app/ui/chord_types_dialog.py app/ui/ecosystem.py app/ui/voice_leading_lab_dialog.py tests/test_universal_instrument.py` and English/German locale JSON parsing | **Passed** |
+| `python3 -B scripts/check_glide_integration.py` | **Passed** — snapshot bytes, packages, catalog, skills, adapters, layers, versions |
+| `python3 -B -m glide_shell.selftest` | **Passed** — 16/16 |
+| `python3 -B -m glide_bento.selftest` | **Passed** — 16/16 |
+| macOS development bundle build and resource/signature verification | **Passed** — Python 3.14.5, Tk 9.0.3, PyInstaller 6.22.3, arm64; archive re-extracted and verified, packaged headless EN/DE starts passed |
+| GitHub CI for the dependent PR | Pending PR creation |
+
+## Artifacts and acceptance
+
+- Screenshot reference: native CUA capture embedded in this session — `STEPS-Dev`, English Home, empty progression, 1024 × 752; it shows the full-width dock and “C major · No chord selected”. The capture is session evidence and is not committed as a binary.
+- Development artifacts: `~/Library/Application Support/STEPS/Owner Acceptance/E10-B/STEPS-Dev-macos-arm64.zip` (SHA-256 `76d77d553ae224165094533ddf59feb727f576500862e1d0099f14de7877f0ed`), `STEPS-Dev-verification.json`, and the embedded app executable SHA-256 `669a0dce78abfb36a0e22afbb5c3191fc438ff78ead0a7a1dc4ac6eb7e32cc57`. This is a local ad-hoc-signed development artifact, not a public release or notarized installer.
+- E10-A dependency: open PR [#282](https://github.com/n05a-design/steps/pull/282). E10-B must target `feat/steps-e10a-reference` and remain unmerged.
+- Human gates remain open: owner/product acceptance; music-theory review of musical spellings and timeline semantics; design review for small-window and theme behavior; native accessibility and screen-reader acceptance; independent macOS/Windows/Linux artifact review. Automated tests are not substitutes for these approvals.

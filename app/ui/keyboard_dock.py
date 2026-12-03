@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Sequence
 from dataclasses import replace
 
 from app.ui.keyboard_dialog import COMPUTER_KEYS
@@ -11,6 +12,34 @@ from src.steps.keyboard.model import KeyboardViewport
 from src.steps.keyboard.state import KeyboardLayers, build_view_model
 from src.steps.keyboard.workbench import KeyboardMode, KeyboardWorkbench
 from src.steps.theory.chord import parse_chord
+from src.steps.theory.pitch import NoteSpelling
+
+
+def voicing_note_labels(
+    chords: Sequence[str],
+    midi_notes: Sequence[Sequence[int]],
+    convention: str,
+) -> tuple[tuple[str, ...], ...]:
+    """Render concrete voicing pitches with the chord core's written spellings."""
+    if len(chords) != len(midi_notes):
+        raise ValueError("Chord symbols and MIDI voicings must have matching lengths.")
+    labels = []
+    for symbol, notes in zip(chords, midi_notes, strict=True):
+        spellings: dict[int, list[NoteSpelling]] = {}
+        for tone in chord_tones(parse_chord(symbol, convention=convention)):
+            if tone.spelling is not None:
+                spellings.setdefault(int(tone.pitch_class), []).append(tone.spelling)
+        event_labels = []
+        for midi in notes:
+            rendered = []
+            for spelling in spellings.get(midi % 12, ()):
+                octave = spelling.octave + (midi - spelling.midi_number) // 12
+                name = replace(spelling, octave=octave).render(convention)
+                if name not in rendered:
+                    rendered.append(name)
+            event_labels.append(" / ".join(rendered))
+        labels.append(tuple(event_labels))
+    return tuple(labels)
 
 
 def chord_diagram(canvas, symbol, convention, scale_root=None, scale_name=None):
@@ -34,8 +63,20 @@ def chord_diagram(canvas, symbol, convention, scale_root=None, scale_name=None):
         scale = construct_scale(parse_spelling(scale_root, convention=convention), scale_name)
         layers.scale_pitch_classes = {int(note.pitch_class): degree for degree, note in enumerate(scale.spellings, 1)}
         layers.scale_spellings = {int(note.pitch_class): note for note in scale.spellings}
+    canvas.set_show_badges(True)
     canvas.set_model(build_view_model(KeyboardViewport(60, 72), layers, convention))
     return " · ".join(tone.name(convention) for tone in tones if tone.spelling)
+
+
+class ChordKeyboardDiagram(PianoKeyboardCanvas):
+    """Compact, state-labelled C-to-C chord and scale diagram."""
+
+    def __init__(self, parent, colors, font, *, height=96):
+        super().__init__(parent, colors, font, height=height, show_badges=True)
+        self.configure(takefocus=False)
+
+    def set_chord(self, symbol, convention, scale_root=None, scale_name=None):
+        return chord_diagram(self, symbol, convention, scale_root, scale_name)
 
 
 class KeyboardDock(tk.Frame):
@@ -49,6 +90,8 @@ class KeyboardDock(tk.Frame):
         self.preview_symbol = None
         colors = window.theme.colors
         super().__init__(parent, bg=colors.bg_surface)
+        self.context = tk.Label(self, anchor=tk.W, padx=window.theme.spacing.sm)
+        self.context.pack(fill=tk.X, pady=(window.theme.spacing.xs, 0))
         self.hint = tk.Label(self, anchor=tk.W, padx=window.theme.spacing.sm)
         self.hint.pack(fill=tk.X)
         self.keyboard = PianoKeyboardCanvas(
@@ -66,6 +109,10 @@ class KeyboardDock(tk.Frame):
     def set_theme(self):
         colors = self.window.theme.colors
         self.configure(bg=colors.bg_surface)
+        self.context.configure(
+            bg=colors.bg_surface, fg=colors.text_primary,
+            font=self.window.theme.font_spec(self.window.theme.typography.size_sm, "bold"),
+        )
         self.hint.configure(
             text=self.window.i18n.translate("dock.keyboard.hint"),
             bg=colors.bg_surface, fg=colors.text_secondary,
@@ -78,9 +125,31 @@ class KeyboardDock(tk.Frame):
         self.workbench.mode = KeyboardMode.HARMONIC_PREVIEW if self.preview_symbol else KeyboardMode.PROGRESSION
         self.workbench.preview_symbol = self.preview_symbol
         self.workbench.selected_index = self.window._selected_chord_index() if hasattr(self.window, "chord_listbox") else None
+        self.workbench.sync()
         layers = self.workbench.layers()
         layers.pressed = frozenset(self.held.values())
         self.keyboard.set_model(build_view_model(self.workbench.viewport, layers, self.workbench.convention))
+        session = self.workbench.session
+        mode = self.window.i18n.translate(
+            "dock.keyboard.mode.minor" if session.is_minor else "dock.keyboard.mode.major"
+        )
+        key = f"{session.key_root} {mode}"
+        if self.preview_symbol:
+            text = self.window.i18n.translate(
+                "dock.keyboard.context.preview", key=key, chord=self.preview_symbol,
+            )
+        elif not session.chords or self.workbench.selected_index is None:
+            text = self.window.i18n.translate("dock.keyboard.context.empty", key=key)
+        else:
+            index = self.workbench.selected_index
+            text = self.window.i18n.translate(
+                "dock.keyboard.context.chord",
+                key=key,
+                chord=session.chords[index],
+                position=index + 1,
+                total=len(session.chords),
+            )
+        self.context.configure(text=text)
 
     def _press(self, key, note):
         if key not in self.held:

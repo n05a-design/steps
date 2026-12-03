@@ -8,6 +8,7 @@ from typing import Callable
 
 from app.i18n import LocaleManager
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
+from app.ui.keyboard_dock import voicing_note_labels
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.session_controller import (
     ProgressionSessionController,
@@ -405,7 +406,11 @@ class VoiceLeadingLabDialog(ModalDialog):
         viewport = TickViewport.around(end, zoom, self._timings[selected_index])
         session = self._controller.session
         canvas.draw(self._timings, profile.midi_notes, pitch_range, viewport, selected_index,
-                    bpm=session.bpm, ppq=session.state.ppq, convention=session.convention)
+                    bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
+                    time_signature=session.time_signature,
+                    note_labels=voicing_note_labels(
+                        session.chords, profile.midi_notes, session.convention,
+                    ))
 
     def _apply_profile(self, side: int) -> None:
         if self._refresh_changed_project():

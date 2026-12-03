@@ -730,6 +730,13 @@
   "guided.start_hint": "Add a first chord above to see ideas for the next one.",
   "guided.no_suggestions": "Try another chord from the palette above.",
   "dock.keyboard.hint": "Piano · Click a key or focus the piano and play A W S E D F T G Y H U J K.",
+  "dock.keyboard.mode.major": "major",
+  "dock.keyboard.mode.minor": "minor",
+  "dock.keyboard.context.chord": "{key} · {chord} ({position}/{total})",
+  "dock.keyboard.context.empty": "{key} · No chord selected",
+  "dock.keyboard.context.preview": "{key} · Preview: {chord} (project unchanged)",
+  "timeline.empty": "Add chords to see their notes, durations and meter here.",
+  "timeline.unavailable": "This progression's note timeline is currently unavailable.",
   "event.row.musical_timing": "Bar {bar}, beat {beat} · {duration}",
   "event.beats.one": "1 beat",
   "event.beats.many": "{count} beats"

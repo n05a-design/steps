@@ -338,7 +338,7 @@ class TestScaleOverlay(unittest.TestCase):
         c, d, e, cs = model.visual(60), model.visual(62), model.visual(64), model.visual(61)
         self.assertEqual(c.states, {KeyState.CHORD_ROOT, KeyState.CHORD_BASS, KeyState.SCALE_ROOT})
         self.assertEqual((c.fill, c.outline), (KeyState.CHORD_ROOT, KeyState.SCALE_ROOT))
-        self.assertEqual(c.badges, ("1", "B"))
+        self.assertEqual(c.badges, ("1", "B", "(1)"))
         self.assertEqual((e.fill, e.outline), (KeyState.CHORD_TONE, KeyState.SCALE_TONE))
         self.assertEqual((d.fill, d.outline), (KeyState.SCALE_TONE, None))
         self.assertEqual(d.label, "D4")

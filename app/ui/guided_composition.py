@@ -9,8 +9,8 @@ from glide_shell.controls import ShellButton
 
 from app.ui.ecosystem import BentoViewport, bento_context
 from app.ui.harmony_workspace import TONIC_OPTIONS, TONIC_OPTIONS_DE
-from app.ui.keyboard_dock import chord_diagram
-from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
+from app.ui.keyboard_dock import ChordKeyboardDiagram, voicing_note_labels
+from app.ui.keyboard_view import readable_text
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.theme import style_entry, theme_roles
 from src.steps.progression.guided import chord_choices
@@ -163,7 +163,7 @@ class GuidedComposition(BentoViewport):
         preview.grid(row=0, column=2, sticky="nsew", padx=(gap, 0))
         self.chord_label = self._label(preview)
         self.chord_label.pack(fill=tk.X)
-        self.diagram = PianoKeyboardCanvas(preview, colors, self.window.theme.font_spec(10), height=78, show_badges=False)
+        self.diagram = ChordKeyboardDiagram(preview, colors, self.window.theme.font_spec(10), height=78)
         self.diagram.configure(width=1, takefocus=False)
         self.diagram.pack(fill=tk.X, pady=(gap, 0))
         self.lesson = self._label(body, muted=True)
@@ -267,10 +267,11 @@ class GuidedComposition(BentoViewport):
             if self.window.workspace_host.current == "guided":
                 self.window._sync_keyboard(None)
             self.chord_label.configure(text=t("guided.empty_group"))
-            chord_diagram(self.diagram, None, self.controller.session.convention)
+            self.diagram.set_chord(None, self.controller.session.convention)
         else:
-            notes = chord_diagram(self.diagram, choice.symbol, self.controller.session.convention,
-                                  self.tonic, choice.scale_mode)
+            notes = self.diagram.set_chord(
+                choice.symbol, self.controller.session.convention, self.tonic, choice.scale_mode,
+            )
             self.chord_label.configure(text=f"{choice.symbol}  ·  {notes}")
             if self.window.workspace_host.current == "guided":
                 self.window._sync_keyboard(choice.symbol)
@@ -339,11 +340,16 @@ class GuidedComposition(BentoViewport):
         session = self.controller.session
         timings = tuple(session.state.chord_event_timings)
         if not timings:
-            self.roll.delete("all")
+            self.roll.draw_empty(self.window.i18n.translate("timeline.empty"))
             return
         _, voicings = session.analyze_progression_with_voicings()
         notes = tuple(tuple(item.midi_notes) for item in voicings)
         pitches = [note for event in notes for note in event]
         if pitches:
-            self.roll.draw(timings, notes, (min(pitches), max(pitches)), TickViewport(0, max(s + d for s, d in timings)),
-                           len(timings) - 1, bpm=session.bpm, ppq=session.state.ppq, convention=session.convention)
+            self.roll.draw(
+                timings, notes, (min(pitches), max(pitches)),
+                TickViewport(0, max(s + d for s, d in timings)), len(timings) - 1,
+                bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
+                time_signature=session.time_signature,
+                note_labels=voicing_note_labels(session.chords, notes, session.convention),
+            )

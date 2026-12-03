@@ -730,6 +730,13 @@
   "guided.start_hint": "Füge oben deinen ersten Akkord hinzu, um Vorschläge für den nächsten zu sehen.",
   "guided.no_suggestions": "Probiere oben einen anderen Akkord aus der Auswahl.",
   "dock.keyboard.hint": "Klavier · Klicke eine Taste an oder fokussiere das Klavier und spiele A W S E D F T G Z H U J K.",
+  "dock.keyboard.mode.major": "Dur",
+  "dock.keyboard.mode.minor": "Moll",
+  "dock.keyboard.context.chord": "{key} · {chord} ({position}/{total})",
+  "dock.keyboard.context.empty": "{key} · Kein Akkord ausgewählt",
+  "dock.keyboard.context.preview": "{key} · Vorschau: {chord} (Projekt unverändert)",
+  "timeline.empty": "Füge Akkorde hinzu, um hier Noten, Dauern und Takt zu sehen.",
+  "timeline.unavailable": "Die Noten-Zeitleiste dieser Progression ist derzeit nicht verfügbar.",
   "event.row.musical_timing": "Takt {bar}, Schlag {beat} · {duration}",
   "event.beats.one": "1 Schlag",
   "event.beats.many": "{count} Schläge"

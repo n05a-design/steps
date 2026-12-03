@@ -21,6 +21,7 @@ from glide_shell.software_catalog import system_info
 from glide_shell.window_lifetime import scope_for
 
 from app.ui.dialog_support import ModalDialog
+from app.ui.keyboard_dock import voicing_note_labels
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.theme import ecosystem_catalog, theme_roles
 from src.steps import __version__
@@ -192,6 +193,12 @@ class StartPage(BentoViewport):
                         bpm=self.window.controller.session.bpm,
                         ppq=self.window.controller.session.state.ppq,
                         convention=self.window.controller.session.convention,
+                        time_signature=self.window.controller.session.time_signature,
+                        note_labels=voicing_note_labels(
+                            self.window.controller.session.chords,
+                            midi_notes,
+                            self.window.controller.session.convention,
+                        ),
                     )
                 roll.bind("<Configure>", draw_preview)
                 draw_preview()

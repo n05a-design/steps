@@ -107,6 +107,10 @@ class PianoKeyboardCanvas(tk.Canvas):
                        highlightcolor=colors.border_focus)
         self._paint()
 
+    def set_show_badges(self, show: bool) -> None:
+        self._show_badges = show
+        self._paint()
+
     def set_model(self, model: KeyboardViewModel) -> None:
         self._model = model
         self._ensure_layout()

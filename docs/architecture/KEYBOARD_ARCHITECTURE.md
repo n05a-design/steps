@@ -150,3 +150,15 @@ The progression controller remains the source of project state. The dock reads t
 The C-to-C diagram helper folds chord tones into one pitch-class octave and duplicates C at the upper boundary for a readable loop. It is not a voicing display: register, inversion and note duration continue to come from actual progression/MIDI data. The piano-roll view remains the time/pitch renderer.
 
 The dock's pointer and computer-key interaction provides visual feedback only. No soundfont, audio engine or live MIDI integration is implied; ADR-007 remains accepted and ADR-019 remains proposed. Native accessibility review, especially non-color state cues and screen-reader behavior, is still outstanding. Opening a modal Settings window may cover the dock temporarily, but does not change its shell ownership or lifecycle.
+
+## 11. Universal piano and musical timeline (E10-B)
+
+The persistent dock remains the single app-shell instrument, spans the available content width, and targets the lower fifth of the window. It shows the active key and selected chord (or an empty/preview context) and resynchronizes after workspace changes. Pointer and computer-key holds remain transient visual state. Settings may cover the dock without unmounting it.
+
+`ChordKeyboardDiagram` reuses `PianoKeyboardCanvas` and the existing keyboard view model for compact C-to-C chord and scale diagrams. Pitch-class membership is folded into the octave, with C repeated at the upper boundary. Root, chord, scale, selected and held meanings retain visible text or shape cues in addition to colour.
+
+`PianoRoll` is the shared time/pitch renderer for the progression, guided composition, harmonic variations, and voice-leading comparisons. It consumes actual MIDI pitches and event start/duration ticks; labels are derived from existing chord spellings and the project's notation convention. The ruler derives bar/beat positions from project PPQ and meter, and elapsed seconds from the session BPM. It does not infer a new voicing or alter project data.
+
+**Tempo-map limitation and proposal.** `project_io` already validates and persists `time_settings.tempo_points`, but `ProgressionSession.load_from_file()` reads the scalar `tempo_bpm` and `save_to_file()` writes only `{start_tick: 0, bpm: session.bpm}`. A multi-point map can therefore be lost by a session open/save cycle; the timeline currently assumes one BPM throughout. E10-B adds no schema migration. The follow-up proposal is to make the tempo map session-owned and undoable, preserve it losslessly through project load/save, expose a backward-compatible tick-zero BPM, and use piecewise tick-to-seconds conversion in timeline consumers. Tests must cover legacy scalar files, multi-point preservation, editing, undo/redo, and timing labels before the limitation can be considered closed.
+
+The report [`../audit/2026-12-03/E10-B_UNIVERSAL_PIANO_AND_MUSICAL_TIMELINE.md`](../audit/2026-12-03/E10-B_UNIVERSAL_PIANO_AND_MUSICAL_TIMELINE.md) records implementation scope, validation, artifacts, and outstanding human acceptance. ADR-018 remains proposed pending the required owner, music-theory, design, and accessibility reviews.

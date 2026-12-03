@@ -162,7 +162,10 @@ class GlideEcosystemDesktop(unittest.TestCase):
         guide._apply_tempo()
         root.update()
         self.assertEqual(window.controller.session.bpm, 60)
-        self.assertIn("0:04", [guide.roll.itemcget(i, "text") for i in guide.roll.find_withtag("time-label")])
+        self.assertTrue(any(
+            "0:04" in guide.roll.itemcget(i, "text")
+            for i in guide.roll.find_withtag("time-label")
+        ))
 
         dock = window.keyboard_dock
         dock.keyboard.focus_force()

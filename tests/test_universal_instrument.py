@@ -1,0 +1,182 @@
+"""Contracts for the shared instrument dock, compact diagrams, and note timeline."""
+
+from __future__ import annotations
+
+import os
+import unittest
+
+from app.ui.keyboard_dock import ChordKeyboardDiagram, voicing_note_labels
+from app.ui.piano_roll import PianoRoll, TickViewport, elapsed_time_label, musical_position_label
+from app.i18n import LocaleManager
+from src.steps.keyboard.chord_tones import ChordToneRole
+from src.steps.keyboard.model import KeyboardViewport
+from src.steps.keyboard.state import KeyboardLayers, KeyState, build_view_model
+from src.steps.progression.session import ProgressionSession
+
+
+class MusicalTimelineContracts(unittest.TestCase):
+    def test_tick_ruler_uses_project_meter_and_ppq(self):
+        self.assertEqual(musical_position_label(1920, 480, (4, 4)), "2.1")
+        self.assertEqual(musical_position_label(720, 480, (6, 8)), "1.4")
+        self.assertEqual(elapsed_time_label(1920, 120, 480), "0:02")
+        self.assertEqual(elapsed_time_label(1920, 60, 480), "0:04")
+
+    def test_roll_note_labels_preserve_domain_spelling_and_notation(self):
+        cases = (
+            ("INT", "F#7", ("F#3", "A#3", "C#4", "E4")),
+            ("DE", "H7", ("H3", "Dis4", "Fis4", "A4")),
+        )
+        for convention, symbol, expected in cases:
+            with self.subTest(convention=convention):
+                session = ProgressionSession([symbol], convention=convention)
+                notes = session.get_voicings("CLOSE")[0].midi_notes
+                self.assertEqual(
+                    voicing_note_labels(session.chords, [notes], convention),
+                    (expected,),
+                )
+
+    def test_roll_labels_reject_misaligned_domain_data(self):
+        with self.assertRaises(ValueError):
+            voicing_note_labels(("C",), ((60, 64, 67), (62, 65, 69)), "INT")
+
+    def test_keyboard_state_cues_do_not_depend_on_color(self):
+        layers = KeyboardLayers(
+            chord_notes={60: ChordToneRole.ROOT, 64: ChordToneRole.MAJOR_THIRD},
+            scale_pitch_classes={0: 1, 4: 3},
+            pressed=frozenset({67}),
+            selected=frozenset({69}),
+            comparison_held=frozenset({67}),
+        )
+        model = build_view_model(KeyboardViewport(60, 72), layers, "INT")
+        self.assertEqual(model.visual(60).badges, ("1", "(1)"))
+        self.assertEqual(model.visual(64).badges, ("3", "(3)"))
+        self.assertIn("▾", model.visual(67).badges)
+        self.assertIn("=", model.visual(67).badges)
+        self.assertIn("●", model.visual(69).badges)
+        self.assertEqual(model.visual(62).badges, ())
+        self.assertIn(KeyState.CHORD_ROOT, model.visual(60).states)
+        self.assertIn(KeyState.SCALE_ROOT, model.visual(60).states)
+        self.assertIn(KeyState.PRESSED, model.visual(67).states)
+        self.assertIn(KeyState.SELECTED, model.visual(69).states)
+
+
+class TkInstrumentVisualTests(unittest.TestCase):
+    def setUp(self):
+        if os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1":
+            require_tk = True
+        else:
+            require_tk = False
+        try:
+            import tkinter as tk
+        except ImportError as exc:
+            if require_tk:
+                self.fail(f"Tk is required for instrument presentation tests: {exc}")
+            self.skipTest("Tk display unavailable")
+        try:
+            self.root = tk.Tk()
+        except tk.TclError as exc:
+            if require_tk:
+                self.fail(f"Tk is required for instrument presentation tests: {exc}")
+            self.skipTest("Tk display unavailable")
+        self.tk = tk
+        self.addCleanup(self._destroy)
+
+    def _destroy(self):
+        try:
+            self.root.destroy()
+        except self.tk.TclError:
+            pass
+
+    def test_compact_diagram_shows_both_c_boundaries_and_state_labels(self):
+        from app.ui.theme import default_theme
+
+        canvas = ChordKeyboardDiagram(
+            self.root, default_theme.colors, default_theme.font_spec(10), height=100,
+        )
+        canvas.pack(fill=self.tk.X)
+        canvas.set_chord("Cmaj7", "INT", "C", "ionian")
+        self.root.update()
+
+        model = canvas.model
+        self.assertEqual((model.keys[0].midi, model.keys[-1].midi), (60, 72))
+        for midi in (60, 72):
+            self.assertIn(KeyState.CHORD_ROOT, model.visual(midi).states)
+            self.assertIn("1", model.visual(midi).badges)
+            self.assertIn("(1)", model.visual(midi).badges)
+            badge = canvas.item_ids(midi)["badge"]
+            self.assertIn("1", canvas.itemcget(badge, "text"))
+        self.assertIn(KeyState.CHORD_TONE, model.visual(64).states)
+        self.assertIn(KeyState.SCALE_TONE, model.visual(64).states)
+
+    def test_piano_roll_shows_spelling_meter_tempo_and_empty_state(self):
+        from app.ui.theme import default_theme
+
+        roll = PianoRoll(self.root, default_theme.colors, default_theme.font_spec(10))
+        roll.configure(width=960, height=180)
+        roll.pack(fill=self.tk.X)
+        self.root.update()
+        roll.draw(
+            ((0, 1920),),
+            ((60,),),
+            (60, 60),
+            TickViewport(0, 3840),
+            0,
+            bpm=96,
+            ppq=480,
+            convention="INT",
+            time_signature=(4, 4),
+            note_labels=(("C4",),),
+        )
+        self.root.update()
+
+        self.assertEqual(roll.itemcget(roll.find_withtag("tempo-label")[0], "text"), "96 BPM")
+        self.assertTrue(any("2.1" in roll.itemcget(item, "text") for item in roll.find_withtag("time-label")))
+        self.assertEqual(roll.itemcget(roll.find_withtag("note-label")[0], "text"), "C4")
+        self.assertEqual(float(roll.itemcget(roll.find_withtag("note")[0], "width")), 2.0)
+        roll.draw_empty("Add chords to see the timeline.")
+        self.root.update()
+        self.assertEqual(
+            roll.itemcget(roll.find_withtag("empty-message")[0], "text"),
+            "Add chords to see the timeline.",
+        )
+
+    def test_global_dock_survives_workspace_settings_and_resize(self):
+        from app.ui.main_window import StepsMainWindow
+
+        self.root.geometry("1024x800")
+        window = StepsMainWindow(
+            self.root, locale_manager=LocaleManager(preference="en"), startup_workspace="home",
+        )
+        self.root.update()
+        dock = window.keyboard_dock
+        window.controller.new_project()
+        window._refresh_all()
+        self.assertIn("No chord selected", dock.context.cget("text"))
+        window.controller.add_chord("G/B")
+        window._refresh_all(selected_index=0)
+        self.root.update()
+        self.assertIn("C major", dock.context.cget("text"))
+        self.assertIn("G/B", dock.context.cget("text"))
+
+        for workspace in ("home", "guided", "workspace", "harmony"):
+            with self.subTest(workspace=workspace):
+                window._show_workspace(workspace)
+                self.root.update()
+                self.assertIs(window.keyboard_dock, dock)
+                self.assertTrue(dock.winfo_exists())
+
+        window._on_open_appearance_dialog()
+        self.root.update()
+        self.assertTrue(dock.winfo_exists())
+        self.assertIsNotNone(self.root.grab_current())
+
+        self.root.grab_current().event_generate("<Escape>")
+        self.root.update()
+        self.root.geometry("860x600")
+        self.root.update()
+        self.assertEqual(dock.winfo_width(), self.root.winfo_width())
+        self.assertEqual(dock.winfo_height(), round(self.root.winfo_height() * 0.20))
+
+
+if __name__ == "__main__":
+    unittest.main()
