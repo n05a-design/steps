@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import tkinter as tk
+from tkinter import ttk
 import unittest
 from unittest.mock import patch
 
@@ -59,20 +60,12 @@ class EmptyProjectRegression(unittest.TestCase):
 
 class GlideEcosystemDesktop(unittest.TestCase):
     def setUp(self):
-        try:
-            root = tk.Tk()
-        except tk.TclError as error:
-            if os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1":
-                self.fail(f"Tk is required: {error}")
-            self.skipTest("No Tk graphics display")
-        root.update_idletasks()
-
-        root.destroy()
         directory = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, {"STEPS_DATA_DIR": directory}))
 
     def open(self, *arguments):
         run = AppHost.run
+        create_root = AppHost.create_root
         hosts = []
 
         def start(host, factory):
@@ -80,7 +73,15 @@ class GlideEcosystemDesktop(unittest.TestCase):
             self.addCleanup(host.shutdown)
             return run(host, factory, mainloop=False)
 
-        with patch.object(AppHost, "run", start):
+        def start_root(host):
+            try:
+                return create_root(host)
+            except tk.TclError as error:
+                if os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1":
+                    self.fail(f"Tk is required: {error}")
+                self.skipTest(f"No Tk graphics display: {error}")
+
+        with patch.object(AppHost, "run", start), patch.object(AppHost, "create_root", start_root):
             self.assertEqual(main(list(arguments)), 0)
         return hosts[0]
 
@@ -95,6 +96,45 @@ class GlideEcosystemDesktop(unittest.TestCase):
         harmony = window.workspace_host.view("harmony")
         self.assertTrue(harmony.map_canvas.find_all())
         self.assertEqual(harmony.chord_keyboard.model.viewport.low, 60)
+        harmony._select_node(2)
+        root.update()
+        accent = window.theme.colors.border_focus
+        root_key = harmony.chord_keyboard.item_ids(62)["rect"]
+        self.assertEqual(harmony.chord_keyboard.itemcget(root_key, "fill"), accent)
+        tonic_node = harmony.map_canvas.find_withtag("node-1")[0]
+        self.assertEqual(harmony.map_canvas.itemcget(tonic_node, "fill"), accent)
+
+        catalogue = harmony._open_chord_types()
+        try:
+            picker = next(widget for widget in descendants(catalogue.window)
+                          if isinstance(widget, ttk.Combobox))
+            self.assertIn("D13", picker["values"])
+            self.assertEqual(window.controller.session.chords, [])
+        finally:
+            catalogue._close()
+
+        window.workspace_host.nav_buttons["workspace"].invoke()
+        root.update()
+        self.assertTrue(window.editor_hint.winfo_ismapped())
+        self.assertFalse(window.prog_frame.winfo_ismapped())
+        self.assertFalse(window.context_bar.winfo_ismapped())
+        window.editor_options_btn.invoke()
+        root.update()
+        self.assertTrue(window.tempo_entry.winfo_ismapped())
+        window.editor_options_btn.invoke()
+        window.add_btn.invoke()
+        root.update()
+        self.assertEqual(window.controller.session.chords, ["Cmaj7"])
+        self.assertGreaterEqual(window.timeline_roll.winfo_height(), 150)
+        self.assertEqual(window.editor_preview_title["text"], "Cmaj7  ·  C · E · G · B")
+        self.assertFalse(window.detail_text.winfo_ismapped())
+        window.editor_theory_btn.invoke()
+        root.update()
+        self.assertTrue(window.detail_text.winfo_ismapped())
+        window.undo_btn.invoke()
+        root.update()
+        self.assertEqual(window.controller.session.chords, [])
+        self.assertFalse(window.prog_frame.winfo_ismapped())
 
         window.workspace_host.nav_buttons["guided"].invoke()
         root.update()

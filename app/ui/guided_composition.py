@@ -10,7 +10,7 @@ from glide_shell.controls import ShellButton
 from app.ui.ecosystem import BentoViewport, bento_context
 from app.ui.harmony_workspace import TONIC_OPTIONS, TONIC_OPTIONS_DE
 from app.ui.keyboard_dock import chord_diagram
-from app.ui.keyboard_view import PianoKeyboardCanvas
+from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.theme import style_entry, theme_roles
 from src.steps.progression.guided import chord_choices
@@ -58,7 +58,8 @@ class GuidedComposition(BentoViewport):
     def _card(self, key, title):
         card = BentoCard(self.content, context=self.context, spec=BentoCardSpec(key, title=title), auto_height=True)
         margin = self.context.tokens.grid_margin
-        card.pack(fill=tk.X, padx=margin, pady=(self.context.tokens.gap_default, 0))
+        top = margin if key == "guided-key" else self.context.tokens.gap_default
+        card.pack(fill=tk.X, padx=margin, pady=(top, margin if key == "guided-progression" else 0))
         return card.body
 
     def _label(self, parent, text="", *, muted=False):
@@ -74,10 +75,14 @@ class GuidedComposition(BentoViewport):
         button.pack(side=tk.LEFT, padx=(0, self.context.tokens.header_icon_gap))
         return button
 
-    def _picker(self, parent, caption, values, callback):
+    def _picker(self, parent, caption, values, callback, *, primary=False):
         column = tk.Frame(parent, bg=self.window.theme.colors.bg_surface)
         column.pack(side=tk.LEFT, padx=(0, self.context.tokens.gap_default))
-        self._label(column, caption).pack(fill=tk.X)
+        label = self._label(column, caption)
+        if primary:
+            accent = self.context.resolve_color("accent")
+            label.configure(bg=accent, fg=readable_text(accent), padx=self.context.tokens.header_icon_gap)
+        label.pack(fill=tk.X)
         picker = ttk.Combobox(column, state="readonly", values=values, width=9)
         picker.pack(anchor=tk.W, pady=(self.context.tokens.header_icon_gap, 0))
         picker.bind("<<ComboboxSelected>>", callback)
@@ -101,7 +106,7 @@ class GuidedComposition(BentoViewport):
         t = self.window.i18n.translate
         row = tk.Frame(body, bg=self.window.theme.colors.bg_surface)
         row.pack(fill=tk.X)
-        self.key_picker = self._picker(row, t("guided.key_label"), (), self._change_context)
+        self.key_picker = self._picker(row, t("guided.key_label"), (), self._change_context, primary=True)
         self.key_value = tk.StringVar(self.key_picker, value=self.tonic)
         self.key_picker.configure(textvariable=self.key_value)
         self._update_tonics()

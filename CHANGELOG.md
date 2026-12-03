@@ -3,6 +3,7 @@
 ## Unreleased – 0.9.0-dev (2026-11-30)
 
 ### Hinzugefügt / Geändert
+- **Detail-Editor und Harmonik.** Die Akkordeingabe ist der Einstieg. Projektoptionen und Analyse lassen sich aufklappen. Ausgewählte Akkorde erscheinen mit Notennamen auf einer C–C-Tastatur. Der Grundton nutzt die Akzentfarbe über die gesamte Taste, und „Weitere Akkordtypen…“ öffnet den Katalog mit 31 Typen.
 - **Geführte Komposition.** Ein Einstieg in drei Schritten mit Akkordpaletten, C–C-Vorschau und konkreten Akkordfortsetzungen. Die Tastatur bleibt in allen App-Arbeitsbereichen sichtbar. Die Piano Roll zeigt Notennamen und Laufzeit, und der Detail-Editor bietet Takt/Schlag und Schläge als Eingabe.
 - **Desktop-Fehlerkorrekturen.** Harmony öffnet auch in dunklen Themes, die Startseite unterstützt Tk-9-Trackpad-Scrollen und das macOS-Dock-Symbol verwendet dieselbe sichtbare Fläche wie das Glide-Referenzsymbol.
 - **E07-A (30.11.2026 / 01.12.2026):** Gemeinsamer Glide-Checkpoint (Shell 0.12.0, Bento 0.5.1 inkl. Python-3.11-Kompatibilitätskorrektur),

@@ -34,10 +34,9 @@ def ecosystem_catalog():
 def theme_roles(theme: ThemeManager) -> dict[str, str]:
     colors = theme.colors
     mode = "dark" if theme.is_dark else "light"
-    accent = ecosystem_catalog().get("steps").brand_color if theme.accent_choice == "accent" else colors.harmonic_tonic
     return ThemeProvider(
         mode=mode,
-        accent=accent,
+        accent=colors.border_focus,
         overrides={mode: {
             "bg": colors.bg_window,
             "card": colors.bg_surface,

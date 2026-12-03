@@ -9,7 +9,7 @@ from typing import Callable
 from app.i18n import LocaleManager
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
 from app.ui.keyboard_dock import chord_diagram
-from app.ui.keyboard_view import PianoKeyboardCanvas
+from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
 from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, apply_window_geometry, create_button
 from src.steps.progression.harmonic_map import (
@@ -49,8 +49,8 @@ class HarmonicMapDialog(ModalDialog):
         context = tk.Frame(self.window, bg=colors.bg_surface, padx=spacing.md, pady=spacing.sm)
         context.pack(fill=tk.X, padx=spacing.md, pady=(spacing.md, spacing.sm))
         tk.Label(
-            context, text=i18n.translate("harmony.tonic"), fg=colors.text_primary,
-            bg=colors.bg_surface,
+            context, text=i18n.translate("harmony.tonic"), fg=readable_text(colors.border_focus),
+            bg=colors.border_focus, padx=spacing.xs, pady=spacing.xs,
         ).pack(side=tk.LEFT, padx=(0, spacing.xs))
         tonic_options = TONIC_OPTIONS_DE if controller.session.convention == "DE" else TONIC_OPTIONS
         self.tonic_var = tk.StringVar(context, value=self.controller.session.key_root)
@@ -164,8 +164,8 @@ class HarmonicMapDialog(ModalDialog):
         self.apply_button = create_button(
             actions, text=i18n.translate("harmony.apply"),
             command=self._apply_selected,
-            bg=colors.harmonic_tonic, fg=colors.text_inverted,
-            hover_bg=colors.harmonic_tonic, relief=tk.FLAT, padx=spacing.sm,
+            bg=colors.border_focus, fg=readable_text(colors.border_focus),
+            hover_bg=colors.border_focus, relief=tk.FLAT, padx=spacing.sm,
             state=tk.DISABLED,
         )
         self.apply_button.pack(side=tk.RIGHT)
@@ -248,19 +248,18 @@ class HarmonicMapDialog(ModalDialog):
             selected = self.selected_node is not None and node.degree == self.selected_node.degree
             symbol = node.seventh_symbol if use_seventh else node.symbol
             roman = node.roman_seventh if use_seventh else node.roman_triad
-            fill = colors.harmonic_tonic if selected else (
-                colors.harmonic_dominant if node.relation == "TONIC" else colors.bg_active
-            )
-            outline = colors.border_focus if selected else colors.border
+            tonic = node.relation == "TONIC"
+            fill = colors.border_focus if tonic else colors.bg_active
+            outline = (readable_text(fill) if tonic else colors.border_focus) if selected else colors.border
             oval = canvas.create_oval(px - radius, py - radius, px + radius, py + radius, fill=fill, outline=outline, width=3)
             symbol_text = canvas.create_text(
                 px, py - 8, text=symbol,
-                fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_primary,
+                fill=readable_text(fill) if tonic else colors.text_primary,
                 font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
             )
             roman_text = canvas.create_text(
                 px, py + 16, text=roman,
-                fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_secondary,
+                fill=readable_text(fill) if tonic else colors.text_secondary,
                 font=self.theme.font_spec(self.theme.typography.size_sm),
             )
             tag = f"node-{node.degree}"

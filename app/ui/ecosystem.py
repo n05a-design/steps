@@ -134,7 +134,9 @@ class StartPage(BentoViewport):
         self.open_workspace = open_workspace
         super().__init__(master, bento_context(window.theme, master))
         self.grid_view = BentoGrid(self.content, context=self.context)
-        self.grid_view.pack(fill=tk.BOTH, expand=True)
+        tokens = self.context.tokens
+        self.grid_view.pack(fill=tk.BOTH, expand=True, padx=tokens.grid_margin,
+                            pady=(tokens.grid_margin, tokens.grid_margin - tokens.gap_default))
         self._displayed = None
         self.window.controller.add_listener(self._refresh_if_visible)
         self.bind("<Destroy>", self._unsubscribe, add="+")
@@ -214,7 +216,7 @@ class StartPage(BentoViewport):
         harmony = self._card("harmony", "home.harmony", weight=2)
         self._actions(
             harmony,
-            ("harmony.workspace.open", lambda: self.window._show_workspace("harmony"), "primary"),
+            ("harmony.workspace.open", lambda: self.window._show_workspace("harmony"), "secondary"),
             ("harmony.map.open", self.window._on_open_harmonic_map, "secondary"),
             ("voice.lab.open", self.window._on_open_voice_leading_lab, "secondary"),
         )

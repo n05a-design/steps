@@ -32,7 +32,7 @@ def state_color(state: KeyState, colors: ThemeColors) -> str:
         KeyState.PRACTICE_CORRECT: colors.harmonic_tonic,
         KeyState.PRESSED: colors.border_focus,
         KeyState.SELECTED: colors.harmonic_dominant,
-        KeyState.CHORD_ROOT: colors.harmonic_tonic,
+        KeyState.CHORD_ROOT: colors.border_focus,
         KeyState.CHORD_TONE: colors.harmonic_minor or colors.harmonic_subdominant,
         KeyState.COMPARISON_HELD: colors.harmonic_altered,
         KeyState.COMPARISON: colors.text_muted,
@@ -200,10 +200,10 @@ class PianoKeyboardCanvas(tk.Canvas):
         scale_state = visual.fill if visual.fill in _RING_STATES else visual.outline
         marker_state = None if visual.fill in _RING_STATES else visual.fill
         fill = state_color(marker_state, colors) if marker_state is not None else ""
-        pressed = visual.fill is KeyState.PRESSED
-        key_background = colors.border_focus if pressed else base
+        filled_key = visual.fill in {KeyState.CHORD_ROOT, KeyState.PRESSED}
+        key_background = colors.border_focus if filled_key else base
         self.itemconfigure(items["rect"], fill=key_background)
-        self.itemconfigure(items["marker"], fill="" if pressed else fill)
+        self.itemconfigure(items["marker"], fill="" if filled_key else fill)
         ring = state_color(scale_state, colors) if scale_state is not None else ""
         self.itemconfigure(items["ring"], outline=ring, width=3 if scale_state is KeyState.SCALE_ROOT else 2)
         badge_bg = fill or base

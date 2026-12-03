@@ -6,10 +6,11 @@ import tkinter as tk
 from typing import Callable
 
 from app.i18n import LocaleManager
+from app.ui.chord_types_dialog import ChordTypesDialog
 from app.ui.dialog_support import configure_readonly_preview
 from app.ui.ecosystem import BentoViewport, bento_context
 from app.ui.keyboard_dock import chord_diagram
-from app.ui.keyboard_view import PianoKeyboardCanvas
+from app.ui.keyboard_view import PianoKeyboardCanvas, readable_text
 from app.ui.instrument_panel import InstrumentPanel
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.session_controller import ProgressionSessionController
@@ -99,8 +100,14 @@ class HarmonyWorkspace(BentoViewport):
     def _build(self, relationship="diatonic", origin_mode="aeolian") -> None:
         colors = self.theme.colors
         sp = self.theme.spacing
-        context = tk.Frame(self.content, bg=colors.bg_surface, padx=sp.sm, pady=sp.sm)
-        context.pack(fill=tk.X, padx=sp.sm, pady=(sp.sm, sp.xs))
+        tokens = self.context.tokens
+        margin = tokens.grid_margin
+        card_insets = {"inner_pad_x": tokens.card_padding_x, "inner_pad_y": tokens.card_padding_y}
+        context_card = self.theme.make_surface_card(
+            self.content, radius=self.theme.corner_radius, auto_height=True, **card_insets,
+        )
+        context_card.pack(fill=tk.X, padx=margin, pady=(margin, sp.md))
+        context = context_card.inner
         context_primary = tk.Frame(context, bg=colors.bg_surface)
         context_primary.pack(fill=tk.X)
         context_secondary = tk.Frame(context, bg=colors.bg_surface)
@@ -114,7 +121,8 @@ class HarmonyWorkspace(BentoViewport):
         self.project_context_label.pack(side=tk.LEFT, padx=(sp.xs, sp.md))
 
         tk.Label(context_primary, text=self.i18n.translate("harmony.tonic"),
-                 bg=colors.bg_surface, fg=colors.text_primary).pack(side=tk.LEFT)
+                 bg=colors.border_focus, fg=readable_text(colors.border_focus),
+                 padx=sp.xs, pady=sp.xs).pack(side=tk.LEFT)
         tonic_options = TONIC_OPTIONS_DE if self.controller.session.convention == "DE" else TONIC_OPTIONS
         preview = self.controller.musical_preview
         self.tonic_var = tk.StringVar(context_primary, value=preview.tonic)
@@ -154,7 +162,7 @@ class HarmonyWorkspace(BentoViewport):
             text=self.i18n.translate("harmony.relationship"),
             bg=colors.bg_surface,
             fg=colors.text_primary,
-        ).pack(side=tk.LEFT, padx=(sp.md, sp.xs))
+        ).pack(side=tk.LEFT, padx=(0, sp.xs))
         self.relationship_var = tk.StringVar(context_secondary, value=relationship)
         relationship_labels = (
             ("diatonic", "harmony.relationship.diatonic"),
@@ -206,6 +214,11 @@ class HarmonyWorkspace(BentoViewport):
             highlightthickness=0,
         )
         self.origin_mode_menu.pack(side=tk.LEFT)
+        create_button(
+            context_secondary, text=self.i18n.translate("chord.types"),
+            command=self._open_chord_types, bg=colors.bg_active, fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover,
+        ).pack(side=tk.LEFT, padx=(sp.sm, 0))
 
         variation_row = tk.Frame(context, bg=colors.bg_surface)
         variation_row.pack(fill=tk.X, pady=(sp.sm, 0))
@@ -216,7 +229,7 @@ class HarmonyWorkspace(BentoViewport):
             text=self.i18n.translate("harmony.variation.transpose"),
             bg=colors.bg_surface,
             fg=colors.text_primary,
-        ).pack(side=tk.LEFT, padx=(sp.md, sp.xs))
+        ).pack(side=tk.LEFT, padx=(0, sp.xs))
         self.variation_semitones = tk.StringVar(variation_row, value="0")
         tk.Spinbox(
             variation_row,
@@ -247,10 +260,10 @@ class HarmonyWorkspace(BentoViewport):
             variation_actions,
             text=self.i18n.translate("harmony.variation.preview"),
             command=self._create_variation,
-            bg=colors.harmonic_tonic,
-            fg=colors.text_inverted,
-            hover_bg=colors.harmonic_tonic,
-        ).pack(side=tk.LEFT, padx=(sp.sm, sp.xs))
+            bg=colors.bg_active,
+            fg=colors.text_primary,
+            hover_bg=colors.bg_surface_hover,
+        ).pack(side=tk.LEFT, padx=(0, sp.xs))
         self.variation_apply_button = create_button(
             variation_actions,
             text=self.i18n.translate("harmony.variation.apply"),
@@ -273,14 +286,14 @@ class HarmonyWorkspace(BentoViewport):
         self.variation_discard_button.pack(side=tk.LEFT)
 
         body = tk.PanedWindow(self.content, orient=tk.HORIZONTAL, bg=colors.bg_window,
-                              sashwidth=sp.sm, sashrelief=tk.FLAT)
-        body.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=(0, sp.sm))
+                              sashwidth=sp.md, sashrelief=tk.FLAT)
+        body.pack(fill=tk.BOTH, expand=True, padx=margin, pady=(0, margin))
 
         left = tk.Frame(body, bg=colors.bg_window)
         body.add(left, minsize=290, stretch="always")
-        map_card = self.theme.make_surface_card(left, radius=self.theme.corner_radius, padding=sp.sm)
+        map_card = self.theme.make_surface_card(left, radius=self.theme.corner_radius, **card_insets)
         map_card.pack(fill=tk.BOTH, expand=True)
-        self.map_canvas = tk.Canvas(map_card.inner, width=290, height=210, bg=colors.bg_surface, highlightthickness=0, takefocus=True)
+        self.map_canvas = tk.Canvas(map_card.inner, width=290, height=300, bg=colors.bg_surface, highlightthickness=0, takefocus=True)
         self.map_canvas.pack(fill=tk.BOTH, expand=True)
         self.map_canvas.bind("<Configure>", lambda _event: self._draw_map())
         self.map_canvas.bind("<Left>", lambda _event: self._move_selection(-1))
@@ -318,7 +331,7 @@ class HarmonyWorkspace(BentoViewport):
 
         right = tk.Frame(body, bg=colors.bg_window)
         body.add(right, minsize=290, stretch="always")
-        detail_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, padding=sp.sm, auto_height=True)
+        detail_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, auto_height=True, **card_insets)
         detail_card.pack(fill=tk.X)
         self.chord_keyboard = PianoKeyboardCanvas(detail_card.inner, colors, self.theme.font_spec(10), height=92, show_badges=False)
         self.chord_keyboard.configure(width=1, takefocus=False)
@@ -335,8 +348,8 @@ class HarmonyWorkspace(BentoViewport):
         actions.pack(fill=tk.X)
         self.append_button = create_button(
             actions, text=self.i18n.translate("harmony.action.append"),
-            command=self._apply_append, bg=colors.harmonic_tonic,
-            fg=colors.text_inverted, hover_bg=colors.harmonic_tonic,
+            command=self._apply_append, bg=colors.border_focus,
+            fg=readable_text(colors.border_focus), hover_bg=colors.border_focus,
         )
         self.append_button.pack(side=tk.LEFT, padx=(0, sp.xs))
         self.insert_button = create_button(
@@ -394,8 +407,8 @@ class HarmonyWorkspace(BentoViewport):
         for roll in (self.original_variation_roll, self.alternative_variation_roll):
             roll.bind("<Configure>", self._on_variation_roll_resize)
 
-        keyboard_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, padding=sp.sm, auto_height=True)
-        keyboard_card.pack(fill=tk.X, pady=(sp.sm, 0))
+        keyboard_card = self.theme.make_surface_card(right, radius=self.theme.corner_radius, auto_height=True, **card_insets)
+        keyboard_card.pack(fill=tk.X, pady=(sp.md, 0))
         self.workbench = KeyboardWorkbench(lambda: self.controller.session)
         self.workbench.mode = KeyboardMode.HARMONIC_PREVIEW
         self.workbench.show_scale = True
@@ -410,6 +423,18 @@ class HarmonyWorkspace(BentoViewport):
             initially_collapsed=True,
         )
         self.instrument_panel.pack(fill=tk.BOTH, expand=True)
+
+    def _open_chord_types(self) -> ChordTypesDialog:
+        preview = self.controller.musical_preview
+        return ChordTypesDialog(
+            self, self.theme, self.i18n.translate, self.controller.session.convention,
+            preview.selected_symbol or preview.tonic, self._add_catalog_chord, "harmony.action.append",
+        )
+
+    def _add_catalog_chord(self, symbol: str) -> None:
+        self.controller.add_chord(symbol)
+        if self.on_project_change is not None:
+            self.on_project_change(len(self.controller.session.chords) - 1)
 
     def _set_mode_label(self, label: str, mode_labels: dict[str, str]) -> None:
         for mode, translated in mode_labels.items():
@@ -717,8 +742,8 @@ class HarmonyWorkspace(BentoViewport):
     def _draw_map(self) -> None:
         canvas = self.map_canvas
         canvas.delete("all")
-        width = max(canvas.winfo_width(), 300)
-        height = max(canvas.winfo_height(), 300)
+        width = max(canvas.winfo_width(), 220)
+        height = max(canvas.winfo_height(), 220)
         colors = self.theme.colors
         if self.relationship_var.get() != "diatonic" and hasattr(self, "advanced_candidates"):
             candidates = self.advanced_candidates
@@ -781,17 +806,16 @@ class HarmonyWorkspace(BentoViewport):
             selected = self.selected_node is not None and node.degree == self.selected_node.degree
             symbol = node.seventh_symbol if use_seventh else node.symbol
             roman = node.roman_seventh if use_seventh else node.roman_triad
-            fill = colors.harmonic_tonic if selected else (
-                colors.harmonic_dominant if node.relation == "TONIC" else colors.bg_active
-            )
+            tonic = node.relation == "TONIC"
+            fill = colors.border_focus if tonic else colors.bg_active
+            outline = (readable_text(fill) if tonic else colors.border_focus) if selected else colors.border
             oval = canvas.create_oval(px - radius, py - radius, px + radius, py + radius,
-                                      fill=fill, outline=colors.border_focus if selected else colors.border,
-                                      width=3)
+                                      fill=fill, outline=outline, width=3)
             symbol_text = canvas.create_text(px, py - 8, text=symbol,
-                                             fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_primary,
+                                             fill=readable_text(fill) if tonic else colors.text_primary,
                                              font=self.theme.font_spec(self.theme.typography.size_md, "bold"))
             roman_text = canvas.create_text(px, py + 16, text=roman,
-                                            fill=colors.text_inverted if selected or node.relation == "TONIC" else colors.text_secondary,
+                                            fill=readable_text(fill) if tonic else colors.text_secondary,
                                             font=self.theme.font_spec(self.theme.typography.size_sm))
             tag = f"node-{node.degree}"
             for item in (oval, symbol_text, roman_text):
