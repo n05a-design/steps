@@ -144,6 +144,9 @@ class GlideEcosystemDesktop(unittest.TestCase):
         window.workspace_host.nav_buttons["guided"].invoke()
         root.update()
         guide = window.workspace_host.view("guided")
+        labels = [widget.cget("text") for widget in descendants(guide) if isinstance(widget, tk.Label)]
+        self.assertIn("Key", labels)
+        self.assertIn("Highlighted keys are chord tones. Outlines show the scale.", labels)
         before = window.controller.session.state
         guide.key_picker.set("G")
         guide.key_picker.event_generate("<<ComboboxSelected>>")

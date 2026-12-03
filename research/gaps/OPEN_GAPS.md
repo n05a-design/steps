@@ -1,5 +1,22 @@
 # Offene Evidenz und historische Bestandsaufnahme
 
+## E10-C/D: Dark Harmony und erweiterte Beziehungen (2026-12-03)
+
+Der [E10-C/D-Abgleich](../../docs/audit/2026-12-03/E10-C_D_CHORD_FILES_COVERAGE_AND_GUIDED_UX.md)
+findet in Guided Composition bereits Kandidaten für Harmonisch Moll,
+sekundäre verminderte Akkorde und neapolitanische Harmonik. Diese Vorschauen
+sind keine fachliche Freigabe. CLAIM-016 ist weiterhin `REVIEW_REQUIRED`;
+für die sekundär verminderten und neapolitanischen UI-Gruppen wurde im
+gezielten Claim-Registerabgleich keine passende freigegebene Aussage
+festgestellt. Die bestehende Rechen- und UI-Abdeckung darf nicht als
+geschlossene, quellengeprüfte Theorie-Engine oder als freigegebener
+Lerninhalt dargestellt werden.
+
+Vor weiterer Veröffentlichung sind quellgebundene Claims samt Fundstelle,
+Rechten, Geltungsbereich und Gegenprobe, source-bound Golden Cases und
+unabhängige Musikfachprüfung erforderlich. Details und Abnahmekriterien:
+[E10-C/D Dark-Harmony- und Beziehungsprüfung](E10-C_DARK_HARMONY_AND_RELATIONSHIP_REVIEW.md).
+
 ## Generated music questions and remaining review
 
 The [randomized audit](../../docs/audit/2026-11-21/RANDOMIZED_MUSIC.md)
