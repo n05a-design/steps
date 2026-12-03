@@ -96,6 +96,7 @@ as automated evidence, not as human acceptance:
 | `python3 -B .agents/skills/steps-knowledge-curation/scripts/validate_register.py --json` | PASS, 9 work items, 0 validation errors |
 | `python3 -B .agents/skills/steps-knowledge-curation/scripts/check_reference_ids.py --json` | PASS, 392 identities checked, no errors or warnings |
 | `python3 -B -m unittest discover -s .agents/skills/steps-knowledge-curation/tests -v` | PASS, 88 tests |
+| `python3 -B scripts/audit_knowledge_coverage.py --write` followed by `--check` | PASS; refreshed the generated inventory for the newly added research-gap file (research inventory 1,790 → 1,791); no claim or review status changed. |
 | `python3 -B scripts/run_knowledge_benchmark.py --scope pilot` | PASS, 8/8 |
 | `python3 -B scripts/run_knowledge_benchmark.py --scope publication` | PASS, 3/3 |
 | `python3 -B scripts/render_reviewed_progressions.py --check` | PASS, exit 0 |
