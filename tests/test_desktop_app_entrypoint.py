@@ -319,16 +319,15 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             self.assertEqual(rows.curselection(), (last,))
             self.assertEqual(rows.index(tk.ACTIVE), last)
             self.assertIsNotNone(rows.bbox(last))
-            modifier = "Mod1" if sys.platform == "darwin" else "Alt"
-            modifier_state = 0x8 if sys.platform == "darwin" else 0
+            modifier = "Mod1"
             rows.focus_force()
             root.update()
             revision = controller.revision
-            rows.event_generate(f"<{modifier}-Down>", state=modifier_state)
+            rows.event_generate(f"<{modifier}-Down>", state=0x8)
             root.update()
             self.assertEqual(controller.revision, revision)
             last_timing = controller.session.get_chord_event_timing(last)
-            rows.event_generate(f"<{modifier}-Up>", state=modifier_state)
+            rows.event_generate(f"<{modifier}-Up>", state=0x8)
             root.update()
             self.assertEqual(rows.curselection(), (last - 1,))
             self.assertEqual(controller.session.chords[last - 1], "G7")
