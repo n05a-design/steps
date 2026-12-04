@@ -39,6 +39,7 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 ### OA-0037: Close knowledge-base provenance and review gaps
 - **Kategorie:** Wissensbasis / Provenienz · **Status:** `OPEN` · **Ursprung:** EXPLICIT
 - **Beschreibung:** Continue source, rights, graph, and domain review only with provenance-bound evidence. The benchmark rechecked on the desktop evolution branch reports 92 passed, 0 failed and 27 pending (15 manual evidence checks and 12 coach assessments).
+- **Fortschritt 2026-12-04:** E10-F records a verified, link-only Hutchinson source and adds `CLAIM-067`–`CLAIM-069` as `REVIEW_REQUIRED`; candidate Dark Harmony Golden Cases remain outside the canonical master. `CLAIM-016` is unchanged. Independent music review, product/owner review, and publication approval remain outstanding.
 - **Quellen:** [Issue #150](https://github.com/n05a-design/steps/issues/150); [open research gaps](../../research/gaps/OPEN_GAPS.md)
 - **Abnahmekriterien:** Each published claim has an allowed source, locator, scope, and recorded review state; pending cases are not promoted to pass without evidence and required human review.
 
