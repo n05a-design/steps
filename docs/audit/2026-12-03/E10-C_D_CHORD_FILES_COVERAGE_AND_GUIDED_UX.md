@@ -1,10 +1,6 @@
 # E10-C/D: Chord Files Coverage and Guided UX
 
-**Status:** implementation and evidence draft; no product, music, translation,
-accessibility, or release acceptance is implied. **Qualified baseline:** `main`
-at `74f37dc660ec0b23194bd628e614475eb014d993` (E10-B.1, PR #284, 2026-12-03).
-This assessment preserves that baseline and records the limited Guided
-Composition changes in this branch.
+**Status:** historical implementation and evidence record for PR [#285](https://github.com/n05a-design/steps/pull/285), merged on 2026-12-03 at `111a3ee78fc4610e35d936c3e69561737e78d3d3`. **Qualified baseline:** `main` at `74f37dc660ec0b23194bd628e614475eb014d993` (E10-B.1, PR #284, 2026-12-03). This assessment preserves that baseline and records the limited Guided Composition changes in that PR. No product, music, translation, accessibility, or release acceptance is implied. See the [2026-12-04 E10 status addendum](../2026-12-04/E10_PROJECT_STATUS_AND_ONEDRIVE_HANDOFF.md) for current integration and outstanding human reviews.
 
 ## Scope and evidence boundary
 
