@@ -34,9 +34,9 @@ canonical Golden Master. The merge does not change rights restrictions or
 human review gates.
 
 The E10-G documentation follow-up is open as PR
-[#288](https://github.com/n05a-design/steps/pull/288), head
-`f0ca5d966c1c8d26b8e67b69660fe601a1fde29e`. It is not merged; its CI was
-pending when this status was recorded. No merge authorization is claimed.
+[#288](https://github.com/n05a-design/steps/pull/288). It is not merged; its
+CI was pending when this status was recorded. Consult the live PR for its
+current head and checks. No merge authorization is claimed.
 
 ## E10-E.1 workspace and E10-E.2 product evidence
 
