@@ -2,7 +2,7 @@
 
 **Status date:** 2026-12-04
 **Repository:** `n05a-design/steps`
-**Verified `origin/main`:** `de756a7730b576ec55e8f6afe45287d91faed50d`
+**Verified `origin/main`:** `20bc0ad8393e3d044d866ef6894e6620eab57f41`
 
 This report records technical integration and local artifact evidence. It does
 not grant product, music, accessibility, translation, publication, or release
@@ -57,9 +57,11 @@ status does not claim publication or merge for #290.
 
 ## E10-E.1 workspace and E10-E.2 product evidence
 
-The committed Git tree in the OneDrive-backed worktree is clean at
-`de756a7730b576ec55e8f6afe45287d91faed50d`; the committed tree is identical to
-`origin/main`. Other audited work remains preserved and separate:
+The merge-resolution commit in the OneDrive-backed feature worktree is
+`22836002e3c6ff88f1f1dd6f00d09a15cab11140`; it merges current `origin/main`
+`20bc0ad8393e3d044d866ef6894e6620eab57f41` with the About/portfolio work.
+The feature changes and report corrections remain separate from `main`. Other
+audited work remains preserved and separate:
 
 | Worktree | Observed state | Handling |
 |---|---|---|
