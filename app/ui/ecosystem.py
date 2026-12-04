@@ -4,6 +4,7 @@ from __future__ import annotations
 import tkinter as tk
 import webbrowser
 from collections.abc import Callable
+from dataclasses import replace
 
 from glide_bento import (
     BentoActions, BentoCard, BentoCardSpec, BentoContext, BentoDivider,
@@ -11,12 +12,13 @@ from glide_bento import (
 )
 from glide_bento.charts import BentoTable
 from glide_bento.data import series
-from glide_bento.marketing import PortfolioView
+from glide_bento.marketing import CatalogLogoProvider, PortfolioView, default_texts
 from glide_bento.showcase import bento_entries
 from glide_shell import action_picker
 from glide_shell.controls import SearchField, ShellButton
 from glide_shell.custom_controls import ThemedAutoScrollbar
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
+from glide_shell import software_catalog
 from glide_shell.software_catalog import system_info
 from glide_shell.window_lifetime import scope_for
 
@@ -264,7 +266,7 @@ class StartPage(BentoViewport):
 
 
 def show_portfolio(window):
-    """Open the shared catalog and local runtime diagnostics from STEPS."""
+    """Open the STEPS About presentation, runtime diagnostics and shared catalog."""
     dialog = ModalDialog(window.root)
     t = window.i18n.translate
     dialog.window.title(t("home.more_apps"))
@@ -273,11 +275,88 @@ def show_portfolio(window):
     context = bento_context(window.theme, dialog.window)
     viewport = BentoViewport(dialog.window, context)
     viewport.pack(fill=tk.BOTH, expand=True)
+
+    catalog = ecosystem_catalog()
+    steps = catalog.get("steps")
+    if steps is not None:
+        portfolio_products = [
+            replace(
+                product,
+                links={
+                    **product.links,
+                    "website": "https://shaye.de/",
+                } if product.id == "steps" else product.links,
+            )
+            for product in catalog.products()
+        ]
+        catalog = software_catalog.Catalog(
+            portfolio_products,
+            source=catalog.source,
+            catalog_version=catalog.catalog_version,
+            base_dir=catalog.base_dir,
+        )
+    language = window.i18n.language
+    portfolio_texts = default_texts(language)
+    portfolio_texts["links"].update({
+        "repository": t("about.github"),
+        "website": t("about.website"),
+    })
+    logo_provider = CatalogLogoProvider(
+        viewport.content, catalog=catalog, size=80, prefer_png=True,
+    )
+    portfolio = PortfolioView(
+        viewport.content, context, catalog, current_id="steps", include_current=True,
+        language=language, logo_provider=logo_provider, on_link=webbrowser.open, texts=portfolio_texts,
+    )
+
     diagnostics = BentoGrid(viewport.content, context=context)
     diagnostics.pack(fill=tk.X)
+    about = BentoCard(
+        diagnostics, context=context, auto_height=True,
+        spec=BentoCardSpec("about", title=t("home.about"), span="full"),
+    )
+    diagnostics.add_card(about)
+    steps_logo = portfolio.cards["steps"].logo_image
+    if steps_logo is not None:
+        logo = tk.Label(
+            about.body, image=steps_logo, bg=context.resolve_color("card_bg"),
+            bd=0, highlightthickness=0,
+        )
+        logo.image = steps_logo
+        logo.pack(anchor=tk.W, pady=(0, context.tokens.gap_compact))
+
+    tk.Label(
+        about.body, text=t("about.tagline"), bg=context.resolve_color("card_bg"),
+        fg=context.resolve_color("text_primary"), anchor=tk.W, justify=tk.LEFT,
+        wraplength=680, font=context.resolve_font(context.tokens.font_size_body),
+    ).pack(fill=tk.X)
+    tk.Label(
+        about.body, text=t("about.ai_credit"), bg=context.resolve_color("card_bg"),
+        fg=context.resolve_color("text_muted"), anchor=tk.W, justify=tk.LEFT,
+        wraplength=680, font=context.resolve_font(context.tokens.font_size_small),
+    ).pack(fill=tk.X, pady=(context.tokens.gap_compact, 0))
+    tk.Label(
+        about.body, text=t("about.design_credit"), bg=context.resolve_color("card_bg"),
+        fg=context.resolve_color("text_muted"), anchor=tk.W, justify=tk.LEFT,
+        wraplength=680, font=context.resolve_font(context.tokens.font_size_small),
+    ).pack(fill=tk.X, pady=(2, 0))
+    BentoActions(
+        about.body, context, align="fill", actions=[
+            (t("about.github"), lambda: software_catalog.open_link(
+                "https://github.com/n05a-design", webbrowser.open,
+            ), "secondary"),
+            (t("about.website"), lambda: software_catalog.open_link(
+                "https://shaye.de/", webbrowser.open,
+            ), "secondary"),
+            (t("about.instagram"), lambda: software_catalog.open_link(
+                "https://www.instagram.com/off.shaye/", webbrowser.open,
+            ), "secondary"),
+        ],
+    ).pack(fill=tk.X, pady=(context.tokens.gap_default, 0))
+
     card = BentoCard(
         diagnostics, context=context, auto_height=True,
-        spec=BentoCardSpec("system", title=t("home.about"), span="full"),
+        spec=BentoCardSpec("system", title=t("home.technical"), span="full"),
     )
     diagnostics.add_card(card)
     details = system_info(window.root)
@@ -286,12 +365,9 @@ def show_portfolio(window):
         [{"id": key, "component": key, "version": value or "—"} for key, value in {
             "STEPS": __version__, "Python": details["python"], "Tk": details["tk"], "OS": details["os"],
             "Glide Shell": details["glide_shell"], "Glide Bento": details["glide_bento"],
+            t("home.license"): "MPL-2.0",
         }.items()],
     ).pack(fill=tk.X)
-    portfolio = PortfolioView(
-        viewport.content, context, ecosystem_catalog(), current_id="steps", include_current=True,
-        language=window.i18n.language, on_link=webbrowser.open,
-    )
     portfolio.pack(fill=tk.X)
     viewport.bind_scrolling()
     dialog._show(viewport.canvas)

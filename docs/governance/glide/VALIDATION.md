@@ -6,8 +6,8 @@ This delivery is an integration increment for STEPS. The [adoption matrix](ADOPT
 
 | Axis | Verified baseline | Integration |
 | --- | --- | --- |
-| STEPS | `0.8.0-dev` | `0.9.0-dev` |
-| PEP 440 package | `0.8.0.dev0` | `0.9.0.dev0` |
+| STEPS | `0.8.0-dev` | `0.10.0-dev` |
+| PEP 440 package | `0.8.0.dev0` | `0.10.0.dev0` |
 | Glide Shell | `0.6.2` | `0.12.0`, compatibility floor `0.6.2` |
 | Glide Bento | Absent | `0.5.0`, Shell minimum `0.12.0` |
 | Shared catalog and system | Absent | Catalog `2026.11.29`, system `1.103` |

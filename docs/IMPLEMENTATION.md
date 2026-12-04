@@ -1,6 +1,6 @@
 # Implementierungsstand von STEPS
 
-**Aktueller Dokumentationsstand:** `2026-12-04` (`0.9.0-dev` / `0.9.0.dev0`, `glide_shell` `0.12.0`, `glide_bento` `0.5.1`; integrierter `main`-Stand `111a3ee78fc4610e35d936c3e69561737e78d3d3`).
+**Aktueller Dokumentationsstand:** `2026-12-04` (`0.10.0-dev` / `0.10.0.dev0`, `glide_shell` `0.12.0`, `glide_bento` `0.5.1`; integrierter `main`-Stand `111a3ee78fc4610e35d936c3e69561737e78d3d3`).
 Der [MVVE-Auditstand vom 27.–28.11.2026](audit/2026-11-27/MVVE_V2.md) (integriert über PR #272 auf `main` `c00c7aaea3ec72ad908d24b30338d84d39105413`) sowie der [System-Readiness- und KI-Evaluationsstand vom 29.11.2026](audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md) (Draft-PR #273) dokumentieren die fortlaufende Prüf- und Evaluationsinfrastruktur. Bassrolle und Generalbass aus deklarierten und erkannten Akkorden folgen demselben Keyboard-Vertrag. Ungültige Skalen- und Übungsobjekte werden frühzeitig abgewiesen. Technische Verifikation, empirische KI-Bewertung und musikalische Fachfreigabe bleiben strikt getrennt.
 
 Die E10-A-/E10-B-PRs [#282](https://github.com/n05a-design/steps/pull/282) und [#283](https://github.com/n05a-design/steps/pull/283), E10-B.1 [#284](https://github.com/n05a-design/steps/pull/284) sowie E10-C/D [#285](https://github.com/n05a-design/steps/pull/285) sind gemergt. E10-B.1 wurde auf `74f37dc660ec0b23194bd628e614475eb014d993`, E10-C/D auf `111a3ee78fc4610e35d936c3e69561737e78d3d3` integriert. Der [aktuelle E10-Status- und OneDrive-Bericht](audit/2026-12-04/E10_PROJECT_STATUS_AND_ONEDRIVE_HANDOFF.md) hält Merge-, CI- und Worktree-Evidenz sowie offene menschliche Abnahmen fest. Keine dieser technischen Integrationen ersetzt Produkt-, Musik-, Übersetzungs- oder Accessibility-Abnahme und begründet eine Releasefreigabe.
@@ -54,8 +54,8 @@ und Veröffentlichung sind getrennte Statusangaben.
 
 | Wert | Fundstelle und Bedeutung |
 |---|---|
-| `0.9.0-dev` | [VERSION](../VERSION) und `CURRENT_APP_VERSION` in [project_io.py](../src/steps/storage/project_io.py), aktueller Entwicklungsstand mit vollständigem Glide-Designsystem, durchgehenden `RoundedSurfaceCard`-Flächen und `RoundedButton`-Bedienelementen, 10 Themes, UI-Akzentfarben, 10 Hintergrund-Farbtönen, Eckenrundung, Schriftgrößenskalierung, Einstellungen-Persistenz, ThemedAutoScrollbar und AppearanceDialog |
-| `0.9.0.dev0` | [`src.steps.__version__`](../src/steps/__init__.py) und [pyproject.toml](../pyproject.toml), PEP-440-Schreibweise des Entwicklungspakets |
+| `0.10.0-dev` | [VERSION](../VERSION) und `CURRENT_APP_VERSION` in [project_io.py](../src/steps/storage/project_io.py), aktueller Entwicklungsstand mit vollständigem Glide-Designsystem, durchgehenden `RoundedSurfaceCard`-Flächen und `RoundedButton`-Bedienelementen, 10 Themes, UI-Akzentfarben, 10 Hintergrund-Farbtönen, Eckenrundung, Schriftgrößenskalierung, Einstellungen-Persistenz, ThemedAutoScrollbar, AppearanceDialog und STEPS-About-/Portfolioansicht |
+| `0.10.0.dev0` | [`src.steps.__version__`](../src/steps/__init__.py) und [pyproject.toml](../pyproject.toml), PEP-440-Schreibweise des Entwicklungspakets |
 | v0.1.0 | Vorhandenes GitHub-Release/Tag; keine Aussage über den heutigen 1.0-Reifegrad |
 | 1.0.0 | Noch nicht durch ein angenommenes ADR definiert oder terminiert; siehe [Zielbild und Readiness](product/V1.0.0_PRODUCT_CONTRACT.md) |
 | Phase 5.1 | Historischer Entwicklungsstand des Headless-Kerns |

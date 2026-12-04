@@ -32,7 +32,7 @@ from .exceptions import (
 )
 
 CURRENT_SCHEMA_VERSION: str = "1.0.0"
-CURRENT_APP_VERSION: str = "0.9.0-dev"
+CURRENT_APP_VERSION: str = "0.10.0-dev"
 
 
 @dataclass
