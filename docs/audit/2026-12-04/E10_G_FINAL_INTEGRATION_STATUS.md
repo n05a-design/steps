@@ -2,7 +2,7 @@
 
 **Status date:** 2026-12-04
 **Repository:** `n05a-design/steps`
-**Verified `origin/main`:** `568e60b0165cceece09c71f7cc4d45585adbf431`
+**Verified `origin/main`:** `de756a7730b576ec55e8f6afe45287d91faed50d`
 
 This report records technical integration and local artifact evidence. It does
 not grant product, music, accessibility, translation, publication, or release
@@ -33,15 +33,28 @@ OA-0037 remains open. E10-F Golden-Case candidates remain outside the
 canonical Golden Master. The merge does not change rights restrictions or
 human review gates.
 
-The E10-G documentation follow-up is open as PR
-[#288](https://github.com/n05a-design/steps/pull/288). It is not merged; its
-CI was pending when this status was recorded. Consult the live PR for its
-current head and checks. No merge authorization is claimed.
+PR [#288](https://github.com/n05a-design/steps/pull/288),
+`docs: record E10-G integration and OneDrive evidence`, was merged by the
+repository owner at 2026-12-04 12:48:25Z. Its PR head was
+`05b971548af40ead7aa1f18f7913bac325cbcff0`; merge commit and current `main` are
+`de756a7730b576ec55e8f6afe45287d91faed50d`. Native development builds
+`47317554921` passed macOS, Windows, and Linux on the PR head. PR-head push
+checks `47317543111` (Python/verification), `47317543159` (repository
+structure), and `47317543249` (secret scanning) also passed. Continuous music
+validation was skipped by the existing PR-event condition.
+
+Post-merge checks on `de756a7730b576ec55e8f6afe45287d91faed50d` succeeded:
+Python/verification `47337679497`, repository structure `47337679418`,
+secret scan `47337679651`, and pilot review evidence `47337679460`. The
+Python workflow's continuous-music job was skipped under the existing
+post-merge condition. PR checks and post-merge checks are separate evidence;
+neither changes the open human acceptance gates listed below.
+There are currently no open PRs.
 
 ## E10-E.1 workspace and E10-E.2 product evidence
 
-The current OneDrive-backed worktree is clean at
-`6266e0b39def183c5e3ccf03003050092babd296`; its Git tree is identical to
+The committed Git tree in the OneDrive-backed worktree is clean at
+`de756a7730b576ec55e8f6afe45287d91faed50d`; the committed tree is identical to
 `origin/main`. Other audited work remains preserved and separate:
 
 | Worktree | Observed state | Handling |
@@ -101,8 +114,8 @@ No version bump, release tag, or public artifact was created.
 | `LOCAL_WORK_CAPTURED` | **BLOCKED** | App and available screenshots/receipts archived; three untracked paths in the separate main checkout remain unidentified. |
 | `ONEDRIVE_FILES_VERIFIED` | **PASS** | Local archive contents and hashes checked; this applies to the archived artifacts, not every worktree file. |
 | `ONEDRIVE_CLOUD_SYNC_VERIFIED` | **BLOCKED** | No provider confirmation. |
-| `ALL_REQUIRED_PR_CI_GREEN` | **BLOCKED** | PR #287 required workflows passed; PR #288 checks were pending at this report's cutoff. The planned continuous-music skip is not a pass. |
-| `MAIN_CI_GREEN` | **PASS** | All recorded post-merge workflows succeeded; planned skip remains disclosed. |
+| `ALL_REQUIRED_PR_CI_GREEN` | **PASS** | PR #287 and PR #288 required workflows passed on their respective heads; native development builds passed for #288; planned continuous-music skips remain disclosed. |
+| `MAIN_CI_GREEN` | **PASS** | Post-merge workflows on `de756a7730b576ec55e8f6afe45287d91faed50d` succeeded; planned skip remains disclosed. |
 | `DEVELOPMENT_ARTIFACT_READY` | **PASS** | Verified owner-inspection ZIP is in the local OneDrive-backed archive. |
 | `READY_FOR_OWNER_ACCEPTANCE` | **PASS** | The app is available for owner-run local review; no human acceptance is claimed. |
 
