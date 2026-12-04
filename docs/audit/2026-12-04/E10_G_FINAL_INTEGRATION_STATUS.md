@@ -2,7 +2,7 @@
 
 **Status date:** 2026-12-04
 **Repository:** `n05a-design/steps`
-**Verified `origin/main`:** `20bc0ad8393e3d044d866ef6894e6620eab57f41`
+**Verified `origin/main`:** `2c40db7b3c528f22675fb2216daf498d59086a2d`
 
 This report records technical integration and local artifact evidence. It does
 not grant product, music, accessibility, translation, publication, or release
@@ -50,16 +50,37 @@ Python workflow's continuous-music job was skipped under the existing
 post-merge condition. PR checks and post-merge checks are separate evidence;
 neither changes the open human acceptance gates listed below.
 PR [#289](https://github.com/n05a-design/steps/pull/289) was merged at
-`20bc0ad8393e3d044d866ef6894e6620eab57f41`. PR
-[#290](https://github.com/n05a-design/steps/pull/290) is currently the sole open
-PR and contains the owner-directed STEPS About/portfolio integration. This
-status does not claim publication or merge for #290.
+`20bc0ad8393e3d044d866ef6894e6620eab57f41`. Its post-merge runs all succeeded:
+Python/verification `47343673942`, repository structure `47343673957`, secret
+scanning `47343674144`, and pilot review evidence `47343673970`.
 
-## E10-E.1 workspace and E10-E.2 product evidence
+PR [#290](https://github.com/n05a-design/steps/pull/290), the owner-directed
+STEPS About/portfolio integration, was merged at 2026-12-04 13:40:26Z. Its PR
+head was `5410226e7eaebfcb8debef96ed7431c765e6b04f`; merge commit and current
+`main` are `2c40db7b3c528f22675fb2216daf498d59086a2d`. PR checks passed for the
+jobs that ran; its macOS PR build was cancelled during merge, and conditional
+continuous music validation was skipped. The later post-merge checks all
+succeeded: Python/verification `47346080577`, repository structure
+`47346080467`, secret scanning `47346080833`, pilot review evidence
+`47346080546`, and dependency graph `47346091099`. The conditional continuous
+music validation job was skipped, not passed.
+
+The current-main native development build [47417850500](https://github.com/n05a-design/steps/actions/runs/47417850500)
+completed successfully on `2c40db7b3c528f22675fb2216daf498d59086a2d` for
+macOS (`145338244512`), Windows (`145338245066`), and Ubuntu
+(`145338245085`). At the time of this main-status verification, before this
+documentation follow-up was opened, no pull requests were open. These
+integration and build results do not grant publication, product, music,
+accessibility, translation, or release approval.
+
+## Historical E10-E.1 workspace and E10-E.2 product evidence
+
+The following workspace observations were recorded before PR #290 merged and
+are historical evidence, not a current inventory of every checkout.
 
 The merge-resolution commit in the OneDrive-backed feature worktree is
 `22836002e3c6ff88f1f1dd6f00d09a15cab11140`; it merges current `origin/main`
-`20bc0ad8393e3d044d866ef6894e6620eab57f41` with the About/portfolio work.
+`20bc0ad8393e3d044d866ef6894e6620eab57f41` at that time with the About/portfolio work.
 The feature changes and report corrections remain separate from `main`. Other
 audited work remains preserved and separate:
 
@@ -81,51 +102,38 @@ speculative teaching copy.
 
 ## Development artifact and OneDrive evidence
 
-The owner-inspection artifact is the private OneDrive archive's
-`artifacts/macos-arm64/STEPS-Dev-macos-arm64.zip` (SHA-256
-`5831b60dbee250997880b0086b11302c8afe07c5415dd95e9dca6623a662c37a`). The ZIP
-extracts to a macOS arm64 app with bundle ID `de.n05a.steps.dev`. Its original
-build receipt identifies clean source commit
-`d88577f89fee95b526c613b7b7fdf46772a7cd32`; executable SHA-256 is
-`328fdba611b89c2219f3591fd108132ad64a3a5a441abec7ec430acaffad0b54`. The
-current clean worktree tree equals `main`, and the source-to-main diff contains
-no packaged runtime or resource changes. The ZIP extraction matches the
-source app's 363 file, directory, and symlink entries. Codesign, resource,
-English/German headless-start, reviewed-example, and MIDI smoke checks passed.
+The current-main development artifact is preserved privately for owner
+inspection and is not publicly published. Its source is
+`2c40db7b3c528f22675fb2216daf498d59086a2d`; the corresponding native build
+workflow [47417850500](https://github.com/n05a-design/steps/actions/runs/47417850500)
+passed on macOS, Windows, and Ubuntu. The public record intentionally contains
+no private storage paths, archive inventory, or artifact contents.
 
-The first exploded-folder copy is retained but marked unverified: the copied
-folder has `Python 2.framework` where the source has `Python.framework`, and
-codesign verification failed. Use the verified ZIP, not the exploded-folder
-copy. The archive retains the receipts, native screenshot, and session images;
-duplicate candidates were preserved. No persistent test project or exported
-MIDI file was found in the build directory; the verifier's smoke MIDI is
-temporary.
-
-The archive's local file hashes and ZIP contents were verified. OneDrive cloud
-sync is **not verified**: File Provider metadata returned null, and no UI
-confirmation was available. A path under `CloudStorage` is not, by itself,
-proof of completed cloud upload. The private archive includes `AGENT_HANDOVER.md`
-and `FILE_INVENTORY.json`.
-
-The app is an ad-hoc-signed development artifact, not notarized or released.
-No version bump, release tag, or public artifact was created.
+OneDrive cloud sync remains **not verified**. Prior local archive checks are
+historical and do not prove that the current artifact has completed cloud
+upload. A development build is not a public release; no publication,
+notarization, or release approval is claimed.
 
 ## E10-G status
 
 | Gate | Status | Evidence / limit |
 |---|---|---|
 | `E10_F_MERGED` | **PASS** | PR #287 merged; claim and human-review states preserved. |
-| `E10_E1_WORKSPACE_READY` | **BLOCKED** | Cloud sync is not verified; dirty and untracked work remains separately preserved. |
+| `E10_E1_WORKSPACE_READY` | **BLOCKED** | Cloud sync is not verified; the previously observed untracked paths remain unidentified and untouched pending owner review. |
 | `E10_E2_PRODUCT_IMPLEMENTATION_COMPLETE` | **BLOCKED** | Existing coverage has partial requirements; no owner decision to redefine or accept them. |
-| `LOCAL_WORK_CAPTURED` | **BLOCKED** | App and available screenshots/receipts archived; three untracked paths in the separate main checkout remain unidentified. |
-| `ONEDRIVE_FILES_VERIFIED` | **PASS** | Local archive contents and hashes checked; this applies to the archived artifacts, not every worktree file. |
+| `LOCAL_WORK_CAPTURED` | **BLOCKED** | Three previously observed untracked paths remain unidentified; they have not been inspected or changed. |
+| `ONEDRIVE_FILES_VERIFIED` | **HISTORICAL PASS** | Earlier local archive checks apply only to that prior archive, not to the current-main artifact or every worktree file. |
 | `ONEDRIVE_CLOUD_SYNC_VERIFIED` | **BLOCKED** | No provider confirmation. |
-| `ALL_REQUIRED_PR_CI_GREEN` | **PASS** | PR #287 and PR #288 required workflows passed on their respective heads; native development builds passed for #288; planned continuous-music skips remain disclosed. |
-| `MAIN_CI_GREEN` | **PASS** | Post-merge workflows on `de756a7730b576ec55e8f6afe45287d91faed50d` succeeded; planned skip remains disclosed. |
-| `DEVELOPMENT_ARTIFACT_READY` | **PASS** | Verified owner-inspection ZIP is in the local OneDrive-backed archive. |
-| `READY_FOR_OWNER_ACCEPTANCE` | **PASS** | The app is available for owner-run local review; no human acceptance is claimed. |
+| `ALL_REQUIRED_PR_CI_GREEN` | **PASS WITH QUALIFICATION** | PR #290 jobs that ran passed; its macOS PR build was cancelled during merge and conditional continuous music validation was skipped. The later current-main native build passed on all three platforms. |
+| `MAIN_CI_GREEN` | **PASS** | Post-merge checks on `2c40db7b3c528f22675fb2216daf498d59086a2d` succeeded; conditional continuous music validation was skipped. The current-main native build passed on macOS, Windows, and Ubuntu. |
+| `DEVELOPMENT_ARTIFACT_READY` | **PASS** | Current-main development artifact is preserved privately for owner inspection, not publicly published; see source commit and build workflow above. |
+| `READY_FOR_OWNER_ACCEPTANCE` | **PASS** | Technical evidence is available for owner review; no human product, music, accessibility, translation, publication, or release acceptance is claimed. |
 
-## Local verification
+## Historical local verification
+
+The following results were recorded during earlier implementation/PR work.
+They are not reruns for this documentation-only status update and do not imply
+human or music-domain approval.
 
 | Command | Result |
 |---|---|
@@ -140,18 +148,20 @@ No version bump, release tag, or public artifact was created.
 | `python3 -B scripts/run_knowledge_benchmark.py --scope publication` | PASS, 3/3 |
 | `python3 -B scripts/render_reviewed_progressions.py --check` | PASS |
 | `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest tests.test_glide_ecosystem.GlideEcosystemDesktop.test_guided_composition_scroll_harmony_and_polyphonic_keyboard tests.test_desktop_project_workflow tests.test_midi_export_service tests.test_midi_golden_fixtures -q` | PASS, 85 tests |
-| `python3 -B scripts/verify_macos_dev_app.py /tmp/STEPS-E10C-final-committed-head/dist/STEPS-Dev.app` | PASS |
-| `python3 -B scripts/verify_macos_dev_app.py /tmp/STEPS-E10G-zip-verify/STEPS-Dev.app` | PASS |
 | `python3 -B scripts/check_documentation_consistency.py --check` | PASS |
 | `git diff --check` | PASS |
-| `git diff --quiet HEAD origin/main` | PASS at base `6266e0b`; confirmed the starting tree matched main before report-only changes |
-| `python3 -m json.tool FILE_INVENTORY.json` (from the private archive root) | PASS |
+| `STEPS_REQUIRE_DESKTOP_TK=1 python3 -B -m unittest discover -s tests -p 'test_*.py'` | PASS, 1,196 tests, 7 skipped (recorded for PR #290 in the linked E10-C/D coverage report) |
+
+The PR #290 local verification also recorded the Glide integration-manifest
+check, Shell and Bento self-tests (16/16 each), and locale JSON checks as
+passing. An independent read-only review of the #290 diff found no significant
+issues, but did not test the PR head directly.
 
 ## Open owner and human reviews
 
 - Confirm OneDrive cloud sync through the provider UI.
-- Review the three untracked paths in the separate main checkout and decide how
-  to preserve or integrate them; review the untouched Glide-contract change.
+- Identify and review the three previously observed untracked paths; they
+  remain untouched. Review the separately preserved Glide-contract change.
 - Decide whether the E10-E.2 partial product areas are acceptable or provide
   concrete UX requirements for a bounded follow-up.
 - Complete OA-0037's independent music review. OA-0038 / issue [#151](https://github.com/n05a-design/steps/issues/151)
