@@ -68,9 +68,10 @@ music validation job was skipped, not passed.
 The current-main native development build [47417850500](https://github.com/n05a-design/steps/actions/runs/47417850500)
 completed successfully on `2c40db7b3c528f22675fb2216daf498d59086a2d` for
 macOS (`145338244512`), Windows (`145338245066`), and Ubuntu
-(`145338245085`). No pull requests are currently open. These integration and
-build results do not grant publication, product, music, accessibility,
-translation, or release approval.
+(`145338245085`). At the time of this main-status verification, before this
+documentation follow-up was opened, no pull requests were open. These
+integration and build results do not grant publication, product, music,
+accessibility, translation, or release approval.
 
 ## Historical E10-E.1 workspace and E10-E.2 product evidence
 
