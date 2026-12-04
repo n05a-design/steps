@@ -1,6 +1,6 @@
 # E10-B.1 – Integration Closure and Tempo Integrity
 
-**Status:** implementation and local verification are complete on `fix/steps-e10b-tempo-integrity`; follow-up PR [#284](https://github.com/n05a-design/steps/pull/284) is open against `main` and unmerged. The full PR matrices and three-platform development builds passed on the integrated candidate. Human acceptance remains open; no merge, release, or E10-C/D work is authorized.
+**Historical status snapshot:** this report was recorded while follow-up PR [#284](https://github.com/n05a-design/steps/pull/284) was open against `main`. PR #284 was subsequently merged on 2026-12-03 at `74f37dc660ec0b23194bd628e614475eb014d993`; E10-C/D later merged as PR #285. The original implementation, test, CI, and artifact evidence below is retained as recorded. For the current integrated state and remaining human acceptance, see the [2026-12-04 E10 status addendum](../2026-12-04/E10_PROJECT_STATUS_AND_ONEDRIVE_HANDOFF.md). No release approval is implied.
 
 ## Readiness assessment
 
