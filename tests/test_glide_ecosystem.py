@@ -326,10 +326,29 @@ class GlideEcosystemDesktop(unittest.TestCase):
                     self.assertEqual(card.logo_image.width(), card.logo_image.height())
                     self.assertEqual(card.current, key == "steps")
                     self.assertEqual(card.description_label.cget("text"), catalog.get(key).description[language])
+                    self.assertTrue(card.actions)
+                    labels = []
+                    for button in card.actions.buttons:
+                        if isinstance(button, ShellButton):
+                            labels.append(button.text)
+                        else:
+                            labels.append(button.cget("text"))
+                    self.assertIn("GitHub" if language == "en" else "GitHub", labels)
                 open_link.assert_not_called()
                 portfolio.cards["steps"].actions.buttons[0].invoke()
                 open_link.assert_called_once()
                 self.assertTrue(str(open_link.call_args.args[0]).startswith("https://"))
+                about_labels = [
+                    widget.cget("text")
+                    for widget in descendants(dialog.window)
+                    if isinstance(widget, tk.Label)
+                ]
+                if language == "en":
+                    self.assertIn("♥ AI-assisted code", about_labels)
+                    self.assertIn("♥ Human-made design", about_labels)
+                else:
+                    self.assertIn("♥ KI-unterstützter Code", about_labels)
+                    self.assertIn("♥ Menschliches Design", about_labels)
                 dialog._cancel(None)
                 self.assertFalse(dialog.window.winfo_exists())
         gallery = show_component_gallery(window)

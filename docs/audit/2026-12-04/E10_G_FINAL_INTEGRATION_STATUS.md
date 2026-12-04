@@ -2,7 +2,7 @@
 
 **Status date:** 2026-12-04
 **Repository:** `n05a-design/steps`
-**Verified `origin/main`:** `de756a7730b576ec55e8f6afe45287d91faed50d`
+**Verified `origin/main`:** `20bc0ad8393e3d044d866ef6894e6620eab57f41`
 
 This report records technical integration and local artifact evidence. It does
 not grant product, music, accessibility, translation, publication, or release
@@ -49,19 +49,25 @@ secret scan `47337679651`, and pilot review evidence `47337679460`. The
 Python workflow's continuous-music job was skipped under the existing
 post-merge condition. PR checks and post-merge checks are separate evidence;
 neither changes the open human acceptance gates listed below.
-There are currently no open PRs.
+PR [#289](https://github.com/n05a-design/steps/pull/289) was merged at
+`20bc0ad8393e3d044d866ef6894e6620eab57f41`. PR
+[#290](https://github.com/n05a-design/steps/pull/290) is currently the sole open
+PR and contains the owner-directed STEPS About/portfolio integration. This
+status does not claim publication or merge for #290.
 
 ## E10-E.1 workspace and E10-E.2 product evidence
 
-The committed Git tree in the OneDrive-backed worktree is clean at
-`de756a7730b576ec55e8f6afe45287d91faed50d`; the committed tree is identical to
-`origin/main`. Other audited work remains preserved and separate:
+The merge-resolution commit in the OneDrive-backed feature worktree is
+`22836002e3c6ff88f1f1dd6f00d09a15cab11140`; it merges current `origin/main`
+`20bc0ad8393e3d044d866ef6894e6620eab57f41` with the About/portfolio work.
+The feature changes and report corrections remain separate from `main`. Other
+audited work remains preserved and separate:
 
 | Worktree | Observed state | Handling |
 |---|---|---|
-| `docs-ueber-produktfamilie-2026-12-03` | `GLIDE_DEVELOPMENT_CONTRACT.md` remains modified; recorded SHA-256 `35de9137c42ad031ddf9c7d55ef7c4ecb123b30c68a7bc1250f3857524e494ed`. | Content was not inspected or changed. |
-| `feat-owner-composition-ux` | Clean at `6a19d4f59561cb2005038e538d2084519840ff7a`; prior audit found 37 changed paths including deletions of E10-B material. No PR exists. | Not merged or cherry-picked. |
-| Separate `main` checkout | Prior audit found three untracked paths. | Not inspected, copied, or removed in this session. Keep preserved pending owner review. |
+| `docs-ueber-produktfamilie-2026-12-03` | `GLIDE_DEVELOPMENT_CONTRACT.md` remains modified; recorded SHA-256 `35de9137c42ad031ddf9c7d55ef7c4ecb123b30c68a7bc1250f3857524e494ed`. | The six-line owner-directed About/portfolio direction was read and preserved unchanged in the source worktree; #290 owns the implementation. |
+| `feat-owner-composition-ux` | Branch tip `6a19d4f59561cb2005038e538d2084519840ff7a` is an ancestor of current `origin/main` and has no unique commits. | No separate integration or cherry-pick is needed for this branch tip. |
+| Separate `main` checkout | Prior audit found three untracked paths. | Their paths and contents remain unidentified and untouched; not inspected, copied, or removed in this session. Keep preserved pending owner review. |
 
 Guided Composition's key → chord discovery → progression path is present. The
 focused desktop regression covers preview without project mutation, explicit
