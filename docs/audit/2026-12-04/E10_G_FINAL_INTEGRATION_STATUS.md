@@ -33,6 +33,11 @@ OA-0037 remains open. E10-F Golden-Case candidates remain outside the
 canonical Golden Master. The merge does not change rights restrictions or
 human review gates.
 
+The E10-G documentation follow-up is open as PR
+[#288](https://github.com/n05a-design/steps/pull/288), head
+`f0ca5d966c1c8d26b8e67b69660fe601a1fde29e`. It is not merged; its CI was
+pending when this status was recorded. No merge authorization is claimed.
+
 ## E10-E.1 workspace and E10-E.2 product evidence
 
 The current OneDrive-backed worktree is clean at
@@ -96,7 +101,7 @@ No version bump, release tag, or public artifact was created.
 | `LOCAL_WORK_CAPTURED` | **BLOCKED** | App and available screenshots/receipts archived; three untracked paths in the separate main checkout remain unidentified. |
 | `ONEDRIVE_FILES_VERIFIED` | **PASS** | Local archive contents and hashes checked; this applies to the archived artifacts, not every worktree file. |
 | `ONEDRIVE_CLOUD_SYNC_VERIFIED` | **BLOCKED** | No provider confirmation. |
-| `ALL_REQUIRED_PR_CI_GREEN` | **PASS** | PR #287 required workflows passed; planned continuous-music skip is not a pass. |
+| `ALL_REQUIRED_PR_CI_GREEN` | **BLOCKED** | PR #287 required workflows passed; PR #288 checks were pending at this report's cutoff. The planned continuous-music skip is not a pass. |
 | `MAIN_CI_GREEN` | **PASS** | All recorded post-merge workflows succeeded; planned skip remains disclosed. |
 | `DEVELOPMENT_ARTIFACT_READY` | **PASS** | Verified owner-inspection ZIP is in the local OneDrive-backed archive. |
 | `READY_FOR_OWNER_ACCEPTANCE` | **PASS** | The app is available for owner-run local review; no human acceptance is claimed. |
