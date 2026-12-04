@@ -1,5 +1,16 @@
 # Offene Evidenz und historische Bestandsaufnahme
 
+## E10-F: Dark-Harmony-Quellen- und Coverage-Abgleich (2026-12-04)
+
+Der E10-F-Abgleich erfasst bestehende Harmonisch-Moll-, Sekundärdominant-,
+sekundär verminderte und Neapolitan-Kandidaten, grenzt diese von
+Funktionsinterpretation und freigegebenem Lehrinhalt ab und ergänzt die
+Quellen-/Rechtsnachweise. `CLAIM-016` bleibt `REVIEW_REQUIRED`; die neuen
+`CLAIM-067`–`CLAIM-069` sind ebenfalls offen und erfordern unabhängige
+Musikfachprüfung. Die Golden-Case-Vorschläge bleiben außerhalb des Masters.
+[Coverage, Quellen und Review-Gates](E10-F_DARK_HARMONY_COVERAGE_AND_SOURCE_REVIEW.md)
+· [Golden-Case-Kandidaten](../../knowledge/research/golden_cases/E10-F_DARK_HARMONY_CANDIDATES.md).
+
 ## E10-C/D: Dark Harmony und erweiterte Beziehungen (2026-12-03)
 
 Der [E10-C/D-Abgleich](../../docs/audit/2026-12-03/E10-C_D_CHORD_FILES_COVERAGE_AND_GUIDED_UX.md)

@@ -1,8 +1,9 @@
 # E10-C/D: Dark Harmony and Relationship Review Gap
 
 **Status:** `REVIEW_REQUIRED`; no new harmony claim or rule is approved by this
-record. **Observed baseline:** `main` at
-`74f37dc660ec0b23194bd628e614475eb014d993` (2026-12-03).
+record. **E10-C/D baseline:** `74f37dc660ec0b23194bd628e614475eb014d993`
+(2026-12-03). **Latest audited baseline:** `36c1eda38f8c4b7684371e080ed21e631337197c`
+(2026-12-04).
 
 ## What exists
 
@@ -28,9 +29,10 @@ independent music-theory acceptance.
 
 - `knowledge/sources/MUSIC_SOURCE_CLAIM_REGISTER.csv` records CLAIM-016
   (harmonic-minor mode-family statement) as `REVIEW_REQUIRED`, not approved.
-- A targeted search of the current claim register found no matching reviewed
-  claim for secondary diminished chords or the Neapolitan sixth. Do not infer
-  approval from an implementation or from a source mention elsewhere.
+- E10-F added proposed records `CLAIM-067`–`CLAIM-069` for harmonic-minor
+  scale-form distinction, secondary diminished context, and classical
+  Neapolitan scope. All remain `REVIEW_REQUIRED`; human review is outstanding.
+  Do not infer approval from the implementation or source inspection.
 - The local technical-support entry for `How to use chord files.txt`
   (inventory ID `F00621`, SHA-256
   `0615e69f0a5a5bc15bc386ba1380e9ddfaced8254871639972e5192526a91a2a`) is
@@ -61,3 +63,7 @@ independent music-theory acceptance.
 Related open work remains tracked by OA-0037 (knowledge review), OA-0038
 (desktop MVP acceptance), and OA-0039 (localization/accessibility acceptance)
 in the [canonical task register](../../docs/operations/OFFENE_ARBEITSAUFFORDERUNGEN.md).
+
+The current source and coverage review is
+[E10-F](E10-F_DARK_HARMONY_COVERAGE_AND_SOURCE_REVIEW.md); candidate Golden
+Cases remain separate from the canonical master.

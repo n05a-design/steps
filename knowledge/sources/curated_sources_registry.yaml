@@ -749,3 +749,16 @@ sources:
   reference_url: https://w1files.solucaoatrio.net.br/atrio/ufrj-pee_upl/THESIS/10004396/tese_versao_final_1_20240730145745648.pdf
   reference_locator: "COPPE/UFRJ dissertation, pp. 42 and 45, Figure 2.17"
   usage_notes: "Bibliographic link for research. No third-party text or media bundled."
+
+- id: "SRC-0052"
+  title: "Music Theory for the 21st-Century Classroom"
+  authors: ["Robert Hutchinson"]
+  year: 2017
+  publisher: "University of Puget Sound"
+  evidence_class: "E2_STANDARD_TEXTBOOK"
+  assigned_domains: ["M03", "M05"]
+  reference_url: https://musictheory.pugetsound.edu/mt21c/
+  reference_locator: "Official online edition; stable source commit 6c761d3dba23af92cba35001c852aac04ae99a5f; §§3.1, 7.3, 17.3, 18.1–18.2, 20.1–20.2"
+  retrieved_at: "2026-12-04"
+  rights_status: "approved"
+  usage_notes: "Official site states GNU Free Documentation License 1.2 or later; rights review also recorded in docs/audit/rights_audit/license_findings.csv (FIND-002). Bibliographic reference only for E10-F; no text or media copied. Local PDF F01050 remains a distinct RESTRICTED_LOCAL/PARTIAL item."
