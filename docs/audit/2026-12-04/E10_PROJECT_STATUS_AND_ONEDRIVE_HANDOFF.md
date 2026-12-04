@@ -2,7 +2,12 @@
 
 **Status date:** 2026-12-04
 **Repository:** `n05a-design/steps`
-**Verified `origin/main`:** `111a3ee78fc4610e35d936c3e69561737e78d3d3`
+**Main SHA for this snapshot:** `111a3ee78fc4610e35d936c3e69561737e78d3d3`
+
+This records the first 2026-12-04 status snapshot. It was superseded after
+E10-F PR #287 merged. See the [E10-G final integration status](E10_G_FINAL_INTEGRATION_STATUS.md)
+for the current main SHA, post-merge CI, local artifact, worktree state, and
+remaining acceptance gates.
 
 This addendum updates the present-tense integration status without rewriting the
 dated E10-A/B/B.1/C-D implementation and validation records. It does not grant
