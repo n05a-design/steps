@@ -32,20 +32,44 @@ permissions:
 jobs:
   continuous-music-validation:
     name: Continuous music validation
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Pull requests always receive a terminal result: relevant changes run the
+    # pr profile plus the stateful Hypothesis tests, other changes report
+    # NOT_APPLICABLE explicitly instead of being skipped.
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - name: Run technical music validation
+      - name: Decide whether the change touches musical behaviour
+        id: scope
         env:
-          AUDIT_PROFILE: ${{ inputs.profile || 'nightly' }}
-          AUDIT_SEED: ${{ inputs.seed }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python -B scripts/music_validation_scope.py --base "$BASE_SHA" --head HEAD \
+            --json-out "$RUNNER_TEMP/musical-validation-scope.json" >> "$GITHUB_OUTPUT"
+      - name: Report not applicable
+        if: steps.scope.outputs.relevant != 'true'
+        run: |
+          echo "Continuous music validation: NOT_APPLICABLE (no musical source, knowledge, schema or test path changed)."
+          cp "$RUNNER_TEMP/musical-validation-scope.json" "$RUNNER_TEMP/musical-validation.json"
+      - name: Run technical music validation
+        if: steps.scope.outputs.relevant == 'true'
+        env:
+          AUDIT_PROFILE: ${{ inputs.profile || (github.event_name == 'pull_request' && 'pr') || 'nightly' }}
+          AUDIT_SEED: ${{ inputs.seed || '20261121' }}
           AUDIT_CASE: ${{ inputs.case }}
         run: |
           set -euo pipefail
@@ -61,13 +85,17 @@ jobs:
           python -B scripts/audit_randomized_music.py "${args[@]}" \
             --json-out "$RUNNER_TEMP/musical-validation.json"
       - name: Install isolated stateful test dependencies
-        if: github.event_name == 'schedule'
+        if: >-
+          github.event_name == 'schedule' ||
+          (github.event_name == 'pull_request' && steps.scope.outputs.relevant == 'true')
         run: |
           python -m venv "$RUNNER_TEMP/music-test-venv"
           "$RUNNER_TEMP/music-test-venv/bin/python" -m pip install --require-hashes --only-binary=:all: \
             -r scripts/music-audit-stateful-requirements.txt
       - name: Run stateful music and history tests
-        if: github.event_name == 'schedule'
+        if: >-
+          github.event_name == 'schedule' ||
+          (github.event_name == 'pull_request' && steps.scope.outputs.relevant == 'true')
         env:
           HYPOTHESIS_STORAGE_DIRECTORY: ${{ runner.temp }}/music-hypothesis
         run: |
@@ -108,6 +136,7 @@ jobs:
             ${{ runner.temp }}/musical-validation.json
             ${{ runner.temp }}/music-stateful.log
             ${{ runner.temp }}/music-mutations.json
+            ${{ runner.temp }}/musical-validation-scope.json
           if-no-files-found: error
 
   external-music-validation:
