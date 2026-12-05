@@ -1,5 +1,17 @@
 # Offene Evidenz und historische Bestandsaufnahme
 
+## E11-B8: Dark-Harmony-Prüfpaket (2026-12-05)
+
+Das Prüfpaket ordnet Harmonisch Moll, sekundäre verminderte Akkorde,
+Neapolitaner, erweiterte Dominantketten und den Akkord-Skalen-Bezug je einem
+Wissensbereich, Codeanker und Abnahmevorschlag zu. Es ergänzt die Quellen
+`SRC-0053`–`SRC-0058` (nur Links), die offenen `CLAIM-070`–`CLAIM-075`, 14
+Golden-Case-Kandidaten außerhalb des Masters und sechs Befunde F-B8-01 bis
+F-B8-06 zur Musikfachprüfung. `CLAIM-016` und `CLAIM-067`–`CLAIM-069` bleiben
+gesperrt; nichts wird in der Oberfläche sichtbar.
+[Prüfpaket](E11-B8_DARK_HARMONY_REVIEW_PACKAGE.md)
+· [Kandidaten](../../knowledge/research/golden_cases/E11-B8_DARK_HARMONY_CANDIDATES.json).
+
 ## E10-F: Dark-Harmony-Quellen- und Coverage-Abgleich (2026-12-04)
 
 Der E10-F-Abgleich erfasst bestehende Harmonisch-Moll-, Sekundärdominant-,
