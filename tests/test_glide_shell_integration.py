@@ -102,6 +102,7 @@ class TestGlideShellIntegration(unittest.TestCase):
             [sys.executable, "-B", "-m", "glide_bento.selftest"],
             cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
             errors="replace", timeout=180, check=False,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
         text = result.stdout + result.stderr
         if "[SKIP] Tk-Oberfl" in text and not require_tk:
