@@ -42,6 +42,16 @@ class MusicValidationScopeTest(unittest.TestCase):
             printed.assert_called_once_with("relevant=true")
             self.assertTrue(json.loads(report.read_text(encoding="utf-8"))["relevant"])
 
+    def test_workflow_checks_out_full_history_for_the_scope_diff(self):
+        # A conditional expression such as ``cond && 0 || 1`` evaluates to 1
+        # because 0 is falsy; the base commit is then missing and the scope
+        # step fails closed instead of reporting NOT_APPLICABLE.
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows"
+                    / "python-tests.yml").read_text(encoding="utf-8")
+        job = workflow.split("continuous-music-validation:", 1)[1]
+        checkout = job.split("- uses: actions/setup-python", 1)[0]
+        self.assertIn("fetch-depth: 0\n", checkout)
+
 
 if __name__ == "__main__":
     unittest.main()
