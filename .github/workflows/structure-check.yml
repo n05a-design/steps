@@ -1,6 +1,9 @@
 name: Repository structure
 on:
+  # Pushes are limited to main so a PR head shows exactly one `structure` check
+  # (from the pull_request event); feature branches are covered by their PR.
   push:
+    branches: [ main ]
     paths:
       - 'README.md'
       - 'AGENTS.md'
@@ -13,19 +16,9 @@ on:
       - 'tests/**'
       - '.agents/**'
       - '.github/workflows/structure-check.yml'
+  # Every pull request gets a terminal result so this job can be a required check.
   pull_request:
-    paths:
-      - 'README.md'
-      - 'AGENTS.md'
-      - 'pyproject.toml'
-      - 'docs/**'
-      - 'knowledge/**'
-      - 'schemas/**'
-      - 'src/**'
-      - 'tools/**'
-      - 'tests/**'
-      - '.agents/**'
-      - '.github/workflows/structure-check.yml'
+    branches: [ main ]
 jobs:
   structure:
     runs-on: ubuntu-latest

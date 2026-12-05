@@ -79,3 +79,6 @@ state:
   - name: owner-action
     color: "e99695"
     description: "Requires a repository owner decision or GitHub setting"
+  - name: defect
+    color: "b60205"
+    description: "Technical defect with a stable ID in the title; private acceptance register stays offline"

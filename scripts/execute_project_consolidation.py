@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import csv
 
-AUDIT_DIR = os.path.join(os.environ.get("LOCALAPPDATA", r"C:\Users\Timvo\AppData\Local"), "StepsAudit", "20261111T2235_ArchiveAndConsolidation")
+AUDIT_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.join(os.path.expanduser("~"), "AppData", "Local")), "StepsAudit", "20261111T2235_ArchiveAndConsolidation")
 os.makedirs(AUDIT_DIR, exist_ok=True)
 ARCHIVE_MANIFESTS_DIR = os.path.join("archive", "manifests")
 os.makedirs(ARCHIVE_MANIFESTS_DIR, exist_ok=True)

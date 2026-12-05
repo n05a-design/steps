@@ -269,7 +269,7 @@ def write_agent_work():
 
 Der Assistent agierte nicht nur reaktiv, sondern erbrachte wesentliche eigenständige ingenieurtechnische Leistungen:
 1. **Erkennung des BOM-Fehlers:** Eigenständige Diagnose des `KeyError: 'error_id'` bei Excel-modifizierten UTF-8 CSVs und programmgesteuerte Bereinigung aller Dateien.
-2. **Mathematische Stimmführungsoptimierung:** Entwurf des kombinatorischen Optimierungsalgorithmus [`optimize_smooth_voice_leading`](file:///C:/Users/Timvo/OneDrive/Github/steps/src/steps/progression/voice_leading.py), der globale $L_1$-Minima ohne Stimmkreuzung in $<1\\text{ ms}$ berechnet.
+2. **Mathematische Stimmführungsoptimierung:** Entwurf des kombinatorischen Optimierungsalgorithmus [`optimize_smooth_voice_leading`](../../src/steps/progression/voice_leading.py), der globale $L_1$-Minima ohne Stimmkreuzung in $<1\\text{ ms}$ berechnet.
 3. **Fail-Closed Sicherheitsarchitektur:** Entwicklung der SHA-256-Bindung für historische Secret-Scanner-Baselines, um Code-Tampering zuverlässig abzuwehren.
 4. **Parser-Kollisionsbehebung:** Identifikation und Behebung des RegEx-Konflikts zwischen deutschen Notenbezeichnungen (`Es`, `As`) und englischen Akkordsymbolen (`Csus4`).
 """

@@ -11,7 +11,7 @@ import time
 import json
 import csv
 
-AUDIT_DIR = os.path.join(os.environ.get("LOCALAPPDATA", r"C:\Users\Timvo\AppData\Local"), "StepsAudit", "20261111T2200_MasterAuditV2")
+AUDIT_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.join(os.path.expanduser("~"), "AppData", "Local")), "StepsAudit", "20261111T2200_MasterAuditV2")
 os.makedirs(AUDIT_DIR, exist_ok=True)
 
 def write_doc(filename, content):
@@ -30,7 +30,7 @@ def generate_01():
 
 **Projekt:** STEPS – Modulares Musiktheorie- und Kompositionssystem  
 **Repository:** `https://github.com/n05a-design/steps`  
-**Lokaler Prüfpfad:** `C:\\Users\\Timvo\\OneDrive\\Github\\steps`  
+**Lokaler Prüfpfad:** `<OneDrive>\\Github\\steps`  
 **Prüfdatum:** 11. November 2026  
 **Prüfteam:** Antigravity Autonomous Systems & Computational Musicology Audit Team  
 **Audit-Typ:** Umfassender System- und Qualitätsaudit (nicht-destruktiv)  

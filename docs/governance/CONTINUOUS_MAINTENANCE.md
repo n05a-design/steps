@@ -25,6 +25,7 @@ For each pull request, assess the domains below. Update only affected sources of
 3. Before merge, verify the diff, changed-file list, relative links and generated artifacts; report every relevant test command and result, plus `NOT_RUN` checks.
 4. Merge requires the repository's configured human approval and status checks. Agents do not merge to `main`, bypass checks, or claim that repository settings are enabled without observing them.
 5. After merge, the repository owner or an explicitly authorized integration may update issue/project status and publish the wiki. Do not run write-side actions from untrusted pull-request code.
+6. Technical defects are tracked as GitHub issues labeled `defect`, with the stable original defect ID in the title (`[ID] short technical description`). The issue tracker is the only technical defect register; do not add a parallel Markdown table. The owner's complete acceptance register stays private and offline (no screenshots, local paths, personal assessments or acceptance decisions in issues).
 
 ## 3. Documentation and localization lifecycle
 
