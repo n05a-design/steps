@@ -29,7 +29,7 @@ def write_main_handover_doc():
 ---
 
 ## 1. Metadaten und dokumentierter Quellenstand
-- **Quellensysteme:** Lokales Git-Repository `C:\\Users\\Timvo\\OneDrive\\Github\\steps`, Remote GitHub Repository `n05a-design/steps`, vollständiges Chat-Transkript `transcript.jsonl` (40 USER_INPUT Schritte, 2149 PLANNER_RESPONSE Schritte).
+- **Quellensysteme:** Lokales Git-Repository `<OneDrive>\\Github\\steps`, Remote GitHub Repository `n05a-design/steps`, vollständiges Chat-Transkript `transcript.jsonl` (40 USER_INPUT Schritte, 2149 PLANNER_RESPONSE Schritte).
 - **Auditierte Dateien:** 3.947 Dateien im Master-Bestandsinventar erfasst.
 - **Aktiver Quellstand:** Commit `fe66637` auf Branch `feat/steps-phase5-1-theory-core-hardening`.
 
@@ -153,8 +153,8 @@ def write_source_index():
 
 | Quellen-ID | Typ | Pfad / Referenz | Inhalt / Abdeckung | Zugriffsstatus |
 |---|---|---|---|:---:|
-| `SRC-001` | Transkript | `C:\\Users\\Timvo\\.gemini\\antigravity\\brain\\...\\transcript.jsonl` | 40 USER_INPUT Schritte, 2149 Planner-Antworten | Vollständig ausgewertet |
-| `SRC-002` | Git Repo | `C:\\Users\\Timvo\\OneDrive\\Github\\steps` | Vollständige Git-Historie, Branches, Commits | Vollständig ausgewertet |
+| `SRC-001` | Transkript | `~\\.gemini\\antigravity\\brain\\...\\transcript.jsonl` | 40 USER_INPUT Schritte, 2149 Planner-Antworten | Vollständig ausgewertet |
+| `SRC-002` | Git Repo | `<OneDrive>\\Github\\steps` | Vollständige Git-Historie, Branches, Commits | Vollständig ausgewertet |
 | `SRC-003` | Remote Git | `https://github.com/n05a-design/steps` | GitHub Actions, Pull Requests #4, #5, #6 | Verifiziert |
 | `SRC-004` | Paket-Code | `src/steps/theory/`, `src/steps/progression/` | Reiner Python-Theoriekern (6 Module) | Vollständig auditiert |
 | `SRC-005` | Test-Suiten | `tests/` | 90 Unittests (Theory, Progression, Golden, Secret, Structure) | 100% PASS |
@@ -233,7 +233,7 @@ def write_next_agent_startprompt():
 Du übernimmst die Weiterentwicklung des Open-Source-Projekts STEPS als leitender Softwarearchitekt und Python-Entwickler.
 
 ## 1. Projekt-Kontext & Aktueller Stand
-- **Repository:** https://github.com/n05a-design/steps (lokal: C:\\Users\\Timvo\\OneDrive\\Github\\steps)
+- **Repository:** https://github.com/n05a-design/steps (lokal: <OneDrive>\\Github\\steps)
 - **Aktueller Branch:** `feat/steps-phase5-1-theory-core-hardening` (Commit `fe66637`)
 - **Aktueller Stand:** Der Headless-Musiktheorie- und Progressionskern in `src/steps/theory/` und `src/steps/progression/` ist fertiggestellt und mit 115 Tests zu 100 % grün verifiziert.
 - **Vollständige Übergabemappe:** Konsultiere vor jeglicher Änderung das Verzeichnis `AI_CONTEXT_HANDOVER/` (Hauptdokument: `00_PROJECT_CONTEXT_HANDOVER.md`).

@@ -19,9 +19,9 @@ from datetime import datetime
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUT_DIR = os.path.join(REPO_ROOT, "AI_CONTEXT_HANDOVER")
-TRANSCRIPT_PATH = r"C:\Users\Timvo\.gemini\antigravity\brain\b744fb20-9665-4dda-ad3a-675b8210adfa\.system_generated\logs\transcript.jsonl"
-TRANSCRIPT_FULL_PATH = r"C:\Users\Timvo\.gemini\antigravity\brain\b744fb20-9665-4dda-ad3a-675b8210adfa\.system_generated\logs\transcript_full.jsonl"
-ARTIFACT_DIR = r"C:\Users\Timvo\.gemini\antigravity\brain\b744fb20-9665-4dda-ad3a-675b8210adfa"
+TRANSCRIPT_PATH = os.path.expanduser(r"~\.gemini\antigravity\brain\b744fb20-9665-4dda-ad3a-675b8210adfa\.system_generated\logs\transcript.jsonl")
+TRANSCRIPT_FULL_PATH = os.path.expanduser(r"~\.gemini\antigravity\brain\b744fb20-9665-4dda-ad3a-675b8210adfa\.system_generated\logs\transcript_full.jsonl")
+ARTIFACT_DIR = os.path.expanduser(r"~\.gemini\antigravity\brain\b744fb20-9665-4dda-ad3a-675b8210adfa")
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 

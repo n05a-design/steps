@@ -5,7 +5,7 @@ import csv
 import hashlib
 from datetime import datetime
 
-LOCALAPPDATA = os.environ.get('LOCALAPPDATA', r'C:\Users\Timvo\AppData\Local')
+LOCALAPPDATA = os.environ.get('LOCALAPPDATA', os.path.join(os.path.expanduser('~'), 'AppData', 'Local'))
 AUDIT_DIR = os.path.join(LOCALAPPDATA, 'StepsAudit', '20261111T1800_Phase4_15')
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 RESEARCH_DIR = os.path.join(REPO_ROOT, 'knowledge', 'research')

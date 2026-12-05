@@ -154,7 +154,7 @@ Gegenprüfung überholt; die menschliche Freigabe bleibt weiterhin offen.
 ### Umfang und Nachweisgrenze
 
 Auf Hinweis des Auftraggebers wurde zusätzlich die Ablage unter
-`C:/Users/Timvo/OneDrive/Github` inventarisiert: der primäre STEPS-Checkout und alle
+`<OneDrive>/Github` inventarisiert: der primäre STEPS-Checkout und alle
 zehn dort vorhandenen `steps-fable-*`-Ordner. Sieben dieser Fable-Ordner enthalten
 in dieser lokalen Windows-Ablage keine Dateien. Die drei befüllten Fable-Ordner
 enthalten Projekt-/Auditstände; ihre PDF-/HTML-Dateinamen und Dateigrößen lieferten

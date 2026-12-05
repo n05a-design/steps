@@ -178,5 +178,39 @@ class DocumentationConsistencyTraceabilityTest(unittest.TestCase):
             self.assertEqual(seen, set(registry["required_cli_flags_ps1_parity"]))
 
 
+
+# Fixture paths are assembled at runtime so this file passes its own guard.
+MAC_HOME = "/" + "Users/"
+LINUX_HOME = "/" + "home/"
+WIN_HOME = "C:" + "\\Users\\"
+
+
+class TestPrivatePathGuard(unittest.TestCase):
+    def findings(self, files):
+        return doc_check.private_path_findings(list(files), files.__getitem__)
+
+    def test_inserted_local_user_paths_fail(self):
+        files = {
+            "docs/note.md": f"Bundle: `{MAC_HOME}alice/Library/STEPS/app`\n",
+            "scripts/tool.py": f'ROOT = r"{WIN_HOME}Bob\\OneDrive"\n',
+            "docs/linux.md": f"see {LINUX_HOME}carol/steps\n",
+        }
+        findings = self.findings(files)
+        self.assertEqual(len(findings), 3)
+        self.assertTrue(all("absolute local user path" in item for item in findings))
+
+    def test_placeholders_and_preserved_history_pass(self):
+        files = {
+            "docs/note.md": f"`~/Library/Application Support/STEPS/` and `{MAC_HOME}<name>/` and {LINUX_HOME}runner/work\n",
+            "tests/test_paths.py": f'Path("{WIN_HOME}test/AppData") ; Path("{LINUX_HOME}tester")\n',
+            "archive/old.md": f"{MAC_HOME}alice/steps\n",
+            "docs/audits/2026-11-19-reconciliation/01-local-git-inventory.txt": f"{MAC_HOME}alice/x\n",
+            "assets/logo.png": f"{MAC_HOME}alice/binary\n",
+        }
+        self.assertEqual(self.findings(files), [])
+
+    def test_current_checkout_has_no_private_paths(self):
+        self.assertEqual(doc_check.check_private_paths(ROOT), [])
+
 if __name__ == "__main__":
     unittest.main()

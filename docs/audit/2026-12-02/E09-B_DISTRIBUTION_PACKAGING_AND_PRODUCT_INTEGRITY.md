@@ -55,16 +55,16 @@ The macOS executable hash is SHA-256. The ZIP is a separate archive hash and is 
 - Source commit: `a667b92442624291b78578f06c9b134f0d06dbb8`; tracked source clean.
 - Build timestamp: `2026-12-02 12:49:40 +0100`.
 - Archive size: `12,849,319` bytes; app bundle size: approximately `31 MB`.
-- Durable local bundle: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app`
-- Durable local archive: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev-macos-arm64.zip`
-- Receipt: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev-build-receipt.json`
+- Durable local bundle: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app`
+- Durable local archive: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev-macos-arm64.zip`
+- Receipt: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev-build-receipt.json`
 - App Bundle ID: `de.n05a.steps.dev`; 39 allowlisted runtime resources and four license notices.
 - The license notices are added before the bundle receives an ad-hoc signature. Signature verification passed both in the staged bundle and after extracting the final ZIP. This is not Developer ID signing or notarization.
 
 ## D. Native App
 
 - The existing macOS bundle pipeline was used rather than replacing the packaging system.
-- Actual package start path: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app`
+- Actual package start path: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app`
 - The final bundle was opened with `--language de`; the packaged process was confirmed running.
 - Automated isolated package smoke passed without `PYTHONPATH` or repository checkout access.
 - Ten Golden MIDI files and six DAW import probes are copied to the durable acceptance folder; all existing SHA-256 manifests pass.
@@ -107,9 +107,9 @@ The macOS executable hash is SHA-256. The ZIP is a separate archive hash and is 
 
 ## H. Owner acceptance pack
 
-- Checklist: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/OWNER_ACCEPTANCE.md`
-- Golden MIDI: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/Golden_MIDI/`
-- DAW protocol and six probes: `/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/DAW_Import_Protocol/`
-- Start command: `open "/Users/shaye/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app" --args --language de`
+- Checklist: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/OWNER_ACCEPTANCE.md`
+- Golden MIDI: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/Golden_MIDI/`
+- DAW protocol and six probes: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/DAW_Import_Protocol/`
+- Start command: `open "~/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app" --args --language de`
 
 The next action is the owner's ten-step app and DAW acceptance. Keep the local feature branch unpushed until a separate push/PR decision is authorized.

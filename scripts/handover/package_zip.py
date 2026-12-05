@@ -9,7 +9,7 @@ import shutil
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HANDOVER_DIR = os.path.join(REPO_ROOT, "AI_CONTEXT_HANDOVER")
-ARTIFACT_DIR = r"C:\Users\Timvo\.gemini\antigravity\brain\b744fb20-9665-4dda-ad3a-675b8210adfa"
+ARTIFACT_DIR = os.path.expanduser(r"~\.gemini\antigravity\brain\b744fb20-9665-4dda-ad3a-675b8210adfa")
 
 ZIP_NAME_USER = "Antigravity Steps Bericht.zip"
 ZIP_NAME_SPEC = "AI_CONTEXT_HANDOVER.zip"

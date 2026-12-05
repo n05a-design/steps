@@ -21,6 +21,28 @@ STATUS_DOCUMENTS = (
 )
 SHA_RE = re.compile(r"\b[0-9a-f]{40}\b")
 
+# Absolute home-directory paths reveal local account names in this public
+# repository. Placeholder accounts used by tests and examples stay allowed.
+PRIVATE_PATH_RE = re.compile(
+    r"(?:/Users/|/home/|\b[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2})([A-Za-z0-9._-]+)"
+)
+PLACEHOLDER_ACCOUNTS = frozenset({
+    "example", "runner", "test", "tester", "user", "username", "your_user", "name", "me",
+})
+PRIVATE_PATH_SUFFIXES = (".md", ".py", ".json", ".txt", ".csv", ".tsv", ".yml", ".yaml", ".toml")
+# Dated originals and evidence keep their bytes (AGENTS.md: preservation-first).
+# They are reported to the owner instead of being rewritten.
+PRIVATE_PATH_PRESERVED = (
+    "archive/",
+    "source_archive/",
+    "docs/project/Archiv/",
+    "docs/project/Technische Auswertung/",
+    "docs/audits/2026-11-19-reconciliation/",
+    "docs/governance/glide/upstream/",
+    "manifests/html_markdown_migration.csv",
+    "research/STEPS_Bibliothek/",
+)
+
 
 def git(*args: str, root: Path = ROOT) -> str:
     return subprocess.run(
@@ -242,6 +264,29 @@ def check_traceability_registry(
     return findings
 
 
+def private_path_findings(paths, read_text) -> list[str]:
+    """Return absolute local home paths outside the preserved historical areas."""
+    findings: list[str] = []
+    for relative in paths:
+        if not relative.endswith(PRIVATE_PATH_SUFFIXES) or relative.startswith(PRIVATE_PATH_PRESERVED):
+            continue
+        try:
+            text = read_text(relative)
+        except (OSError, UnicodeDecodeError):
+            continue
+        for number, line in enumerate(text.splitlines(), 1):
+            for match in PRIVATE_PATH_RE.finditer(line):
+                if match.group(1).lower() not in PLACEHOLDER_ACCOUNTS:
+                    findings.append(f"{relative}:{number}: absolute local user path; use a placeholder")
+                    break
+    return findings
+
+
+def check_private_paths(root: Path = ROOT) -> list[str]:
+    paths = git("ls-files", root=root).splitlines()
+    return private_path_findings(paths, lambda relative: (root / relative).read_text(encoding="utf-8"))
+
+
 def check() -> int:
     head = git("rev-parse", "HEAD")
     findings: list[str] = []
@@ -278,6 +323,7 @@ def check() -> int:
         findings.append("README.de.md contradicts the implemented i18n catalogs")
 
     findings.extend(check_traceability_registry(ROOT))
+    findings.extend(check_private_paths(ROOT))
 
     if findings:
         print("DOCUMENTATION CONSISTENCY FAIL")
@@ -297,6 +343,7 @@ def check() -> int:
         f" {len(seen)} references across {len(STATUS_DOCUMENTS)} active status documents"
     )
     print("Traceability registry & AST/CLI parity: PASS")
+    print("No absolute local user paths outside preserved historical areas: PASS")
     return 0
 
 

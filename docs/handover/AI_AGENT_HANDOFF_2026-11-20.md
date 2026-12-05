@@ -133,7 +133,7 @@ open.
 
 ## Git state
 
-- Worktree: `/Users/shaye/Library/CloudStorage/OneDrive-Persönlich/Github/copilot-worktrees/steps/design-shaye-studious-fortnight`
+- Worktree: `<OneDrive>/Github/copilot-worktrees/steps/design-shaye-studious-fortnight`
 - Branch: `fix/desktop-mvp-follow-up`
 - HEAD: `ef62a91b69dff600850b0944e97327fcd7da1c92`
 - Remote branch: `origin/fix/desktop-mvp-follow-up`

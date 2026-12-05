@@ -3,7 +3,7 @@
 
 **Projekt:** STEPS – Musikalische Wissensbibliothek & Theorie-Kern  
 **Repository:** `https://github.com/n05a-design/steps`  
-**Lokaler Pfad:** `C:\Users\Timvo\OneDrive\Github\steps`  
+**Lokaler Pfad:** `<OneDrive>\Github\steps`  
 **Branch:** `feat/steps-knowledge-master-audit-and-expansion`  
 **Commit-Basis:** `422ec962650e19a60b8c58520ea039a99c3befcb`  
 **Datum:** 11. November 2026  
