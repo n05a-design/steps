@@ -12,16 +12,14 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, Literal, Optional, Tuple
+from typing import Dict, Literal, Optional
 
-from .chord import ChordDefinition, parse_chord
+from .chord import ChordDefinition
 from .exceptions import (
-    ChordConstructionError,
     MusicTheoryError,
     ScaleConstructionError,
 )
 from .pitch import (
-    DIATONIC_BASE_PC,
     DIATONIC_STEPS,
     NoteSpelling,
     PitchClass,

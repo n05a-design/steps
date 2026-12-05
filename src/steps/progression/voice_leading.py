@@ -8,8 +8,7 @@ Adheres to:
 """
 
 from __future__ import annotations
-from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Optional
 
 from ..theory.exceptions import VoiceLeadingError
 from ..theory.voice_leading import (
