@@ -110,6 +110,6 @@ The macOS executable hash is SHA-256. The ZIP is a separate archive hash and is 
 - Checklist: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/OWNER_ACCEPTANCE.md`
 - Golden MIDI: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/Golden_MIDI/`
 - DAW protocol and six probes: `~/Library/Application Support/STEPS/Owner Acceptance/E09-B/DAW_Import_Protocol/`
-- Start command: `open "~/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app" --args --language de`
+- Start command: `open "$HOME/Library/Application Support/STEPS/Owner Acceptance/E09-B/STEPS-Dev.app" --args --language de`
 
 The next action is the owner's ten-step app and DAW acceptance. Keep the local feature branch unpushed until a separate push/PR decision is authorized.

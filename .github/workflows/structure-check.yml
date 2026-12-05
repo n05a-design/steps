@@ -1,6 +1,9 @@
 name: Repository structure
 on:
+  # Pushes are limited to main so a PR head shows exactly one `structure` check
+  # (from the pull_request event); feature branches are covered by their PR.
   push:
+    branches: [ main ]
     paths:
       - 'README.md'
       - 'AGENTS.md'

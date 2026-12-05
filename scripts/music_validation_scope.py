@@ -1,8 +1,10 @@
 """Decide whether a pull request needs the continuous music validation job.
 
 The job must reach a terminal state on every pull request so that it can be a
-required check. Changes to musical source, knowledge, schemas, tests or the
-validation tooling run the full PR profile; every other change reports
+required check. Changes to musical source, the desktop application (key
+selection, recommendations, MIDI wiring and storage live in ``app/``),
+knowledge, schemas, tests, packaging metadata or the validation tooling run the
+full PR profile; documentation-only and other non-executable changes report
 ``NOT_APPLICABLE``. Any failure to compute the diff fails closed (relevant).
 """
 
@@ -13,13 +15,16 @@ import subprocess
 import sys
 
 RELEVANT_PREFIXES = (
-    "src/steps/",
+    "src/",
+    "app/",
     "knowledge/",
     "schemas/",
     "tests/",
 )
 RELEVANT_FILES = frozenset({
     ".github/workflows/python-tests.yml",
+    "pyproject.toml",
+    "STEPS.pyw",
     "scripts/audit_randomized_music.py",
     "scripts/music_audit_oracles.py",
     "scripts/music_audit_references.py",
