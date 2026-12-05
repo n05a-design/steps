@@ -8,13 +8,14 @@ from glide_bento import BentoCard, BentoCardSpec
 from glide_shell.controls import ShellButton
 
 from app.ui.ecosystem import BentoViewport, bento_context
-from app.ui.harmony_workspace import TONIC_OPTIONS, TONIC_OPTIONS_DE
 from app.ui.keyboard_dock import ChordKeyboardDiagram, voicing_note_labels
 from app.ui.keyboard_view import readable_text
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.theme import style_entry, theme_roles
+from src.steps.progression.guidance import guided_recommendations
 from src.steps.progression.guided import chord_choices
 from src.steps.theory.exceptions import MusicTheoryError
+from src.steps.theory.keys import KeySelection, tonic_options
 
 GROUPS = ("main", "secondary_dominants", "modal_interchange", "harmonic_minor",
           "secondary_diminished", "neapolitan")
@@ -120,7 +121,7 @@ class GuidedComposition(BentoViewport):
         self.type_picker.current(int(self.chord_type == "seventh"))
         actions = tk.Frame(body, bg=self.window.theme.colors.bg_surface)
         actions.pack(fill=tk.X, pady=(self.context.tokens.header_gap, 0))
-        self._button(actions, "guided.set_project_key", self._apply_key)
+        self.apply_key = self._button(actions, "guided.set_project_key", self._apply_key, primary=True)
         self._label(actions, t("guided.project_bpm")).pack(side=tk.LEFT, padx=self.context.tokens.header_icon_gap)
         self.tempo = tk.Entry(actions, width=6, font=self.context.resolve_font(self.context.tokens.font_size_body, "normal"))
         style_entry(self.tempo, self.window.theme.colors)
@@ -132,9 +133,7 @@ class GuidedComposition(BentoViewport):
         self.context_note.bind("<Configure>", lambda event: self.context_note.configure(wraplength=event.width))
 
     def _update_tonics(self):
-        options = TONIC_OPTIONS_DE if self.controller.session.convention == "DE" else TONIC_OPTIONS
-        values = options if self.tonic in options else (*options, self.tonic)
-        self.key_picker.configure(values=values)
+        self.key_picker.configure(values=tonic_options(self.controller.session.convention, self.tonic))
 
     def _build_choices(self, body):
         t = self.window.i18n.translate
@@ -252,8 +251,12 @@ class GuidedComposition(BentoViewport):
             self.options.selection_set(self.selected)
             self.options.activate(self.selected)
             self.options.see(self.selected)
-        self.context_note.configure(text=t("guided.exploring" if (self.tonic, self.minor) != self.project_context[:2]
-                                           else "guided.project_key"))
+        project_tonic, project_minor, _ = self.project_context
+        exploring = KeySelection(self.tonic, self.minor).differs_from(project_tonic, project_minor)
+        project_key = f"{project_tonic} {t('context.minor' if project_minor else 'context.major')}"
+        self.context_note.configure(text=t("guided.exploring" if exploring else "guided.project_key",
+                                           project_key=project_key))
+        self.apply_key.set_enabled(exploring)
         self._refresh_preview()
 
     def _select(self, _event):
@@ -318,18 +321,36 @@ class GuidedComposition(BentoViewport):
         if session.chords:
             index = len(session.chords) - 1
             revision = self.controller.revision
-            by_symbol = {}
-            for candidate in self.controller.explore_next(index):
-                by_symbol.setdefault(candidate.candidate_symbol, candidate)
-            for candidate in tuple(by_symbol.values())[:3]:
-                button = self._button(self.suggestion_row, "guided.suggestion",
-                                      lambda s=candidate: self._append_suggestion(index, revision, s))
-                relation = t(f"next_chord.relation.{candidate.relation_type}")
-                button.set_text(f"+ {candidate.candidate_symbol} · {relation}")
-            if by_symbol:
+            items = guided_recommendations(
+                self.controller.explore_next(index), session.key_root, session.is_minor, session.convention,
+            )
+            colors = self.window.theme.colors
+            gap = self.context.tokens.gap_compact
+            for position, item in enumerate(items):
+                row = tk.Frame(self.suggestion_row, bg=colors.bg_surface)
+                row.pack(fill=tk.X, pady=(0 if position == 0 else gap, 0))
+                button = self._button(row, "guided.suggestion",
+                                      lambda s=item.recommendation: self._append_suggestion(index, revision, s),
+                                      primary=position == 0)
+                button.set_text(f"+ {item.symbol}")
+                reason = self._label(row, f"{t(f'guided.category.{item.category}')} · "
+                                          f"{self._suggestion_reason(item.recommendation)}", muted=True)
+                reason.pack(side=tk.LEFT, fill=tk.X, expand=True)
+                reason.bind("<Configure>", lambda event, label=reason: label.configure(wraplength=event.width))
+            if items:
                 return
         key = "guided.no_suggestions" if session.chords else "guided.start_hint"
         self._label(self.suggestion_row, t(key), muted=True).pack(fill=tk.X)
+
+    def _suggestion_reason(self, recommendation):
+        """Explain model rules and cited concepts; unreviewed arrangement ideas stay neutral (E11-B4)."""
+        t = self.window.i18n.translate
+        if recommendation.evidence_kind == "CREATIVE_SUGGESTION":
+            return t("next_chord.evidence.CREATIVE_SUGGESTION")
+        if recommendation.reason_key is None:
+            return t(f"next_chord.relation.{recommendation.relation_type}")
+        return t(f"next_chord.detail.{recommendation.reason_key}",
+                 current=recommendation.source_symbol, candidate=recommendation.candidate_symbol)
 
     def _append_suggestion(self, index, revision, candidate):
         try:
