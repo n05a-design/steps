@@ -10,6 +10,7 @@ Die Roadmap beschreibt Etappen und Abhängigkeiten bis STEPS 1.0. Sie ist kein v
 | [Implementierungsstand](../IMPLEMENTATION.md) | Derzeit nutzbare Funktionen. |
 | [Aufgabenregister](../operations/OFFENE_ARBEITSAUFFORDERUNGEN.md) | Einzige aktive Aufgaben- und Entscheidungsliste. |
 | [Offene Nachweise](../../research/gaps/README.md) | Evidenzlücken und nächste Gegenproben. |
+| [Tulip-Chords](../product/tulip-chords/README.md) | Künftiges Produktpaket `tulip_chords` im Status `PRE_PRODUCTION`. |
 | [Projektbetrieb](../operations/README.md) | Arbeitsplanung und Übergaben. |
 
 [Zur Bereichsübersicht](../README.md)
