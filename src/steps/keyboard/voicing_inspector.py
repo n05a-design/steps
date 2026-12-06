@@ -119,7 +119,7 @@ def compare_voicing_variants(
         movements = tuple(motion.semitones for motion in comparison.motions)
         result.append(VoicingVariantComparison(
             voicing_type=voicing_type,
-            midi_notes=candidate.midi_notes,
+            midi_notes=candidate.notes,
             held_pitches=comparison.held_pitches,
             voice_movement=movements,
             total_movement=comparison.total_movement,

@@ -15,6 +15,7 @@ from typing import Callable, Optional
 from app.i18n import LocaleManager
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
 from app.ui.instrument_panel import InstrumentPanel
+from app.ui.keyboard_view import COMPUTER_KEYS, computer_key_index, is_keyboard_shortcut
 from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, apply_window_geometry, create_button
 from glide_shell.custom_controls import ThemedAutoScrollbar
@@ -32,9 +33,6 @@ from src.steps.keyboard.workbench import (
 from src.steps.theory.exceptions import MusicTheoryError
 
 MODES = (KeyboardMode.PROGRESSION, KeyboardMode.FREE_INPUT, KeyboardMode.PRACTICE)
-# Two rows of a typical computer keyboard, starting at the lowest visible C.
-COMPUTER_KEYS = ("a", "w", "s", "e", "d", "f", "t", "g", "y", "h", "u", "j", "k")
-_LAYOUT_ALIASES = {"z": "y"}  # QWERTZ: the key right of T maps like QWERTY "y"
 
 
 def _note_name(note, convention: str) -> str:
@@ -565,15 +563,17 @@ class KeyboardDialog(ModalDialog):
         self.refresh()
 
     def computer_key_note(self, keysym: str) -> Optional[int]:
-        name = _LAYOUT_ALIASES.get(keysym.lower(), keysym.lower())
-        if name not in COMPUTER_KEYS:
+        index = computer_key_index(keysym)
+        if index is None:
             return None
         viewport = self.workbench.viewport
         base = viewport.low + (-viewport.low) % 12
-        note = base + COMPUTER_KEYS.index(name)
+        note = base + index
         return note if viewport.contains(note) else None
 
     def _on_computer_key_press(self, event: tk.Event) -> Optional[str]:
+        if is_keyboard_shortcut(event.state, self.window.tk.call("tk", "windowingsystem")):
+            return None
         name = event.keysym.lower()
         if name in self._held_computer_keys:  # auto-repeat
             return "break"
@@ -589,7 +589,8 @@ class KeyboardDialog(ModalDialog):
         note = self._held_computer_keys.pop(event.keysym.lower(), None)
         if note is None:
             return None
-        self._on_key_release(note)
+        if note not in self._held_computer_keys.values():
+            self._on_key_release(note)
         return "break"
 
     def _on_focus_out(self, _event: tk.Event) -> None:

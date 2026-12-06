@@ -40,6 +40,8 @@ Alternatives considered:
 
 **E10-B.1 implementation note (2026-12-03):** `ProgressionSession` snapshots retain the normalized `TempoPoint` sequence. `tempo_bpm` mirrors the point at tick zero; when a legacy scalar disagrees with a valid map, the map is authoritative. Changing project BPM scales every point proportionally without moving its tick; the operation is rejected atomically if any result would leave 20–400 BPM. The existing `TempoMap` model performs piecewise tick-to-seconds conversion. Session MIDI export writes every tempo point to the conductor track under ADR-017. The existing project fields are sufficient; no schema migration or second tempo engine is added.
 
+**TC-00 implementation note (2026-12-06).** The application mounts the owner-required full-width Dock outside Shell workspaces and sizes it to about 20% of available window height, with a usable minimum. The existing keyboard dialog remains a separate modal tool. The [workspace and input contract](../docs/architecture/KEYBOARD_ARCHITECTURE.md#workspace-and-input-contract) records the current preview, focus and key-release behavior. The remaining provisions of ADR-018 remain proposed.
+
 ## Consequences
 
 - No new dependency, asset, soundfont or schema change; project files are unchanged (`schema_version` untouched).

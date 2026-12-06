@@ -146,6 +146,101 @@ class GlideEcosystemDesktop(unittest.TestCase):
         root.update()
         self.assertFalse(guide.reviewed_row.winfo_ismapped())
 
+    def test_workspace_preview_priority_and_keyboard_release(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        dock = window.keyboard_dock
+        workspaces = window.workspace_host
+        workspaces.show("workspace")
+        for chord in ("C", "F"):
+            window.controller.add_chord(chord)
+        window._refresh_all(selected_index=1)
+        workspaces.show("guided")
+        root.update()
+        guide = workspaces.view("guided")
+        self.assertEqual(dock.preview_symbol, guide.preview_symbol)
+        dock.keyboard.focus_force()
+        root.update()
+        dock.keyboard.event_generate("<KeyPress-y>")
+        dock.keyboard.event_generate("<KeyPress-z>")
+        self.assertEqual(dock.held, {"y": 68, "z": 68})
+        dock.keyboard.event_generate("<KeyRelease-y>")
+        self.assertEqual(dock.held, {"z": 68})
+        dock.keyboard.event_generate("<KeyPress-a>", state=0x40)
+        self.assertNotIn("a", dock.held)
+        workspaces.show("workspace")
+        root.update()
+        self.assertEqual(dock.held, {})
+        self.assertIsNone(dock.preview_symbol)
+        self.assertEqual(window._selected_chord_index(), 1)
+        self.assertIs(root.focus_get(), window.chord_listbox)
+        self.assertIs(window.keyboard_dock, dock)
+
+    def test_modal_text_focus_and_new_project_clear_temporary_input(self):
+        host = self.open("--language", "de")
+        window, root = host.controller, host.root
+        window.workspace_host.show("guided")
+        root.update()
+        guide = window.workspace_host.view("guided")
+        dock = window.keyboard_dock
+        dock.keyboard.focus_force()
+        root.update()
+        dock.keyboard.event_generate("<KeyPress-a>")
+        self.assertEqual(dock.held, {"a": 60})
+        catalog = guide._open_chord_catalog()
+        root.update()
+        try:
+            self.assertEqual(dock.held, {})
+            dock.keyboard.event_generate("<KeyPress-a>")
+            self.assertEqual(dock.held, {})
+        finally:
+            catalog._close()
+        window.controller.add_chord("C")
+        entry = ttk.Entry(root)
+        entry.pack()
+        entry.focus_force()
+        root.update()
+        with patch.object(window, "_on_undo") as undo:
+            event = tk.Event()
+            event.widget = entry
+            self.assertIsNone(window._on_undo_shortcut(event))
+            undo.assert_not_called()
+        self.assertEqual(dock.held, {})
+        guide.key_value.set("D")
+        guide._change_context(None)
+        with patch.object(window, "_confirm_unsaved_changes", return_value=True):
+            self.assertTrue(window._on_new_project())
+        self.assertEqual(guide.tonic, "C")
+        self.assertEqual(window.controller.session.chords, [])
+
+    def test_guided_actions_fit_compact_and_wide_workspaces(self):
+        host = self.open("--language", "de")
+        window, root = host.controller, host.root
+        window.workspace_host.show("guided")
+        window._on_scale_change("large")
+        window.toggle_compact_mode()
+        guide = window.workspace_host.view("guided")
+        keys = (
+            "guided.set_project_key", "context.apply", "guided.add",
+            "guided.add_target", "chord.types", "midi.export",
+        )
+        for language, theme, geometry in (("de", "dark", "480x560"), ("en", "light", "1280x800")):
+            with self.subTest(language=language, theme=theme, geometry=geometry):
+                window._on_language_change(language)
+                window.set_theme_preference(theme)
+                root.geometry(geometry)
+                root.update()
+                buttons = {node.text: node for node in descendants(guide) if isinstance(node, ShellButton)}
+                for key in keys:
+                    button = buttons[window.i18n.translate(key)]
+                    self.assertTrue(button.winfo_ismapped(), key)
+                    self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth(), key)
+                    self.assertLessEqual(
+                        button.winfo_rootx() + button.winfo_width(),
+                        guide.canvas.winfo_rootx() + guide.canvas.winfo_width(),
+                        key,
+                    )
+
     def test_guided_composition_scroll_harmony_and_polyphonic_keyboard(self):
         host = self.open("--language", "en")
         window, root = host.controller, host.root

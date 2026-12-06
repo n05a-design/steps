@@ -53,3 +53,13 @@ rollback_steps: revert the documentation delta on the feature branch if rejected
 next_safe_action: stabilize the reused E10/E11 slice and authorize TC-00
 owner_review_required: true
 ```
+
+## TC-00 candidate evidence
+
+The [E11 and TC-00 follow-up](https://github.com/n05a-design/steps/pull/303) starts from merged `c7f0bdf`, including TC-PRE. The original catalogue and contextual-example commits did not appear in the accessible Mac worktrees, Git refs, recovery bundles or prior unreachable-object inventory. The Windows source checkout was unavailable. The follow-up reconstructs only the two missing capabilities. The reviewed example catalogue, citations and publication controls stay authoritative.
+
+- [Catalogue and voicing qualification](../../../tests/test_foundation_catalogue.py) covers 31 templates across 12 tonics in each notation, exact reviewed-library matching, deterministic bounded two-hand layouts, written slash bass and session isolation.
+- [Native regressions](../../../tests/test_glide_ecosystem.py) cover catalogue preview/Add/Undo, library navigation, the shared Dock preview and selection roundtrip, modifier and modal routing, project reset and measured compact/wide action geometry in German and English.
+- [Storage and MIDI tests](../../../tests/test_save_reopen_export_integrity.py) recheck the merged backup behaviour. ADR-017 MIDI overlap and the project schema retain their existing contract. Independent DAW, domain, accessibility, translation and owner acceptance remain open.
+
+The [TC-00 decision review](DECISIONS.md) and [entry gate](READINESS_GATE.md) carry the current package status. The historical TC-PRE results above describe their own baseline.

@@ -335,6 +335,24 @@ jobs:
           tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_bento_selftest_passes_all_16_checks
           -v
 
+      - name: Verify native workspace focus and keyboard handoff
+        env:
+          STEPS_REQUIRE_DESKTOP_TK: "1"
+          PYTHONFAULTHANDLER: "1"
+        run: >-
+          python -B -m unittest
+          tests.test_glide_ecosystem.GlideEcosystemDesktop.test_workspace_preview_priority_and_keyboard_release
+          -v
+
+      - name: Test modal and text focus in a fresh process
+        env:
+          STEPS_REQUIRE_DESKTOP_TK: "1"
+          PYTHONFAULTHANDLER: "1"
+        run: >-
+          python -B -m unittest
+          tests.test_glide_ecosystem.GlideEcosystemDesktop.test_modal_text_focus_and_new_project_clear_temporary_input
+          -v
+
   test:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Unit Tests (Python ${{ matrix.python-version }})

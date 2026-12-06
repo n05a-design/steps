@@ -4,6 +4,9 @@ import unittest
 
 from app.knowledge import list_reviewed_progressions, matching_reviewed_progressions
 from src.steps.keyboard.chord_catalog import chord_catalog
+from src.steps.keyboard.piano_voicing import PianoConstraints, optimize_piano_path, piano_layouts
+from src.steps.keyboard.voicing_inspector import compare_voicing_variants, inspect_voicing
+from src.steps.progression.session import ProgressionSession
 from src.steps.theory.chord import CHORD_TEMPLATES, parse_chord
 from src.steps.theory.keys import tonic_options
 from src.steps.theory.pitch import parse_spelling
@@ -36,3 +39,29 @@ class FoundationCatalogueTests(unittest.TestCase):
                 ("C", False, ["C/E", *chords[1:]]),
             ):
                 self.assertEqual(matching_reviewed_progressions(examples, tonic, minor, sequence, convention), ())
+
+    def test_reference_voicings_stay_bounded_deterministic_and_diagnostic(self):
+        chords = ["Cmaj7", "Am7", "Dm7", "G7"]
+        session = ProgressionSession(initial_chords=chords)
+        definitions = [parse_chord(symbol, "INT") for symbol in chords]
+        constraints = PianoConstraints(low=43, high=84)
+        path = optimize_piano_path(definitions, constraints)
+        self.assertIsNotNone(path)
+        self.assertEqual(path, optimize_piano_path(definitions, constraints))
+        for index, layout in enumerate(path.layouts):
+            self.assertTrue(all(43 <= pitch <= 84 for pitch in layout.voicing.notes))
+            self.assertLess(layout.left[-1], layout.right[0])
+            self.assertLessEqual(layout.left_span, constraints.left_span)
+            self.assertLessEqual(layout.right_span, constraints.right_span)
+            inspection = inspect_voicing(session, index=index)
+            variants = compare_voicing_variants(session, index=index)
+            self.assertEqual(inspection.midi_notes, variants[0].midi_notes)
+        for convention, symbol in (("INT", "G/B"), ("DE", "G/H")):
+            chord = parse_chord(symbol, convention)
+            layouts = piano_layouts(chord, PianoConstraints(low=43, high=84, bass=47))
+            self.assertTrue(layouts)
+            self.assertTrue(all(layout.voicing.notes[0] == 47 for layout in layouts))
+            self.assertEqual(piano_layouts(chord, PianoConstraints(low=43, high=84, bass=48)), ())
+        self.assertEqual(session.chords, chords)
+        self.assertFalse(session.is_dirty)
+        self.assertFalse(session.can_undo)

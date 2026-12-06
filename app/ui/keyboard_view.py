@@ -22,6 +22,22 @@ NATURAL_KEY = "#FBFBF8"
 RAISED_KEY = "#22252B"
 KEY_EDGE = "#6E7178"
 _RING_STATES = (KeyState.SCALE_ROOT, KeyState.SCALE_TONE)
+COMPUTER_KEYS = ("a", "w", "s", "e", "d", "f", "t", "g", "y", "h", "u", "j", "k")
+
+
+def computer_key_index(keysym: str) -> int | None:
+    """Map the physical key right of T on both QWERTY and QWERTZ."""
+    key = keysym.lower()
+    key = "y" if key == "z" else key
+    return COMPUTER_KEYS.index(key) if key in COMPUTER_KEYS else None
+
+
+def is_keyboard_shortcut(state: int, windowing_system: str) -> bool:
+    """Leave Control, Alt and Meta combinations to normal Tk bindings."""
+    mask = 0x4 | 0x8 | 0x40 | 0x80 | 0x20000
+    if windowing_system == "aqua":
+        mask |= 0x10  # Aqua's alternate modifier; X11 Mod2 is typically Num Lock.
+    return bool(state & mask)
 
 
 def state_color(state: KeyState, colors: ThemeColors) -> str:
