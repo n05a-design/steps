@@ -1044,6 +1044,70 @@
       "empirical_status": "NOT_APPLICABLE",
       "domain_release_status": "INTERNAL_TOOL_ONLY",
       "known_limits": "Deterministic structured queries only."
+    },
+    {
+      "id": "COMP-GUIDED-RECOMMENDATIONS",
+      "implementation_path": "src/steps/progression/guidance.py",
+      "public_symbols": [
+        "GuidedRecommendation",
+        "categorize",
+        "guided_recommendations"
+      ],
+      "purpose": "E11-B3: deduplicate session next-chord recommendations and label each by pitch-class category (diatonic, dominant, borrowed, chromatic) for the guided view.",
+      "dependencies": [],
+      "io_contract": "Iterable[ChordRecommendation] + key + notation -> tuple[GuidedRecommendation] (recommender order, max limit)",
+      "error_states": [
+        "ValueError on non-positive limit",
+        "unparseable candidates are omitted"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-12-03/E10-C_D_CHORD_FILES_COVERAGE_AND_GUIDED_UX.md"
+      ],
+      "tests": [
+        "tests/test_guided_recommendations.py",
+        "tests/test_glide_ecosystem.py"
+      ],
+      "known_limits": "Categories describe pitch-class membership only; no stylistic or functional claim. Independent music review pending.",
+      "category": "productive_core",
+      "package_root": "src/steps",
+      "owner_role": "Music Core Engineering",
+      "implementation_revision": "HEAD",
+      "last_tested_revision": "HEAD",
+      "verified_date": "2026-12-05",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "HANDOFF_OPEN"
+    },
+    {
+      "id": "COMP-KEY-SELECTION",
+      "implementation_path": "src/steps/theory/keys.py",
+      "public_symbols": [
+        "KeySelection",
+        "tonic_options"
+      ],
+      "purpose": "E11-B1: single source of selectable tonics per INT/DE convention and of the project-key versus explored-key distinction.",
+      "dependencies": [],
+      "io_contract": "convention + optional current spelling -> tuple[str]; KeySelection.differs_from(project key) -> bool",
+      "error_states": [
+        "MusicTheoryError on an invalid current spelling"
+      ],
+      "canonical_docs": [
+        "docs/audit/2026-12-03/E10-C_D_CHORD_FILES_COVERAGE_AND_GUIDED_UX.md"
+      ],
+      "tests": [
+        "tests/test_key_selection.py",
+        "tests/test_glide_ecosystem.py"
+      ],
+      "known_limits": "Major and minor only; further modes need a session data-model decision.",
+      "category": "productive_core",
+      "package_root": "src/steps",
+      "owner_role": "Music Core Engineering",
+      "implementation_revision": "HEAD",
+      "last_tested_revision": "HEAD",
+      "verified_date": "2026-12-05",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "HANDOFF_OPEN"
     }
   ],
   "auxiliary_scripts_classification": {

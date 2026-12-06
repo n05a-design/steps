@@ -30,8 +30,8 @@ from src.steps.progression.harmonic_map import (
 )
 
 
-TONIC_OPTIONS = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
-TONIC_OPTIONS_DE = ("C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H")
+# Canonical tonic lists live in the Tk-free domain (E11-B1); names kept for importers.
+from src.steps.theory.keys import TONIC_OPTIONS_DE, TONIC_OPTIONS_INT as TONIC_OPTIONS, tonic_options
 
 
 class HarmonyWorkspace(BentoViewport):
@@ -123,10 +123,10 @@ class HarmonyWorkspace(BentoViewport):
         tk.Label(context_primary, text=self.i18n.translate("harmony.tonic"),
                  bg=colors.border_focus, fg=readable_text(colors.border_focus),
                  padx=sp.xs, pady=sp.xs).pack(side=tk.LEFT)
-        tonic_options = TONIC_OPTIONS_DE if self.controller.session.convention == "DE" else TONIC_OPTIONS
         preview = self.controller.musical_preview
+        options = tonic_options(self.controller.session.convention, preview.tonic)
         self.tonic_var = tk.StringVar(context_primary, value=preview.tonic)
-        tk.OptionMenu(context_primary, self.tonic_var, *tonic_options, command=self._refresh_map).pack(
+        tk.OptionMenu(context_primary, self.tonic_var, *options, command=self._refresh_map).pack(
             side=tk.LEFT, padx=(sp.xs, sp.md)
         )
         tk.Label(context_primary, text=self.i18n.translate("harmony.mode"),
