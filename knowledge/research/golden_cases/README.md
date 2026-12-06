@@ -16,6 +16,11 @@ Vor einer Korrektur den Fall fachlich belegen und die erforderliche Migration er
 
 [Sieben Konflikte: getrennte Revisionsvorschläge](CONFLICT_REVISION_PROPOSALS.json) bleiben ausdrücklich neben dem unveränderten Golden-Master. `python -B scripts/audit_conflict_revisions.py --check` reproduziert 15 Einzelprüfungen.
 
+[E11-B8 Dark Harmony candidates](E11-B8_DARK_HARMONY_CANDIDATES.json) record
+current domain output next to a source-bound reading for review; they are not
+part of the master or test mirror, and `tests/test_e11_b8_dark_harmony_candidates.py`
+guards that separation.
+
 [E10-F Dark Harmony candidates](E10-F_DARK_HARMONY_CANDIDATES.md) are
 proposals for independent human review only; they are not part of the
 canonical master or test mirror.

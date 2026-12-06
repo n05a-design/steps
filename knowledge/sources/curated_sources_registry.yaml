@@ -758,7 +758,67 @@ sources:
   evidence_class: "E2_STANDARD_TEXTBOOK"
   assigned_domains: ["M03", "M05"]
   reference_url: https://musictheory.pugetsound.edu/mt21c/
-  reference_locator: "Official online edition; stable source commit 6c761d3dba23af92cba35001c852aac04ae99a5f; §§3.1, 7.3, 17.3, 18.1–18.2, 20.1–20.2"
+  reference_locator: "Official online edition; stable source commit 6c761d3dba23af92cba35001c852aac04ae99a5f; §§3.1, 7.3, 17.3, 18.1–18.2, 20.1–20.2; E11-B8 additionally §§17.2, 31.8.2, 31.10–31.10.1"
   retrieved_at: "2026-12-04"
   rights_status: "approved"
   usage_notes: "Official site states GNU Free Documentation License 1.2 or later; rights review also recorded in docs/audit/rights_audit/license_findings.csv (FIND-002). Bibliographic reference only for E10-F; no text or media copied. Local PDF F01050 remains a distinct RESTRICTED_LOCAL/PARTIAL item."
+
+- id: "SRC-0053"
+  title: "Tonicization"
+  authors: ["Megan Lavengood", "John Peterson"]
+  evidence_class: "E2_STANDARD_TEXTBOOK"
+  assigned_domains: ["M05"]
+  reference_url: https://viva.pressbooks.pub/openmusictheory/chapter/tonicization/
+  reference_locator: "Open Music Theory, Version 2, Tonicization: Secondary leading-tone chords; Tonicizing chords other than V, Overview"
+  retrieved_at: "2026-12-05"
+  usage_notes: "Bibliographic link for E11-B8 research. Book states CC BY-SA 4.0 except where otherwise noted. No third-party text or media bundled."
+
+- id: "SRC-0054"
+  title: "Chromatic Sequences"
+  authors: ["Bryn Hughes"]
+  evidence_class: "E2_STANDARD_TEXTBOOK"
+  assigned_domains: ["M05"]
+  reference_url: https://viva.pressbooks.pub/openmusictheory/chapter/chromatic-sequences/
+  reference_locator: "Open Music Theory, Version 2, Chromatic Sequences: Descending-Fifths Sequence, Example 3"
+  retrieved_at: "2026-12-05"
+  usage_notes: "Bibliographic link for E11-B8 research. Book states CC BY-SA 4.0 except where otherwise noted. No third-party text or media bundled."
+
+- id: "SRC-0055"
+  title: "Neapolitan Sixth Chords (bII6)"
+  authors: ["Brian Jarvis"]
+  evidence_class: "E2_STANDARD_TEXTBOOK"
+  assigned_domains: ["M05"]
+  reference_url: https://viva.pressbooks.pub/openmusictheory/chapter/bii6/
+  reference_locator: "Open Music Theory, Version 2, Neapolitan Sixth Chords: Key Takeaways; Voice Leading; Associated Progressions; Less Common Uses"
+  retrieved_at: "2026-12-05"
+  usage_notes: "Bibliographic link for E11-B8 research. Book states CC BY-SA 4.0 except where otherwise noted. No third-party text or media bundled."
+
+- id: "SRC-0056"
+  title: "Chord-Scale Theory"
+  authors: ["John Kocur"]
+  evidence_class: "E2_STANDARD_TEXTBOOK"
+  assigned_domains: ["M03", "M05"]
+  reference_url: https://viva.pressbooks.pub/openmusictheory/chapter/chord-scale-theory/
+  reference_locator: "Open Music Theory, Version 2, Chord-Scale Theory: Chord-Scales and Major Keys; Applying Chord-Scales to Progressions; Limitations of Chord-Scale Theory"
+  retrieved_at: "2026-12-05"
+  usage_notes: "Bibliographic link for E11-B8 research. Book states CC BY-SA 4.0 except where otherwise noted. No third-party text or media bundled."
+
+- id: "SRC-0057"
+  title: "Fundamentals, Function, and Form, Chapter 27: Applied Chords"
+  authors: ["Andre Mount"]
+  evidence_class: "E2_STANDARD_TEXTBOOK"
+  assigned_domains: ["M05"]
+  reference_url: https://milnepublishing.geneseo.edu/fundamentals-function-form/chapter/27-applied-chords/
+  reference_locator: "Chapter 27, §§27.3–27.5 (applied dominant chords; applied leading-tone chords; other chords that may be tonicized)"
+  retrieved_at: "2026-12-05"
+  usage_notes: "Bibliographic link for E11-B8 research. Page footer states CC BY-NC 4.0; non-commercial terms make any reuse of text or media unsuitable without separate rights review. No third-party text or media bundled."
+
+- id: "SRC-0058"
+  title: "Seventh Chords"
+  authors: ["Chelsey Hamm"]
+  evidence_class: "E2_STANDARD_TEXTBOOK"
+  assigned_domains: ["M03", "M04"]
+  reference_url: https://viva.pressbooks.pub/openmusictheory/chapter/seventh-chords/
+  reference_locator: "Open Music Theory, Version 2, Seventh Chords: seventh chords in minor keys (G-minor example)"
+  retrieved_at: "2026-12-05"
+  usage_notes: "Bibliographic link for E11-B8 research. Book states CC BY-SA 4.0 except where otherwise noted. No third-party text or media bundled."

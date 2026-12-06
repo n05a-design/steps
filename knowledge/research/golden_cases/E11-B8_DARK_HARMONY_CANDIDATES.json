@@ -1,0 +1,1169 @@
+{
+  "schema": "steps.e11_b8.dark_harmony_candidates/1",
+  "state": "Proposed for independent human music review. Not canonical, not executable as Golden Master, not approved for publication or UI.",
+  "baseline_commit": "cc5c20e",
+  "snapshot_note": "implementation_snapshot records what the current domain returns. It is drift evidence, not acceptance. theory_expectation is a source-bound reading that a human reviewer must confirm. Where they differ, the finding ID points to the review package.",
+  "review_package": "research/gaps/E11-B8_DARK_HARMONY_REVIEW_PACKAGE.md",
+  "candidates": [
+    {
+      "id": "E11B8-HM-01",
+      "area": "harmonic_minor",
+      "title": "A harmonic minor: scale-derived triads",
+      "claims": [
+        "CLAIM-067"
+      ],
+      "claims_not_used": [
+        "CLAIM-016"
+      ],
+      "sources": [
+        "SRC-0052"
+      ],
+      "context": "A minor, Guided palette group harmonic_minor, triads.",
+      "theory_expectation": "Consistent with the triad discussion for A harmonic minor in Hutchinson §7.3 (III+ on C, major V on E, vii° on G#). Spelling must keep G# / Gis and B / H distinct.",
+      "finding": null,
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "triad",
+            "group": "harmonic_minor",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "Am",
+              null
+            ],
+            [
+              "Bdim",
+              null
+            ],
+            [
+              "Caug",
+              null
+            ],
+            [
+              "Dm",
+              null
+            ],
+            [
+              "E",
+              null
+            ],
+            [
+              "F",
+              null
+            ],
+            [
+              "G#dim",
+              null
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "triad",
+            "group": "harmonic_minor",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "Am",
+              null
+            ],
+            [
+              "Hdim",
+              null
+            ],
+            [
+              "Caug",
+              null
+            ],
+            [
+              "Dm",
+              null
+            ],
+            [
+              "E",
+              null
+            ],
+            [
+              "F",
+              null
+            ],
+            [
+              "Gisdim",
+              null
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-HM-02",
+      "area": "harmonic_minor",
+      "title": "A harmonic minor: scale-derived seventh chords versus common-practice minor-key sevenths",
+      "claims": [
+        "CLAIM-067",
+        "CLAIM-072"
+      ],
+      "claims_not_used": [
+        "CLAIM-016"
+      ],
+      "sources": [
+        "SRC-0052",
+        "SRC-0058"
+      ],
+      "context": "A minor, Guided palette group harmonic_minor, seventh chords.",
+      "theory_expectation": "Pure harmonic-minor stacking yields Am(maj7) and Cmaj7#5. The common-practice minor-key set in SRC-0058 is Am7, Bm7b5, Cmaj7, Dm7, E7, Fmaj7, G#dim7. Both are coherent, but they answer different questions; the palette must be labeled as chords of the harmonic-minor collection, not as the diatonic seventh chords of A minor.",
+      "finding": "F-B8-03",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "seventh",
+            "group": "harmonic_minor",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "Am(maj7)",
+              null
+            ],
+            [
+              "Bm7b5",
+              null
+            ],
+            [
+              "Cmaj7#5",
+              null
+            ],
+            [
+              "Dm7",
+              null
+            ],
+            [
+              "E7",
+              null
+            ],
+            [
+              "Fmaj7",
+              null
+            ],
+            [
+              "G#dim7",
+              null
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "seventh",
+            "group": "harmonic_minor",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "Am(maj7)",
+              null
+            ],
+            [
+              "Hm7b5",
+              null
+            ],
+            [
+              "Cmaj7#5",
+              null
+            ],
+            [
+              "Dm7",
+              null
+            ],
+            [
+              "E7",
+              null
+            ],
+            [
+              "Fmaj7",
+              null
+            ],
+            [
+              "Gisdim7",
+              null
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-SDOM-01",
+      "area": "extended_dominants",
+      "title": "C major: direct secondary dominants including a diminished target",
+      "claims": [
+        "CLAIM-070"
+      ],
+      "claims_not_used": [],
+      "sources": [
+        "SRC-0052",
+        "SRC-0053",
+        "SRC-0057"
+      ],
+      "context": "C major (ionian), build_secondary_dominants, seventh chords; same projection feeds the Guided group secondary_dominants.",
+      "theory_expectation": "V7/ii, V7/iii, V7/IV, V7/V and V7/vi tonicize major or minor triads and match the cited framework. V7/vii (F#7 -> Bm7b5; DE Fis7 -> Hm7b5) targets the diminished leading-tone chord, which the three cited textbooks exclude as a tonicization target.",
+      "finding": "F-B8-01",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "secondary_dominants",
+            "tonic": "C",
+            "mode": "ionian",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "V7/ii",
+              "A7",
+              "Dm7"
+            ],
+            [
+              "V7/iii",
+              "B7",
+              "Em7"
+            ],
+            [
+              "V7/IV",
+              "C7",
+              "Fmaj7"
+            ],
+            [
+              "V7/V",
+              "D7",
+              "G7"
+            ],
+            [
+              "V7/vi",
+              "E7",
+              "Am7"
+            ],
+            [
+              "V7/vii",
+              "F#7",
+              "Bm7b5"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "secondary_dominants",
+            "tonic": "C",
+            "mode": "ionian",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "V7/ii",
+              "A7",
+              "Dm7"
+            ],
+            [
+              "V7/iii",
+              "H7",
+              "Em7"
+            ],
+            [
+              "V7/IV",
+              "C7",
+              "Fmaj7"
+            ],
+            [
+              "V7/V",
+              "D7",
+              "G7"
+            ],
+            [
+              "V7/vi",
+              "E7",
+              "Am7"
+            ],
+            [
+              "V7/vii",
+              "Fis7",
+              "Hm7b5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-SDOM-02",
+      "area": "extended_dominants",
+      "title": "A natural minor: direct secondary dominants including a diminished target",
+      "claims": [
+        "CLAIM-070"
+      ],
+      "claims_not_used": [],
+      "sources": [
+        "SRC-0052",
+        "SRC-0053",
+        "SRC-0057"
+      ],
+      "context": "A minor (aeolian), build_secondary_dominants, seventh chords.",
+      "theory_expectation": "V7/III, V7/iv, V7/v, V7/VI and V7/VII fit the framework (Hutchinson §17.3 names V7/VII in minor; F major as V/VII versus IV depends on the progression). V7/ii (F#7 -> Bm7b5) targets ii°, which the cited sources exclude.",
+      "finding": "F-B8-01",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "secondary_dominants",
+            "tonic": "A",
+            "mode": "aeolian",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "V7/ii",
+              "F#7",
+              "Bm7b5"
+            ],
+            [
+              "V7/III",
+              "G7",
+              "Cmaj7"
+            ],
+            [
+              "V7/iv",
+              "A7",
+              "Dm7"
+            ],
+            [
+              "V7/v",
+              "B7",
+              "Em7"
+            ],
+            [
+              "V7/VI",
+              "C7",
+              "Fmaj7"
+            ],
+            [
+              "V7/VII",
+              "D7",
+              "G7"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "secondary_dominants",
+            "tonic": "A",
+            "mode": "aeolian",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "V7/ii",
+              "Fis7",
+              "Hm7b5"
+            ],
+            [
+              "V7/III",
+              "G7",
+              "Cmaj7"
+            ],
+            [
+              "V7/iv",
+              "A7",
+              "Dm7"
+            ],
+            [
+              "V7/v",
+              "H7",
+              "Em7"
+            ],
+            [
+              "V7/VI",
+              "C7",
+              "Fmaj7"
+            ],
+            [
+              "V7/VII",
+              "D7",
+              "G7"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-SD-01",
+      "area": "secondary_diminished",
+      "title": "C major: secondary diminished seventh palette",
+      "claims": [
+        "CLAIM-068",
+        "CLAIM-071"
+      ],
+      "claims_not_used": [],
+      "sources": [
+        "SRC-0052",
+        "SRC-0057"
+      ],
+      "context": "C major, Guided palette group secondary_diminished, seventh chords.",
+      "theory_expectation": "Fully diminished applied sevenths are admissible for minor targets (Dm, Em, Am) and also for major targets (F, G). The traditional half-diminished option for major targets (e.g. F#m7b5 -> G) is not offered; reviewer decides whether that is an acceptable scope limit.",
+      "finding": "F-B8-02",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "C",
+            "minor": false,
+            "chord_type": "seventh",
+            "group": "secondary_diminished",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "C#dim7",
+              "Dm7"
+            ],
+            [
+              "D#dim7",
+              "Em7"
+            ],
+            [
+              "Edim7",
+              "Fmaj7"
+            ],
+            [
+              "F#dim7",
+              "G7"
+            ],
+            [
+              "G#dim7",
+              "Am7"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "C",
+            "minor": false,
+            "chord_type": "seventh",
+            "group": "secondary_diminished",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "Cisdim7",
+              "Dm7"
+            ],
+            [
+              "Disdim7",
+              "Em7"
+            ],
+            [
+              "Edim7",
+              "Fmaj7"
+            ],
+            [
+              "Fisdim7",
+              "G7"
+            ],
+            [
+              "Gisdim7",
+              "Am7"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-SD-02",
+      "area": "secondary_diminished",
+      "title": "A minor: secondary diminished palette including vii°/III",
+      "claims": [
+        "CLAIM-068",
+        "CLAIM-071"
+      ],
+      "claims_not_used": [],
+      "sources": [
+        "SRC-0052"
+      ],
+      "context": "A minor, Guided palette group secondary_diminished, triads and seventh chords.",
+      "theory_expectation": "Hutchinson §18.2 does not list vii°/III in minor because it is the same chord as ii°; the triad palette nevertheless offers Bdim -> C. For seventh chords the source names viiø7/III (pitch-identical to iiø7), while the palette offers fully diminished Bdim7 (B-D-F-Ab) -> Cmaj7. F#dim -> G (vii°/VII) relates to the subtonic, which §17.3 allows as a tonicization target.",
+      "finding": "F-B8-02",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "triad",
+            "group": "secondary_diminished",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "Bdim",
+              "C"
+            ],
+            [
+              "C#dim",
+              "Dm"
+            ],
+            [
+              "D#dim",
+              "Em"
+            ],
+            [
+              "Edim",
+              "F"
+            ],
+            [
+              "F#dim",
+              "G"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "triad",
+            "group": "secondary_diminished",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "Hdim",
+              "C"
+            ],
+            [
+              "Cisdim",
+              "Dm"
+            ],
+            [
+              "Disdim",
+              "Em"
+            ],
+            [
+              "Edim",
+              "F"
+            ],
+            [
+              "Fisdim",
+              "G"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "seventh",
+            "group": "secondary_diminished",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "Bdim7",
+              "Cmaj7"
+            ],
+            [
+              "C#dim7",
+              "Dm7"
+            ],
+            [
+              "D#dim7",
+              "Em7"
+            ],
+            [
+              "Edim7",
+              "Fmaj7"
+            ],
+            [
+              "F#dim7",
+              "G7"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "seventh",
+            "group": "secondary_diminished",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "Hdim7",
+              "Cmaj7"
+            ],
+            [
+              "Cisdim7",
+              "Dm7"
+            ],
+            [
+              "Disdim7",
+              "Em7"
+            ],
+            [
+              "Edim7",
+              "Fmaj7"
+            ],
+            [
+              "Fisdim7",
+              "G7"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-N6-01",
+      "area": "neapolitan",
+      "title": "A minor: Neapolitan sixth with dominant target",
+      "claims": [
+        "CLAIM-069",
+        "CLAIM-073"
+      ],
+      "claims_not_used": [],
+      "sources": [
+        "SRC-0052",
+        "SRC-0055"
+      ],
+      "context": "A minor, Guided palette group neapolitan, triad and seventh targets.",
+      "theory_expectation": "Bb/D (DE B/D) is bII6. Direct motion to E / E7 is one documented progression; bII6 - vii°7/V - V and a cadential 6/4 before V are equally documented. The target must be presented as one option, not as the resolution.",
+      "finding": "F-B8-04",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "triad",
+            "group": "neapolitan",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "Bb/D",
+              "E"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "triad",
+            "group": "neapolitan",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "B/D",
+              "E"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "A",
+            "minor": true,
+            "chord_type": "seventh",
+            "group": "neapolitan",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "Bb/D",
+              "E7"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-N6-02",
+      "area": "neapolitan",
+      "title": "C major: Neapolitan sixth borrowed into major",
+      "claims": [
+        "CLAIM-073"
+      ],
+      "claims_not_used": [
+        "CLAIM-069"
+      ],
+      "sources": [
+        "SRC-0055"
+      ],
+      "context": "C major, Guided palette group neapolitan, triad.",
+      "theory_expectation": "Db/F (DE Des/F) -> G. SRC-0055 states the chord also occurs in major; it contains Ab (lowered 6), so the explanation should mention the minor-mode inflection.",
+      "finding": "F-B8-04",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "C",
+            "minor": false,
+            "chord_type": "triad",
+            "group": "neapolitan",
+            "convention": "INT"
+          },
+          "output": [
+            [
+              "Db/F",
+              "G"
+            ]
+          ]
+        },
+        {
+          "probe": {
+            "kind": "guided_chord_choices",
+            "tonic": "C",
+            "minor": false,
+            "chord_type": "triad",
+            "group": "neapolitan",
+            "convention": "DE"
+          },
+          "output": [
+            [
+              "Des/F",
+              "G"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-CHAIN-01",
+      "area": "extended_dominants",
+      "title": "C major: III-VI-II-V turnaround as dominant-seventh chain",
+      "claims": [
+        "CLAIM-074"
+      ],
+      "claims_not_used": [],
+      "sources": [
+        "SRC-0052",
+        "SRC-0054"
+      ],
+      "context": "C major, resolve_roman_degree with recursive applied numerals V7/V/V/V, V7/V/V, V7/V, V7, Imaj7.",
+      "theory_expectation": "E7 - A7 - D7 - G7 - Cmaj7 matches Hutchinson §31.8.2 (E7-A7-D7-G7 = V7/vi-V7/ii-V7/V-V7). The resolver produces the chain from explicit numerals; no chain relation or chain recommendation exists in the domain.",
+      "finding": "F-B8-05",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "roman_sequence",
+            "tonic": "C",
+            "minor": false,
+            "degrees": [
+              "V7/V/V/V",
+              "V7/V/V",
+              "V7/V",
+              "V7",
+              "Imaj7"
+            ],
+            "convention": "INT"
+          },
+          "output": [
+            "E7",
+            "A7",
+            "D7",
+            "G7",
+            "Cmaj7"
+          ]
+        },
+        {
+          "probe": {
+            "kind": "roman_sequence",
+            "tonic": "C",
+            "minor": false,
+            "degrees": [
+              "V7/V/V/V",
+              "V7/V/V",
+              "V7/V",
+              "V7",
+              "Imaj7"
+            ],
+            "convention": "DE"
+          },
+          "output": [
+            "E7",
+            "A7",
+            "D7",
+            "G7",
+            "Cmaj7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-CHAIN-02",
+      "area": "extended_dominants",
+      "title": "G major: dominant-seventh chain with German H spelling",
+      "claims": [
+        "CLAIM-074"
+      ],
+      "claims_not_used": [],
+      "sources": [
+        "SRC-0052",
+        "SRC-0054"
+      ],
+      "context": "G major, same numerals as E11B8-CHAIN-01.",
+      "theory_expectation": "B7 - E7 - A7 - D7 - Gmaj7; DE H7 - E7 - A7 - D7 - Gmaj7. Transposition of the reviewed pattern; checks H/B spelling.",
+      "finding": "F-B8-05",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "roman_sequence",
+            "tonic": "G",
+            "minor": false,
+            "degrees": [
+              "V7/V/V/V",
+              "V7/V/V",
+              "V7/V",
+              "V7",
+              "Imaj7"
+            ],
+            "convention": "INT"
+          },
+          "output": [
+            "B7",
+            "E7",
+            "A7",
+            "D7",
+            "Gmaj7"
+          ]
+        },
+        {
+          "probe": {
+            "kind": "roman_sequence",
+            "tonic": "G",
+            "minor": false,
+            "degrees": [
+              "V7/V/V/V",
+              "V7/V/V",
+              "V7/V",
+              "V7",
+              "Imaj7"
+            ],
+            "convention": "DE"
+          },
+          "output": [
+            "H7",
+            "E7",
+            "A7",
+            "D7",
+            "Gmaj7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11B8-CS-01",
+      "area": "chord_scale",
+      "title": "E7 against A harmonic minor and A natural minor",
+      "claims": [
+        "CLAIM-075"
+      ],
+      "claims_not_used": [
+        "CLAIM-016",
+        "CLAIM-017"
+      ],
+      "sources": [
+        "SRC-0052",
+        "SRC-0056"
+      ],
+      "context": "chord_scale_fit(E7, scale).",
+      "theory_expectation": "All tones inside A harmonic minor; G# (DE Gis) outside A natural minor. This is membership only, not a chord-scale recommendation.",
+      "finding": "F-B8-06",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "E7",
+            "tonic": "A",
+            "mode": "harmonic_minor",
+            "convention": "INT"
+          },
+          "output": {
+            "inside": [
+              "E",
+              "G#",
+              "B",
+              "D"
+            ],
+            "outside": []
+          }
+        },
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "E7",
+            "tonic": "A",
+            "mode": "aeolian",
+            "convention": "INT"
+          },
+          "output": {
+            "inside": [
+              "E",
+              "B",
+              "D"
+            ],
+            "outside": [
+              "G#"
+            ]
+          }
+        },
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "E7",
+            "tonic": "A",
+            "mode": "harmonic_minor",
+            "convention": "DE"
+          },
+          "output": {
+            "inside": [
+              "E",
+              "Gis",
+              "H",
+              "D"
+            ],
+            "outside": []
+          }
+        },
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "E7",
+            "tonic": "A",
+            "mode": "aeolian",
+            "convention": "DE"
+          },
+          "output": {
+            "inside": [
+              "E",
+              "H",
+              "D"
+            ],
+            "outside": [
+              "Gis"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E11B8-CS-02",
+      "area": "chord_scale",
+      "title": "Negative case: G7 fits two different scales",
+      "claims": [
+        "CLAIM-075"
+      ],
+      "claims_not_used": [
+        "CLAIM-017"
+      ],
+      "sources": [
+        "SRC-0052",
+        "SRC-0056"
+      ],
+      "context": "chord_scale_fit(G7, C ionian) and chord_scale_fit(G7, C harmonic minor).",
+      "theory_expectation": "Both collections contain every chord tone, so membership cannot select a scale or a key; the sources make the choice depend on context.",
+      "finding": "F-B8-06",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "G7",
+            "tonic": "C",
+            "mode": "ionian",
+            "convention": "INT"
+          },
+          "output": {
+            "inside": [
+              "G",
+              "B",
+              "D",
+              "F"
+            ],
+            "outside": []
+          }
+        },
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "G7",
+            "tonic": "C",
+            "mode": "harmonic_minor",
+            "convention": "INT"
+          },
+          "output": {
+            "inside": [
+              "G",
+              "B",
+              "D",
+              "F"
+            ],
+            "outside": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "E11B8-CS-03",
+      "area": "chord_scale",
+      "title": "Negative case: Am(maj7) fits harmonic and melodic minor",
+      "claims": [
+        "CLAIM-072",
+        "CLAIM-075"
+      ],
+      "claims_not_used": [
+        "CLAIM-016"
+      ],
+      "sources": [
+        "SRC-0052"
+      ],
+      "context": "chord_scale_fit(Am(maj7), A harmonic minor) and chord_scale_fit(Am(maj7), A melodic minor).",
+      "theory_expectation": "Both fit; Hutchinson §31.10.1 lists mΔ7 with ascending melodic minor. The harmonic-minor palette chord must not be explained as implying harmonic minor.",
+      "finding": "F-B8-06",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "Am(maj7)",
+            "tonic": "A",
+            "mode": "harmonic_minor",
+            "convention": "INT"
+          },
+          "output": {
+            "inside": [
+              "A",
+              "C",
+              "E",
+              "G#"
+            ],
+            "outside": []
+          }
+        },
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "Am(maj7)",
+            "tonic": "A",
+            "mode": "melodic_minor",
+            "convention": "INT"
+          },
+          "output": {
+            "inside": [
+              "A",
+              "C",
+              "E",
+              "G#"
+            ],
+            "outside": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "E11B8-CS-04",
+      "area": "chord_scale",
+      "title": "Boundary case: Neapolitan root lies outside both minor forms",
+      "claims": [
+        "CLAIM-069",
+        "CLAIM-075"
+      ],
+      "claims_not_used": [],
+      "sources": [
+        "SRC-0052",
+        "SRC-0055"
+      ],
+      "context": "chord_scale_fit(Bb/D, A natural minor) and chord_scale_fit(Bb/D, A harmonic minor).",
+      "theory_expectation": "Bb is outside both collections; an outside tone does not make the chord wrong, it marks a chromatic predominant.",
+      "finding": "F-B8-06",
+      "status": "PROPOSED_REVIEW_REQUIRED",
+      "in_golden_master": false,
+      "implementation_snapshot": [
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "Bb/D",
+            "tonic": "A",
+            "mode": "aeolian",
+            "convention": "INT"
+          },
+          "output": {
+            "inside": [
+              "D",
+              "F"
+            ],
+            "outside": [
+              "Bb"
+            ]
+          }
+        },
+        {
+          "probe": {
+            "kind": "chord_scale_fit",
+            "chord": "Bb/D",
+            "tonic": "A",
+            "mode": "harmonic_minor",
+            "convention": "INT"
+          },
+          "output": {
+            "inside": [
+              "D",
+              "F"
+            ],
+            "outside": [
+              "Bb"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "claim_note": "Every listed claim is REVIEW_REQUIRED. claims_not_used names locked claims that are deliberately not relied on (CLAIM-016 28-mode taxonomy, CLAIM-017 altered scale)."
+}
