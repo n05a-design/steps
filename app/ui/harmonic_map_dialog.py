@@ -203,7 +203,7 @@ class HarmonicMapDialog(ModalDialog):
         except Exception as exc:
             messagebox.showerror(
                 self.i18n.translate("harmony.error.title"),
-                str(exc),
+                self.i18n.translate("harmony.error.preview", error=exc),
                 parent=self.window,
             )
             return
@@ -311,7 +311,7 @@ class HarmonicMapDialog(ModalDialog):
         except (ValueError, Exception) as exc:
             messagebox.showerror(
                 self.i18n.translate("harmony.error.title"),
-                str(exc),
+                self.i18n.translate("harmony.error.apply", error=exc),
                 parent=self.window,
             )
             return "break"

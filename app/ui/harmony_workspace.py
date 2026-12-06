@@ -466,7 +466,9 @@ class HarmonyWorkspace(BentoViewport):
         except (ValueError, Exception) as exc:
             self.detail_text.configure(state=tk.NORMAL)
             self.detail_text.delete("1.0", tk.END)
-            self.detail_text.insert("1.0", str(exc))
+            self.detail_text.insert(
+                "1.0", self.i18n.translate("harmony.error.preview", error=exc),
+            )
             self.detail_text.configure(state=tk.DISABLED)
             return
         self.harmonic_map = harmonic_map
@@ -485,7 +487,9 @@ class HarmonyWorkspace(BentoViewport):
                 self.advanced_candidates = []
                 self.detail_text.configure(state=tk.NORMAL)
                 self.detail_text.delete("1.0", tk.END)
-                self.detail_text.insert("1.0", str(exc))
+                self.detail_text.insert(
+                    "1.0", self.i18n.translate("harmony.error.preview", error=exc),
+                )
                 self.detail_text.configure(state=tk.DISABLED)
                 return
             self.node_list.pack_forget()
@@ -610,15 +614,15 @@ class HarmonyWorkspace(BentoViewport):
         )
 
     def _create_variation(self) -> None:
+        replacement_text = self.variation_replacement.get().strip()
+        if replacement_text and self.workbench.selected_index is None:
+            self._show_variation_message(self.i18n.translate("harmony.error.select_event"))
+            return
         try:
             semitones = int(self.variation_semitones.get())
-            replacement_text = self.variation_replacement.get().strip()
             replacement = None
             if replacement_text:
-                index = self.workbench.selected_index
-                if index is None:
-                    raise ValueError("Select a progression event to replace.")
-                replacement = (index, replacement_text)
+                replacement = (self.workbench.selected_index, replacement_text)
             variation = self.controller.create_variation(
                 semitones=semitones,
                 replacement=replacement,
@@ -855,7 +859,9 @@ class HarmonyWorkspace(BentoViewport):
             symbol = self.controller.apply_harmonic_chord()
         except (IndexError, ValueError, Exception) as exc:
             self.detail_text.configure(state=tk.NORMAL)
-            self.detail_text.insert(tk.END, "\n\n" + str(exc))
+            self.detail_text.insert(
+                tk.END, "\n\n" + self.i18n.translate("harmony.error.apply", error=exc),
+            )
             self.detail_text.configure(state=tk.DISABLED)
             return "break"
         if self.on_project_change is not None:
@@ -872,7 +878,9 @@ class HarmonyWorkspace(BentoViewport):
             symbol = self.controller.insert_harmonic_chord(position)
         except (IndexError, ValueError, Exception) as exc:
             self.detail_text.configure(state=tk.NORMAL)
-            self.detail_text.insert(tk.END, "\n\n" + str(exc))
+            self.detail_text.insert(
+                tk.END, "\n\n" + self.i18n.translate("harmony.error.apply", error=exc),
+            )
             self.detail_text.configure(state=tk.DISABLED)
             return "break"
         if self.on_project_change is not None:
@@ -883,16 +891,22 @@ class HarmonyWorkspace(BentoViewport):
         return "break"
 
     def _apply_replace(self, _event: tk.Event | None = None) -> str:
+        if self.workbench.selected_index is None:
+            self.detail_text.configure(state=tk.NORMAL)
+            self.detail_text.insert(
+                tk.END, "\n\n" + self.i18n.translate("harmony.error.select_event"),
+            )
+            self.detail_text.configure(state=tk.DISABLED)
+            return "break"
         try:
-            selected = self.controller.session.chords[
-                self.workbench.selected_index
-            ] if self.workbench.selected_index is not None else None
-            if selected is None:
-                raise ValueError("No progression event is selected.")
+            # A stale selection raises IndexError and is reported below.
+            self.controller.session.chords[self.workbench.selected_index]
             symbol = self.controller.replace_harmonic_chord(self.workbench.selected_index)
         except (IndexError, ValueError, Exception) as exc:
             self.detail_text.configure(state=tk.NORMAL)
-            self.detail_text.insert(tk.END, "\n\n" + str(exc))
+            self.detail_text.insert(
+                tk.END, "\n\n" + self.i18n.translate("harmony.error.apply", error=exc),
+            )
             self.detail_text.configure(state=tk.DISABLED)
             return "break"
         if self.on_project_change is not None:
