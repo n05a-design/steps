@@ -10,10 +10,10 @@ Adheres to:
 from __future__ import annotations
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import Literal, Tuple
+from typing import Literal
 
-from .exceptions import InvalidIntervalError, MusicTheoryError
-from .pitch import NoteSpelling, DIATONIC_STEPS, DIATONIC_BASE_PC
+from .exceptions import InvalidIntervalError
+from .pitch import NoteSpelling, DIATONIC_STEPS
 
 
 class ChromaticInterval(IntEnum):

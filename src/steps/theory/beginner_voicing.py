@@ -12,13 +12,13 @@ Implements:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 from .chord import ChordDefinition, parse_chord
 from .exceptions import (
-    ChordConstructionError, InvalidAlterationError, ProgressionParsingError, VoiceLeadingError,
+    ChordConstructionError, InvalidAlterationError, ProgressionParsingError,
 )
 from .pitch import NoteSpelling
 

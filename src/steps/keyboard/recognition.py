@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from functools import lru_cache
 from typing import Iterable, Literal, Optional
 
 from ..theory.chord import CHORD_TEMPLATES, ChordDefinition
@@ -125,6 +126,17 @@ def _bass_spelling(root: NoteSpelling, root_quality: str, bass_pc: int, key: Opt
     return NoteSpelling(spelling.step, spelling.alteration, 3)
 
 
+@lru_cache(maxsize=512)
+def _pitch_class_sets(
+    theoretical: tuple[int, ...], voiced: tuple[int, ...], root_pc: int,
+) -> tuple[frozenset[int], frozenset[int]]:
+    """Pitch-class sets of a template on one root (templates are constants)."""
+    return (
+        frozenset((root_pc + s) % 12 for s in theoretical),
+        frozenset((root_pc + s) % 12 for s in voiced),
+    )
+
+
 def recognize_chord(
     notes: Iterable[int],
     key: Optional[ScaleDefinition] = None,
@@ -158,8 +170,7 @@ def recognize_chord(
         theoretical = tuple(template["theoretical"])
         voiced = tuple(template["voiced"])
         for root_pc in range(12):
-            full = {(root_pc + s) % 12 for s in theoretical}
-            standard = {(root_pc + s) % 12 for s in voiced}
+            full, standard = _pitch_class_sets(theoretical, voiced, root_pc)
             if played_set == full:
                 kind, missing_semis = CandidateKind.EXACT, ()
             elif played_set == standard and standard != full:

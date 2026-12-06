@@ -243,10 +243,9 @@ class StepsMainWindow:
         self.reviewed_menu = tk.Menu(self.file_menu, tearoff=False)
         try:
             self._reviewed_examples = list_reviewed_progressions()
-            self._reviewed_catalog_error = None
-        except (PublicationError, OSError, ValueError) as exc:
+        except (PublicationError, OSError, ValueError):
+            logger.warning("Could not load reviewed STEPS example catalog", exc_info=True)
             self._reviewed_examples = ()
-            self._reviewed_catalog_error = str(exc)
         if self._reviewed_examples:
             for example in self._reviewed_examples:
                 self.reviewed_menu.add_command(
@@ -526,11 +525,12 @@ class StepsMainWindow:
     def _on_language_change(self, preference: str) -> None:
         try:
             self.i18n.set_preference(preference)
-        except OSError as exc:
+        except OSError:
+            logger.warning("Could not save STEPS language preference", exc_info=True)
             self.language_var.set(self.i18n.preference)
             messagebox.showerror(
                 self.i18n.translate("settings.language.error.title"),
-                str(exc),
+                self.i18n.translate("settings.language.error.message"),
                 parent=self.root,
             )
             return
@@ -719,10 +719,7 @@ class StepsMainWindow:
     def _on_reviewed_catalog_error(self) -> bool:
         messagebox.showerror(
             self.i18n.translate("file.example.error.title"),
-            self.i18n.translate(
-                "file.example.error.message",
-                error=self._reviewed_catalog_error or "Unknown catalog error",
-            ),
+            self.i18n.translate("file.example.error.message"),
             parent=self.root,
         )
         return False
@@ -746,10 +743,11 @@ class StepsMainWindow:
             if not self._confirm_unsaved_changes():
                 return False
             self.controller.new_reviewed_project(reviewed, semitones, convention)
-        except (MusicTheoryError, OSError, ValueError) as exc:
+        except (PublicationError, MusicTheoryError, OSError, ValueError):
+            logger.warning("Could not open reviewed STEPS example", exc_info=True)
             messagebox.showerror(
                 self.i18n.translate("file.example.error.title"),
-                str(exc),
+                self.i18n.translate("file.example.open.error.message"),
                 parent=self.root,
             )
             return False

@@ -23,7 +23,6 @@ from .voice_leading import (
     absolute_semitone_distance,
     analyze_contrapuntal_motions,
     circular_pc_distance,
-    classify_voice_motion,
     detect_voice_crossing,
     detect_parallel_fifths_octaves,
     optimize_smooth_voice_leading

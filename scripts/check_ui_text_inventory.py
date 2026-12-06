@@ -12,16 +12,57 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ROOT = ROOT / "app"
 UI_WIDGETS = {"Label", "Button", "Radiobutton", "Checkbutton", "Menu", "OptionMenu", "create_button"}
 INVENTORY_CALLS = {"title", "showinfo", "showerror", "askyesno", "askyesnocancel"}
+MESSAGE_DIALOGS = {"showinfo", "showerror", "showwarning"}
 
 
 def literal_string(node: ast.AST) -> str | None:
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
 
 
+def is_raw_exception_text(node: ast.AST) -> bool:
+    """Return True for ``str(name)`` alone or concatenated with literal text."""
+    if isinstance(node, ast.Call):
+        return (
+            isinstance(node.func, ast.Name)
+            and node.func.id == "str"
+            and len(node.args) == 1
+            and isinstance(node.args[0], ast.Name)
+        )
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return is_raw_exception_text(node.left) or is_raw_exception_text(node.right)
+    return False
+
+
+def raw_exception_findings(path: Path, tree: ast.AST) -> list[str]:
+    relative = path.relative_to(ROOT).as_posix()
+    findings: list[str] = []
+    for function in ast.walk(tree):
+        if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for node in ast.walk(function):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+                continue
+            name = node.func.attr
+            candidates: list[ast.AST] = []
+            if name in MESSAGE_DIALOGS:
+                candidates.extend(node.args[1:2])
+                candidates.extend(k.value for k in node.keywords if k.arg == "message")
+            elif name == "insert":
+                candidates.extend(node.args[1:2])
+            elif name in {"configure", "config"}:
+                candidates.extend(k.value for k in node.keywords if k.arg == "text")
+            if any(is_raw_exception_text(candidate) for candidate in candidates):
+                findings.append(
+                    f"{relative}:{node.lineno}: {name}: raw exception text without localized frame"
+                )
+    return findings
+
+
 def check() -> int:
     findings: list[str] = []
     for path in sorted(APP_ROOT.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        findings.extend(sorted(set(raw_exception_findings(path, tree))))
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue

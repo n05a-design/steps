@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
-from typing import Literal, Optional, Tuple, Dict
+from typing import Literal, Tuple, Dict
 
 from .exceptions import (
     MusicTheoryError,

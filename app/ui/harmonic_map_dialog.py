@@ -19,8 +19,8 @@ from src.steps.progression.harmonic_map import (
 )
 
 
-TONIC_OPTIONS = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
-TONIC_OPTIONS_DE = ("C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H")
+# Canonical tonic lists live in the Tk-free domain (E11-B1); names kept for importers.
+from src.steps.theory.keys import TONIC_OPTIONS_DE, TONIC_OPTIONS_INT as TONIC_OPTIONS, tonic_options
 
 
 class HarmonicMapDialog(ModalDialog):
@@ -52,9 +52,9 @@ class HarmonicMapDialog(ModalDialog):
             context, text=i18n.translate("harmony.tonic"), fg=readable_text(colors.border_focus),
             bg=colors.border_focus, padx=spacing.xs, pady=spacing.xs,
         ).pack(side=tk.LEFT, padx=(0, spacing.xs))
-        tonic_options = TONIC_OPTIONS_DE if controller.session.convention == "DE" else TONIC_OPTIONS
+        options = tonic_options(controller.session.convention, controller.session.key_root)
         self.tonic_var = tk.StringVar(context, value=self.controller.session.key_root)
-        self.tonic_menu = tk.OptionMenu(context, self.tonic_var, *tonic_options, command=self._refresh_map)
+        self.tonic_menu = tk.OptionMenu(context, self.tonic_var, *options, command=self._refresh_map)
         self.tonic_menu.configure(bg=colors.bg_active, fg=colors.text_primary, highlightthickness=0)
         self.tonic_menu.pack(side=tk.LEFT, padx=(0, spacing.md))
         tk.Label(
@@ -203,7 +203,7 @@ class HarmonicMapDialog(ModalDialog):
         except Exception as exc:
             messagebox.showerror(
                 self.i18n.translate("harmony.error.title"),
-                str(exc),
+                self.i18n.translate("harmony.error.preview", error=exc),
                 parent=self.window,
             )
             return
@@ -311,7 +311,7 @@ class HarmonicMapDialog(ModalDialog):
         except (ValueError, Exception) as exc:
             messagebox.showerror(
                 self.i18n.translate("harmony.error.title"),
-                str(exc),
+                self.i18n.translate("harmony.error.apply", error=exc),
                 parent=self.window,
             )
             return "break"

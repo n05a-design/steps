@@ -28,10 +28,18 @@
 Eigene Steps-Formatversion, explizite schema_version, UUIDs ohne Glide-Task-ID-Vererbung, gesichertes atomisches Schreiben, fsync/rename nach Systemprüfung, Backup nur nach validem Hauptwrite, Load von neueren Dateien schreibgeschützt oder mit eindeutigem Fehler; nicht als leeres Dokument starten. Settings und Arbeitsdaten außerhalb des Installationsverzeichnisses unter projekt-/OS-eigenen Pfaden. Unbekannte optionale Felder nicht still löschen; Kompatibilitätsvertrag ist gesondert zu testen. Import von Glide-Todo-Daten **nicht** Teil des ersten Steps-Speicherwegs.
 
 `load_project_with_status()` behandelt ungültiges UTF-8 wie syntaktisch
-beschädigte JSON-Daten. Ein lesbares Backup liefert Pfad und Recovery-Status
-weiterhin über `ProjectLoadResult`. Ein nachfolgender Speichervorgang kann
-die Hauptdatei ersetzen. `ProgressionSession` übernimmt die
-Recovery- und Migrationsangaben nach erfolgreicher Session-Validierung.
+beschädigte JSON-Daten. Aktuelle Sicherungen stehen in
+`.steps_backups/by-filename/` und sind nach dem vollständigen Projektnamen
+und dem Zeitstempel im Namen geordnet. Die Rotation erfolgt erst nach dem
+atomaren Ersetzen der Projektdatei. Bei semantischer Beschädigung prüft die
+Session die Kandidaten mit denselben Regeln wie die Hauptdatei. Ist eine
+Projekt-ID lesbar, muss sie übereinstimmen. Das Laden meldet den gewählten
+Backup-Pfad und belässt die Hauptdatei auf dem Datenträger.
+
+Alte Sicherungen direkt in `.steps_backups/` bleiben erhalten. Ihr Dateiname
+kann zu mehreren Projekten passen. Für eine manuelle Wiederherstellung eine
+geprüfte `.bak` unter einem neuen Namen als `.stepsproj` kopieren, in STEPS
+öffnen und Inhalt und Projektzuordnung prüfen. Das Original separat behalten.
 
 
 ## Schnittstellen (Entwurf, keine bereits implementierten APIs)

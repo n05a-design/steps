@@ -15,9 +15,9 @@ import os
 import stat
 import struct
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, List, Optional, Tuple
+from typing import List, Optional
 
 from .vlq import decode_vlq, encode_vlq
 

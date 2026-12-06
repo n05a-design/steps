@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..theory.chord import parse_chord
-from ..theory.exceptions import MusicTheoryError
 from ..theory.pitch import parse_spelling
 from ..theory.scale import SCALE_TEMPLATES, construct_scale
 
