@@ -46,7 +46,11 @@ class ChordTypesDialog(ModalDialog):
             try:
                 on_apply(picker.get())
             except MusicTheoryError as error:
-                messagebox.showerror(translate("harmony.error.title"), str(error), parent=self.window)
+                messagebox.showerror(
+                    translate("harmony.error.title"),
+                    translate("harmony.error.apply", error=error),
+                    parent=self.window,
+                )
                 return
             self._close()
 
