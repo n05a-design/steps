@@ -46,6 +46,7 @@ def validate_path_safety(path: Path | str, base_dir: Optional[Path | str] = None
 
 
 BACKUP_DIR_NAME = ".steps_backups"
+_CURRENT_BACKUP_DIR = "by-filename"
 _BACKUP_TIMESTAMP = re.compile(r"\d{8}_\d{6}_\d{6}")
 
 
@@ -71,7 +72,7 @@ def _backups_for_key(backup_dir: Path, key: str) -> List[tuple[str, Path]]:
     found = []
     for candidate in backup_dir.iterdir():
         stamp = _backup_timestamp(candidate, key)
-        if stamp is not None and candidate.is_file():
+        if stamp is not None and not candidate.is_symlink() and candidate.is_file():
             found.append((stamp, candidate))
     return sorted(found)
 
@@ -92,18 +93,18 @@ def rotate_backups(backup_dir: Path, file_stem: str, max_backups: int = 5) -> No
 
 
 def create_backup_copy(target_path: Path, max_backups: int = 5) -> Optional[Path]:
-    """
-    Creates a timestamped backup copy in the .steps_backups directory
-    adjacent to target_path if target_path exists.
+    """Create a timestamped backup and rotate previous generations."""
+    backup_path = _copy_backup(target_path)
+    if backup_path is not None:
+        rotate_backups(backup_path.parent, target_path.name, max_backups=max_backups)
+    return backup_path
 
-    Backups are keyed by the full file name (``song.stepsproj.<timestamp>.bak``)
-    so that projects sharing a stem or a dotted prefix stay separate. Backups in
-    the earlier stem-keyed form are still read for recovery but never rotated.
-    """
+
+def _copy_backup(target_path: Path) -> Optional[Path]:
     if not target_path.exists() or target_path.stat().st_size == 0:
         return None
 
-    backup_dir = target_path.parent / BACKUP_DIR_NAME
+    backup_dir = target_path.parent / BACKUP_DIR_NAME / _CURRENT_BACKUP_DIR
     backup_dir.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
@@ -113,25 +114,30 @@ def create_backup_copy(target_path: Path, max_backups: int = 5) -> Optional[Path
         time.sleep(0.000001)
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
         backup_path = backup_dir / f"{target_path.name}.{timestamp}.bak"
-    shutil.copy2(target_path, backup_path)
-
-    rotate_backups(backup_dir, target_path.name, max_backups=max_backups)
+    fd, temp_name = tempfile.mkstemp(suffix=".tmp", dir=backup_dir)
+    staged = Path(temp_name)
+    try:
+        with os.fdopen(fd, "wb") as target, target_path.open("rb") as source:
+            shutil.copyfileobj(source, target)
+            target.flush()
+            os.fsync(target.fileno())
+        os.replace(staged, backup_path)
+    finally:
+        staged.unlink(missing_ok=True)
+    _fsync_directory(backup_dir)
+    _fsync_directory(backup_dir.parent)
     return backup_path
 
 
 def list_backups(target_path: Path) -> List[Path]:
     """Returns existing backup files for target_path, newest first.
 
-    Current backups (keyed by the full file name) precede legacy stem-keyed
-    backups with the same timestamp. Files of other projects are never listed.
+    Legacy stem keys can coincide with another project's complete filename.
+    Only the dedicated directory establishes which naming rule was used.
     """
     target_path = Path(target_path)
-    backup_dir = target_path.parent / BACKUP_DIR_NAME
-    current = [(stamp, 1, path) for stamp, path in _backups_for_key(backup_dir, target_path.name)]
-    legacy = []
-    if target_path.stem != target_path.name:
-        legacy = [(stamp, 0, path) for stamp, path in _backups_for_key(backup_dir, target_path.stem)]
-    return [path for _stamp, _rank, path in sorted(current + legacy, reverse=True)]
+    backup_dir = target_path.parent / BACKUP_DIR_NAME / _CURRENT_BACKUP_DIR
+    return [path for _stamp, path in reversed(_backups_for_key(backup_dir, target_path.name))]
 
 
 def _fsync_directory(directory: Path) -> None:
@@ -160,54 +166,53 @@ def atomic_write_json(
     """
     Atomically writes a JSON dictionary to target_path:
     1. Validates path safety
-    2. Backs up existing file
-    3. Writes to temp file in same directory
-    4. fsync ensures physical disk write
-    5. Atomic replace (os.replace)
+    2. Writes and synchronizes a temp file in the same directory
+    3. Backs up the existing file
+    4. Atomically replaces the project, then rotates the backup history
     """
     resolved_target = validate_path_safety(target_path, base_dir=base_dir)
     try:
         # Serialize before touching the disk: a failed serialization must
         # neither create a backup nor rotate an older generation away.
-        payload = json.dumps(data, indent=indent, ensure_ascii=False, allow_nan=False)
+        payload = json.dumps(data, indent=indent, ensure_ascii=False, allow_nan=False).encode("utf-8")
     except (TypeError, ValueError) as exc:
         raise StorageError(f"Project data cannot be written as JSON: {exc}") from exc
 
-    resolved_target.parent.mkdir(parents=True, exist_ok=True)
-
-    existing_mode: Optional[int] = None
-    if resolved_target.exists():
-        if resolved_target.is_file():
-            existing_mode = stat.S_IMODE(resolved_target.stat().st_mode)
-        # 1. Create backup if file exists
-        create_backup_copy(resolved_target, max_backups=max_backups)
-
-    # 2. Write to temp file in same directory (guarantees same filesystem for atomic rename)
-    tmp_fd, tmp_path_str = tempfile.mkstemp(
-        prefix=f".{resolved_target.name}.",
-        suffix=".tmp",
-        dir=resolved_target.parent
-    )
-    tmp_path = Path(tmp_path_str)
-
+    if max_backups < 0:
+        raise StorageError("Backup retention must be non-negative.")
+    tmp_path = None
+    backup_path = None
     try:
-        with open(tmp_fd, "w", encoding="utf-8") as f:
+        resolved_target.parent.mkdir(parents=True, exist_ok=True)
+        tmp_fd, tmp_path_str = tempfile.mkstemp(
+            prefix=f".{resolved_target.name}.", suffix=".tmp", dir=resolved_target.parent,
+        )
+        tmp_path = Path(tmp_path_str)
+        with os.fdopen(tmp_fd, "wb") as f:
             f.write(payload)
             f.flush()
             os.fsync(f.fileno())
-        if existing_mode is not None:
+        if resolved_target.is_file():
             # mkstemp creates 0600; keep the permissions the user gave the file.
-            tmp_path.chmod(existing_mode)
+            tmp_path.chmod(stat.S_IMODE(resolved_target.stat().st_mode))
 
-        # 3. Atomic replace
+        backup_path = _copy_backup(resolved_target)
         os.replace(tmp_path, resolved_target)
-    except Exception as exc:
-        if tmp_path.exists():
+    except OSError as exc:
+        for path in (tmp_path, backup_path):
+            if path is None:
+                continue
             try:
-                tmp_path.unlink()
+                path.unlink(missing_ok=True)
             except OSError:
                 pass
         raise StorageError(f"Failed to atomically write {resolved_target}: {exc}") from exc
 
     _fsync_directory(resolved_target.parent)
+    if backup_path is not None:
+        try:
+            rotate_backups(backup_path.parent, resolved_target.name, max_backups=max_backups)
+        except OSError:
+            # The save is already committed. Leave extra generations for the next save.
+            pass
     return resolved_target

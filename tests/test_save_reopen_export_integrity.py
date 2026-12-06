@@ -15,6 +15,7 @@ from __future__ import annotations
 import errno
 import json
 import os
+import shutil
 import stat
 import tempfile
 import unittest
@@ -155,23 +156,67 @@ class BackupIsolationTests(_TempDirTestCase):
         titles = [json.loads(path.read_text(encoding="utf-8"))["title"] for path in remaining]
         self.assertEqual(titles, ["Version 3", "Version 2"])
 
-    def test_legacy_stem_backup_is_recovered_but_never_rotated(self):
+    def test_ambiguous_legacy_backups_require_explicit_recovery(self):
         song = self.root / "song.stepsproj"
         backup_dir = self.root / BACKUP_DIR_NAME
         backup_dir.mkdir()
         legacy = backup_dir / "song.20200101_000000_000000.bak"
         legacy.write_text(json.dumps(Project(title="Legacy").to_dict()), encoding="utf-8")
-        unrelated = backup_dir / "song.v2.20200101_000000_000000.bak"
+        # A legacy backup of song.stepsproj.json can look like a current
+        # backup of song.stepsproj if both formats share a directory.
+        unrelated = backup_dir / "song.stepsproj.20200101_000000_000000.bak"
         unrelated.write_text(json.dumps(Project(title="Other").to_dict()), encoding="utf-8")
 
         song.write_text("{", encoding="utf-8")
-        self.assertEqual(load_project_with_status(song).project.title, "Legacy")
+        for path in (song, self.root / "song.json"):
+            path.write_text("{", encoding="utf-8")
+            with self.assertRaises(CorruptedProjectError):
+                load_project_with_status(path)
+            self.assertEqual(list_backups(path), [])
+
+        manual_copy = self.root / "legacy-recovered.stepsproj"
+        shutil.copyfile(legacy, manual_copy)
+        session = ProgressionSession()
+        session.load_from_file(manual_copy)
+        self.assertEqual(session.state.title, "Legacy")
 
         for index in range(4):
             save_project(Project(title=f"New {index}"), song, max_backups=1)
         self.assertTrue(legacy.exists())
         self.assertTrue(unrelated.exists())
         self.assertNotIn(unrelated, list_backups(song))
+
+    def test_session_recovers_only_a_valid_backup_with_the_same_id(self):
+        song = self.root / "song.stepsproj"
+        project = Project(title="Expected", project_id="original")
+        project.tracks[0]["events"] = [{"payload": "C"}]
+        save_project(project, song)
+        project.tracks[0]["events"][0]["payload"] = "Broken"
+        save_project(project, song)
+        save_project(Project(title="Unrelated"), song)
+        save_project(project, song)
+        corrupt_bytes = song.read_bytes()
+
+        session = ProgressionSession()
+        session.load_from_file(song)
+
+        self.assertTrue(session.last_load_recovered_from_backup)
+        self.assertEqual(session.last_loaded_backup_path, list_backups(song.resolve())[-1])
+        self.assertEqual(session.chords, ["C"])
+        self.assertEqual(song.read_bytes(), corrupt_bytes)
+
+    def test_session_rejects_mismatched_backup_and_keeps_current_state(self):
+        song = self.root / "song.stepsproj"
+        save_project(Project(title="Unrelated"), song)
+        damaged = Project(title="Damaged")
+        damaged.tracks[0]["events"] = [{"payload": "Broken"}]
+        save_project(damaged, song)
+        session = ProgressionSession(initial_chords=["Am"], title="Open")
+
+        with self.assertRaises(CorruptedProjectError):
+            session.load_from_file(song)
+        self.assertEqual(session.chords, ["Am"])
+        self.assertFalse(session.last_load_recovered_from_backup)
 
 
 class FailedSaveTests(_TempDirTestCase):
@@ -211,6 +256,37 @@ class FailedSaveTests(_TempDirTestCase):
             self.assertFalse(list(self.root.glob(".song.stepsproj.*.tmp")))
 
         self.assertEqual(load_project_with_status(song).project.title, "Kept")
+
+    def test_repeated_failures_preserve_full_history_until_successful_retry(self):
+        song = self.root / "song.stepsproj"
+        for index in range(4):
+            save_project(Project(title=f"Version {index}"), song, max_backups=3)
+        before = self._snapshot(song)
+        replace = os.replace
+
+        def fail_target_replace(source, destination):
+            if Path(destination) == song.resolve():
+                raise OSError(errno.ENOSPC, "injected project replacement failure")
+            return replace(source, destination)
+
+        for module, operation, failure in (
+            ("os", "fsync", OSError(errno.ENOSPC, "injected fsync failure")),
+            ("os", "replace", fail_target_replace),
+            ("tempfile", "mkstemp", OSError(errno.ENOSPC, "injected creation failure")),
+        ):
+            with self.subTest(operation=operation), patch(
+                f"src.steps.storage.atomic.{module}.{operation}", side_effect=failure,
+            ):
+                for _attempt in range(3):
+                    with self.assertRaises(StorageError):
+                        save_project(Project(title="Candidate"), song, max_backups=3)
+                    self.assertEqual(self._snapshot(song), before)
+                    self.assertFalse(list(self.root.rglob("*.tmp")))
+        save_project(Project(title="Committed"), song, max_backups=3)
+        self.assertEqual(load_project_with_status(song).project.title, "Committed")
+        _, after = self._snapshot(song)
+        self.assertEqual(after[0][1], before[0])
+        self.assertEqual(after[1:], before[1][:-1])
 
     def test_session_save_failure_keeps_session_dirty_and_file_intact(self):
         path = self.root / "session.stepsproj"
