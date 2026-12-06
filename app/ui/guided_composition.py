@@ -7,10 +7,13 @@ from tkinter import ttk
 from glide_bento import BentoCard, BentoCardSpec
 from glide_shell.controls import ShellButton
 
+from app.knowledge import matching_reviewed_progressions
+from app.ui.chord_types_dialog import ChordTypesDialog
 from app.ui.ecosystem import BentoViewport, bento_context
 from app.ui.keyboard_dock import ChordKeyboardDiagram, voicing_note_labels
 from app.ui.keyboard_view import readable_text
 from app.ui.piano_roll import PianoRoll, TickViewport
+from app.ui.reviewed_library_dialog import ReviewedProgressionLibraryDialog
 from app.ui.theme import style_entry, theme_roles
 from src.steps.progression.guidance import guided_recommendations
 from src.steps.progression.guided import chord_choices
@@ -177,6 +180,7 @@ class GuidedComposition(BentoViewport):
         row.pack(fill=tk.X, pady=(gap, 0))
         self.add = self._button(row, "guided.add", self._append_selected, primary=True)
         self.target = self._button(row, "guided.add_target", self._append_target)
+        self._button(row, "chord.types", self._open_chord_catalog)
 
     def _build_progression(self, body):
         t = self.window.i18n.translate
@@ -191,8 +195,11 @@ class GuidedComposition(BentoViewport):
         self.suggestion_label.pack(fill=tk.X)
         self.suggestion_row = tk.Frame(body, bg=colors.bg_surface)
         self.suggestion_row.pack(fill=tk.X, pady=self.context.tokens.gap_compact)
+        self.reviewed_row = tk.Frame(body, bg=colors.bg_surface)
+        self._button(self.reviewed_row, "guided.reviewed_examples", self._open_reviewed_examples)
         actions = tk.Frame(body, bg=colors.bg_surface)
         actions.pack(fill=tk.X)
+        self.progression_actions = actions
         self.undo = self._button(actions, "history.undo", self.window._on_undo)
         self.redo = self._button(actions, "history.redo", self.window._on_redo)
         self._button(actions, "guided.editor", lambda: self.window._show_workspace("workspace"))
@@ -284,6 +291,35 @@ class GuidedComposition(BentoViewport):
             if self.window.workspace_host.current == "guided":
                 self.window._sync_keyboard(choice.symbol)
         self.lesson.configure(text=t(f"guided.lesson.{self.group}"))
+        if self._matching_examples():
+            self.reviewed_row.pack(fill=tk.X, before=self.progression_actions,
+                                   pady=(0, self.context.tokens.gap_compact))
+        else:
+            self.reviewed_row.pack_forget()
+
+    def _open_chord_catalog(self):
+        symbol = self.choices[self.selected].symbol if self.choices else self.tonic
+        return ChordTypesDialog(
+            self, self.window.theme, self.window.i18n.translate,
+            self.controller.session.convention, symbol, self._append, "guided.add",
+        )
+
+    def _matching_examples(self):
+        session = self.controller.session
+        if KeySelection(self.tonic, self.minor).differs_from(session.key_root, session.is_minor):
+            return ()
+        return matching_reviewed_progressions(
+            self.window._reviewed_examples, session.key_root, session.is_minor,
+            session.chords, session.convention,
+        )
+
+    def _open_reviewed_examples(self):
+        examples = self._matching_examples()
+        if examples:
+            return ReviewedProgressionLibraryDialog(
+                self.window.root, examples, self.window.i18n, self.window.theme,
+                self.window._on_new_from_example,
+            )
 
     def _append_selected(self, _event=None):
         if self.choices:

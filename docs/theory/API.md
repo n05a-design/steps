@@ -148,6 +148,7 @@ Der [Implementierungsstand](../IMPLEMENTATION.md) beschreibt Grenzen und Beispie
 |---|---|
 | [`get_reviewed_progression`](../../app/knowledge.py) | `(prog_id: str) -> src.steps.progression.engine.ReviewedProgression` |
 | [`list_reviewed_progressions`](../../app/knowledge.py) | `() -> tuple[src.steps.progression.engine.ReviewedProgression, ...]` |
+| [`matching_reviewed_progressions`](../../app/knowledge.py) | `(examples: collections.abc.Iterable[src.steps.progression.engine.ReviewedProgression], tonic: str, is_minor: bool, chords: collections.abc.Sequence[str], convention: Literal['INT', 'DE']) -> tuple[src.steps.progression.engine.ReviewedProgression, ...]` |
 
 ## `app.brand`
 

@@ -14,6 +14,7 @@ import unittest
 from unittest.mock import patch
 
 from app.main import main
+from app.ui.custom_widgets import RoundedButton
 from app.ui.ecosystem import StartPage, show_action_picker, show_component_gallery, show_portfolio
 from glide_bento.marketing import PortfolioView
 from glide_shell.app_host import AppHost
@@ -90,6 +91,61 @@ class GlideEcosystemDesktop(unittest.TestCase):
             self.assertEqual(main(list(arguments)), 0)
         return hosts[0]
 
+    def test_guided_catalogue_filters_and_only_commits_on_add(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        window.workspace_host.show("guided")
+        root.update()
+        guide = window.workspace_host.view("guided")
+        session = window.controller.session
+        catalog = guide._open_chord_catalog()
+        root.update()
+        try:
+            family, chords = (node for node in descendants(catalog.window) if isinstance(node, ttk.Combobox))
+            self.assertEqual(len(chords["values"]), 31)
+            family.set("Seventh chords")
+            family.event_generate("<<ComboboxSelected>>")
+            root.update()
+            self.assertIn("Cmaj7", chords["values"])
+            self.assertNotIn("Csus4", chords["values"])
+            chords.set("Cmaj7")
+            chords.event_generate("<<ComboboxSelected>>")
+            root.update()
+            self.assertFalse(session.is_dirty)
+            self.assertFalse(session.can_undo)
+            add = next(node for node in descendants(catalog.window)
+                       if isinstance(node, RoundedButton) and node["text"] == window.i18n.translate("guided.add"))
+            add.invoke()
+            root.update()
+            self.assertEqual(session.chords, ["Cmaj7"])
+            window._on_undo()
+            self.assertEqual(session.chords, [])
+        finally:
+            if catalog.window.winfo_exists():
+                catalog._close()
+
+    def test_exact_reviewed_link_uses_existing_library_without_editing_project(self):
+        host = self.open("--language", "de")
+        window, root = host.controller, host.root
+        window.workspace_host.show("guided")
+        root.update()
+        guide = window.workspace_host.view("guided")
+        for symbol in ("C", "G", "Am", "F"):
+            window.controller.add_chord(symbol)
+        root.update()
+        self.assertTrue(guide.reviewed_row.winfo_ismapped())
+        dialog = guide._open_reviewed_examples()
+        root.update()
+        try:
+            self.assertEqual([x.progression.prog_id for x in dialog._examples], ["PROG-001"])
+            self.assertEqual(window.controller.session.chords, ["C", "G", "Am", "F"])
+        finally:
+            dialog._close()
+        guide.key_value.set("D")
+        guide._change_context(None)
+        root.update()
+        self.assertFalse(guide.reviewed_row.winfo_ismapped())
+
     def test_guided_composition_scroll_harmony_and_polyphonic_keyboard(self):
         host = self.open("--language", "en")
         window, root = host.controller, host.root
@@ -111,8 +167,7 @@ class GlideEcosystemDesktop(unittest.TestCase):
 
         catalogue = harmony._open_chord_types()
         try:
-            picker = next(widget for widget in descendants(catalogue.window)
-                          if isinstance(widget, ttk.Combobox))
+            _, picker = (widget for widget in descendants(catalogue.window) if isinstance(widget, ttk.Combobox))
             self.assertIn("D13", picker["values"])
             self.assertEqual(window.controller.session.chords, [])
         finally:

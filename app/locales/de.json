@@ -1,6 +1,13 @@
 {
   "chord.types": "Weitere Akkordtypen…",
   "chord.types.prompt": "Akkordtyp wählen",
+  "chord.catalog.family.all": "Alle Akkordfamilien",
+  "chord.catalog.family.triad": "Dreiklänge",
+  "chord.catalog.family.suspended": "Sus-Akkorde",
+  "chord.catalog.family.add": "Sext- und Add-Akkorde",
+  "chord.catalog.family.seventh": "Septakkorde",
+  "chord.catalog.family.extended": "Erweiterte Akkorde",
+  "guided.reviewed_examples": "Geprüfte Beispiele zu dieser Akkordfolge",
   "editor.add_chord": "Akkord hinzufügen",
   "editor.use_symbol": "In Eingabe übernehmen",
   "editor.show_options": "Projekt & Timing",
