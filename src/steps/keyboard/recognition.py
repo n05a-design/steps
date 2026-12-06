@@ -126,7 +126,7 @@ def _bass_spelling(root: NoteSpelling, root_quality: str, bass_pc: int, key: Opt
     return NoteSpelling(spelling.step, spelling.alteration, 3)
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=512)
 def _pitch_class_sets(
     theoretical: tuple[int, ...], voiced: tuple[int, ...], root_pc: int,
 ) -> tuple[frozenset[int], frozenset[int]]:
