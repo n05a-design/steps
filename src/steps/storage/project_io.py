@@ -15,6 +15,7 @@ import json
 import os
 import time
 import uuid
+from collections.abc import Callable
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
@@ -404,7 +405,9 @@ def save_project(
 def load_project_with_status(
     path: Path | str,
     auto_recover_from_backup: bool = True,
-    base_dir: Optional[Path | str] = None
+    base_dir: Optional[Path | str] = None,
+    *,
+    validate_project: Optional[Callable[[Project], None]] = None,
 ) -> ProjectLoadResult:
     """
     Loads a Project object from disk.
@@ -412,20 +415,29 @@ def load_project_with_status(
     attempts recovery from the latest valid backup file.
     """
     resolved_path = validate_path_safety(path, base_dir=base_dir)
+    original_id = None
 
     def _try_parse_file(target: Path) -> tuple[Project, tuple[str, ...]]:
+        nonlocal original_id
         text = target.read_text(encoding="utf-8")
         if not text.strip():
             raise CorruptedProjectError(f"Project file is empty: {target}")
         raw = json.loads(text)
         if not isinstance(raw, dict):
             raise CorruptedProjectError("Project file root must be a JSON object.")
+        project_id = raw.get("project_id")
+        if target == resolved_path and isinstance(project_id, str) and project_id:
+            original_id = project_id
+        if target != resolved_path and original_id is not None and project_id != original_id:
+            raise CorruptedProjectError("Backup project ID does not match the project.")
         schema_version = raw.get("schema_version", "1.0.0")
         if not isinstance(schema_version, str):
             raise CorruptedProjectError("Project schema_version must be a string.")
         _check_schema_version_compatibility(schema_version)
         migrated_raw, migrations = migrate_project_data(raw)
         project = Project.from_dict(migrated_raw)
+        if validate_project is not None:
+            validate_project(project)
         return project, migrations
 
     try:
@@ -440,14 +452,14 @@ def load_project_with_status(
         for b in backups:
             try:
                 recovered, migrations = _try_parse_file(b)
-                # Successfully loaded from backup!
                 return ProjectLoadResult(
                     project=recovered,
                     recovered_from_backup=True,
                     backup_path=b,
                     migrations=migrations,
                 )
-            except Exception:
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError, CorruptedProjectError,
+                    UnsupportedSchemaVersionError):
                 continue
 
         raise CorruptedProjectError(

@@ -35,6 +35,7 @@ from src.steps.storage import (
     atomic_write_json,
     load_project,
     load_project_with_status,
+    list_backups,
     migrate_project_data,
     save_project,
     validate_path_safety,
@@ -530,10 +531,7 @@ except LockCollisionError:
         p2 = Project(title="Draft 2")
         save_project(p2, self.project_path)
 
-        backup_dir = Path(self.temp_dir) / ".steps_backups"
-        self.assertTrue(backup_dir.exists())
-        backups = list(backup_dir.glob("*.bak"))
-        self.assertGreaterEqual(len(backups), 1)
+        self.assertEqual(len(list_backups(self.project_path)), 1)
 
     def test_io12_backup_rotation_bounded_history(self):
         """IO-12: Backup rotation: backups limited to max_backups (e.g. 3) to prevent disk exhaustion."""
@@ -542,9 +540,7 @@ except LockCollisionError:
             save_project(p, self.project_path, max_backups=3)
             time.sleep(0.01)
 
-        backup_dir = Path(self.temp_dir) / ".steps_backups"
-        backups = list(backup_dir.glob("*.bak"))
-        self.assertLessEqual(len(backups), 3)
+        self.assertEqual(len(list_backups(self.project_path)), 3)
 
     def test_io13_undo_redo_state_transitions(self):
         """IO-13: Undo/Redo stack: state mutation can be undone and redone cleanly."""
