@@ -151,3 +151,9 @@ Aktualisieren bei jedem Review: `manifests/REQUIREMENTS_TRACE_28.csv` (Status ta
 ## Lokaler Entwicklungsnachweis vom 30.11.2026
 
 Der lokale Zweig für erweiterte Musikerkennung, Komposition, Klavierlernen und Assistenz ist anhand ausführbarer Headless-Szenarien dokumentiert. In den nächsten Produktentscheidungen bleiben Fachreview, Geräte- und DAW-Abnahme, ADR-019 und die getrennte Benchmark-Bereitschaft offen. [Funktionsnachweis und verbleibende Grenzen](../audit/2026-11-30/ADVANCED_MUSIC_DEVELOPMENT.md)
+
+## Future product package Tulip-Chords
+
+| Module | Status | Scope and dependencies |
+| --- | --- | --- |
+| [Tulip-Chords](../product/tulip-chords/README.md) (`tulip_chords`) | `PRE_PRODUCTION` | Future native Harmony & Chord Performance workspace using shared STEPS theory, session, keyboard and Glide integration. TC-PRE prepares the package while the existing E11 stabilization retains priority. TC-01 requires TC-00 and the [readiness gate](../product/tulip-chords/READINESS_GATE.md). See the [package sequence](../product/tulip-chords/ROADMAP.md). |
