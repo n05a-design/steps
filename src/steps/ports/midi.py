@@ -9,7 +9,7 @@ Adheres to:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Optional, Protocol
+from typing import List, Protocol
 
 from ..storage.project_io import Project
 from ..theory.chord import Voicing

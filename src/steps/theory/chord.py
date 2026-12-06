@@ -11,10 +11,11 @@ Adheres to:
 from __future__ import annotations
 import re
 from dataclasses import dataclass
-from typing import Literal, Optional, Tuple, List, Set, Dict
+from functools import lru_cache
+from typing import Any, Dict, Literal, Optional
 
 from .exceptions import ChordConstructionError, MusicTheoryError, VoiceLeadingError
-from .pitch import NoteSpelling, PitchClass, DIATONIC_BASE_PC, _parse_note_name, _UNICODE_TO_ASCII
+from .pitch import NoteSpelling, PitchClass, _parse_note_name, _UNICODE_TO_ASCII
 
 
 # Canonical dictionary of standard chord qualities:
@@ -22,7 +23,7 @@ from .pitch import NoteSpelling, PitchClass, DIATONIC_BASE_PC, _parse_note_name,
 #   theoretical_intervals: complete set of scale degrees in semitones from root
 #   default_voiced_intervals: standard performance voicing intervals (e.g. omitting 5th in #11)
 #   category: 'TRIAD' | 'SEVENTH' | 'EXTENDED' | 'SUSPENDED' | 'ADD'
-CHORD_TEMPLATES: Dict[str, Dict[str, any]] = {
+CHORD_TEMPLATES: Dict[str, Dict[str, Any]] = {
     # Triads
     '': {
         'aliases': ['', 'maj', 'M'],
@@ -311,7 +312,7 @@ class ChordDefinition:
         object.__setattr__(self, 'quality', norm_q)
 
     @property
-    def template(self) -> Dict[str, any]:
+    def template(self) -> Dict[str, Any]:
         return CHORD_TEMPLATES[self.quality]
 
     @property
@@ -485,6 +486,17 @@ def parse_chord(symbol: str, convention: Literal['INT', 'DE', 'AUTO'] = 'AUTO') 
         raise ChordConstructionError("Chord symbol must be nonempty text.")
     if convention not in ("INT", "DE", "AUTO"):
         raise ChordConstructionError(f"Unknown notation convention: {convention!r}.")
+    return _parse_chord_cached(symbol, convention)
+
+
+@lru_cache(maxsize=2048)
+def _parse_chord_cached(symbol: str, convention: str) -> ChordDefinition:
+    """Memoised parse of a validated symbol.
+
+    ``ChordDefinition`` and ``NoteSpelling`` are frozen, so sharing one result
+    between callers is safe. Errors are not cached and are raised again on
+    every call with the same message.
+    """
     root_and_quality, slash, bass = symbol.strip().translate(_UNICODE_TO_ASCII).partition("/")
     parts = (root_and_quality.strip(), bass.strip() if slash else None)
     if convention != "AUTO":

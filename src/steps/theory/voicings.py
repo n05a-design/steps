@@ -11,12 +11,11 @@ Implements:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 from .chord import ChordDefinition, parse_chord
-from .exceptions import ChordConstructionError, MusicTheoryError, VoiceLeadingError
-from .pitch import NoteSpelling, midi_to_pitch_class, parse_spelling
+from .exceptions import ChordConstructionError
 
 
 @dataclass(frozen=True)

@@ -10,12 +10,11 @@ Implements:
 
 from __future__ import annotations
 
-import re
 import tkinter as tk
 from tkinter import font as tkfont
 from typing import Callable, Optional
 
-from glide_shell import custom_controls, text_fit, window_lifetime
+from glide_shell import custom_controls, window_lifetime
 from app.ui import layout_policy
 
 
