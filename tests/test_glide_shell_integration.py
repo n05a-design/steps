@@ -6,6 +6,7 @@ import ast
 import io
 import json
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -88,6 +89,26 @@ class TestGlideShellIntegration(unittest.TestCase):
             self.skipTest("No Tk graphics display available")
         self.assertEqual(code, 0, text)
         self.assertIn("Glide Shell 0.12.0: 16/16 checks passed", text)
+
+    def test_glide_bento_selftest_passes_all_16_checks(self):
+        """Run the manifest check `python -B -m glide_bento.selftest`.
+
+        A separate interpreter keeps the Bento Tk root out of this process:
+        a mapped Bento root followed by the Shell modal check in one process
+        crashes Tk 8.6 under Xvfb (Linux, reported upstream).
+        """
+        require_tk = os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1"
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "glide_bento.selftest"],
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=180, check=False,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        )
+        text = result.stdout + result.stderr
+        if "[SKIP] Tk-Oberfl" in text and not require_tk:
+            self.skipTest("No Tk graphics display available")
+        self.assertEqual(result.returncode, 0, text)
+        self.assertIn("Bento-Selbsttest: 16/16 Prüfungen bestanden.", text)
 
     def test_app_main_uses_apphost_and_preserves_dirty_close_and_lifetime_scope(self):
         require_tk = os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1"
