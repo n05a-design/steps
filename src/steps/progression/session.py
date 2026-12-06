@@ -16,25 +16,23 @@ from collections.abc import Iterable, Sequence
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Tuple, Union
+from typing import Any, List, Literal, Optional, Tuple, Union
 
 from ..midi.export_service import Adr017ExportPreview, Adr017NoteDuration, Adr017Voicing, MidiExportService
 from ..models.timeline import TempoMap, TempoPoint, TimeSignature
 from ..storage.exceptions import CorruptedProjectError
 from ..storage.project_io import Project, load_project_with_status, save_project
 from ..storage.undo import UndoStack
-from ..theory.chord import ChordDefinition, Voicing, parse_chord
+from ..theory.chord import Voicing, parse_chord
 from ..theory.exceptions import (
-    ChordConstructionError, InvalidAlterationError, MusicTheoryError, PitchRangeError, ProgressionParsingError,
+    ChordConstructionError, InvalidAlterationError, MusicTheoryError, PitchRangeError,
 )
 from ..theory.pitch import NoteSpelling, parse_spelling
 from ..theory.voice_leading import VoiceLeadingDiagnostic, find_perfect_interval_motion
 from .engine import (
     _transpose_with_key,
-    analyze_progression_voice_leading,
     detect_progression_archetypes,
     generate_progression_voicings,
-    resolve_roman_degree,
 )
 from .harmony_analysis import format_harmonic_degree, has_dominant_quality, written_root_interval
 from .voice_leading import (

@@ -13,7 +13,6 @@ Adheres to:
 
 from __future__ import annotations
 
-import math
 import struct
 from collections import deque
 from dataclasses import dataclass, field
