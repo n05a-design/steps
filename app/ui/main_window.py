@@ -688,7 +688,7 @@ class StepsMainWindow:
         return "break"
 
     def _text_control_has_shortcuts(self, widget: tk.Misc) -> bool:
-        return widget is not self.detail_text and widget.winfo_class() in {
+        return widget is not getattr(self, "detail_text", None) and widget.winfo_class() in {
             "Entry", "TEntry", "Text", "Spinbox", "TSpinbox", "TCombobox",
         }
 
@@ -936,8 +936,9 @@ class StepsMainWindow:
 
     def _reset_project_input(self) -> None:
         self._release_keyboard_input()
-        if self.workspace_host is not None:
-            guide = self.workspace_host.view("guided")
+        host = getattr(self, "workspace_host", None)
+        if host is not None:
+            guide = host.view("guided")
             if guide is not None:
                 guide.reset_project_preview()
 
@@ -2860,9 +2861,10 @@ class StepsMainWindow:
                 self._load_event_timing_controls(idx)
                 self.next_chord_panel.clear()
                 self._display_chord_details(state["chords"][idx], index=idx)
-                if getattr(self, "workspace_host", None) is not None:
+                host = getattr(self, "workspace_host", None)
+                if host is not None:
                     self.next_chord_panel.refresh_for_selection()
-                if self.workspace_host is None or self.workspace_host.current == "workspace":
+                if host is None or host.current == "workspace":
                     self._sync_keyboard()
 
     def _on_explore_next(self) -> None:

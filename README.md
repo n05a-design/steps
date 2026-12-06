@@ -105,6 +105,8 @@ steps-desktop            # GUI script after pip install
 
 You can also run `python3 -m app.main` or `steps` directly in an environment with Tk and a graphical display. A source checkout is not the same as a published desktop installer.
 
+In the desktop guide, open **More chord types…** to filter the catalogue and preview a chord. **Add chord** adds it to the current project as one undoable step. When the current key, mode and progression match a reviewed library example, the guide offers a link to read it.
+
 To build and inspect the existing Python wheel artifact without installing it into the repository environment:
 
 ```sh
