@@ -16,25 +16,23 @@ from collections.abc import Iterable, Sequence
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Tuple, Union
+from typing import Any, List, Literal, Optional, Tuple, Union
 
 from ..midi.export_service import Adr017ExportPreview, Adr017NoteDuration, Adr017Voicing, MidiExportService
 from ..models.timeline import TempoMap, TempoPoint, TimeSignature
 from ..storage.exceptions import CorruptedProjectError
 from ..storage.project_io import Project, load_project_with_status, save_project
 from ..storage.undo import UndoStack
-from ..theory.chord import ChordDefinition, Voicing, parse_chord
+from ..theory.chord import Voicing, parse_chord
 from ..theory.exceptions import (
-    ChordConstructionError, InvalidAlterationError, MusicTheoryError, PitchRangeError, ProgressionParsingError,
+    ChordConstructionError, InvalidAlterationError, MusicTheoryError, PitchRangeError,
 )
 from ..theory.pitch import NoteSpelling, parse_spelling
 from ..theory.voice_leading import VoiceLeadingDiagnostic, find_perfect_interval_motion
 from .engine import (
     _transpose_with_key,
-    analyze_progression_voice_leading,
     detect_progression_archetypes,
     generate_progression_voicings,
-    resolve_roman_degree,
 )
 from .harmony_analysis import format_harmonic_degree, has_dominant_quality, written_root_interval
 from .voice_leading import (
@@ -1062,8 +1060,22 @@ class ProgressionSession:
 
     def load_from_file(self, file_path: Path | str) -> None:
         """Loads session state from a STEPS project file."""
-        load_result = load_project_with_status(file_path)
-        proj = load_result.project
+        new_state = None
+
+        def validate(project: Project) -> None:
+            nonlocal new_state
+            new_state = self._state_from_project(project)
+
+        load_result = load_project_with_status(file_path, validate_project=validate)
+        assert new_state is not None
+        self._undo_stack = UndoStack[SessionState](new_state, max_depth=50)
+        self._project_template = copy.deepcopy(load_result.project)
+        self.last_load_recovered_from_backup = load_result.recovered_from_backup
+        self.last_loaded_backup_path = load_result.backup_path
+        self.last_load_migrations = load_result.migrations
+
+    @staticmethod
+    def _state_from_project(proj: Project) -> SessionState:
         if not isinstance(proj.title, str) or not proj.title.strip():
             raise CorruptedProjectError("Project title must be a non-empty string.")
         if proj.notation_convention not in ("INT", "DE"):
@@ -1180,7 +1192,7 @@ class ProgressionSession:
         except ValueError as exc:
             raise CorruptedProjectError(f"Invalid project time signature: {exc}") from exc
 
-        new_state = SessionState(
+        return SessionState(
             title=proj.title,
             chords=chords,
             key_root=key_root,
@@ -1194,11 +1206,6 @@ class ProgressionSession:
             chord_event_timings=chord_event_timings,
             tempo_points=tempo_points,
         )
-        self._undo_stack = UndoStack[SessionState](new_state, max_depth=50)
-        self._project_template = copy.deepcopy(proj)
-        self.last_load_recovered_from_backup = load_result.recovered_from_backup
-        self.last_loaded_backup_path = load_result.backup_path
-        self.last_load_migrations = load_result.migrations
 
     def midi_voicing_failures(self) -> dict[Adr017Voicing, str]:
         """Identify which export modes cannot voice the current progression."""

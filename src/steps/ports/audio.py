@@ -13,12 +13,12 @@ import logging
 import threading
 import time
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from ..models.timeline import DEFAULT_PPQ, TempoMap, Timeline, TimelineEvent
-from ..theory.chord import ChordDefinition, Voicing, parse_chord
+from ..models.timeline import DEFAULT_PPQ, TempoMap, Timeline
+from ..theory.chord import Voicing
 
 logger = logging.getLogger(__name__)
 

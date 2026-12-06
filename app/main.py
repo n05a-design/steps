@@ -10,10 +10,13 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from app.i18n import LocaleManager, SUPPORTED_LANGUAGES
 from app.ui.session_controller import ProgressionSessionController
+
+if TYPE_CHECKING:
+    from glide_shell.app_host import AppHost
 
 
 def build_parser(i18n: Optional[LocaleManager] = None) -> argparse.ArgumentParser:

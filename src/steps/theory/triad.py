@@ -8,7 +8,6 @@ Adheres to:
 
 from __future__ import annotations
 from enum import Enum
-from typing import List, Tuple
 from .pitch import PitchClass
 from .chord import Voicing
 from .exceptions import ChordConstructionError
