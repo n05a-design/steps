@@ -28,6 +28,8 @@ The rights review, Foundation-specific human musical review and owner scope deci
 
 ## File inventory and governance
 
+The initial TC-PRE commit updated 13 Markdown files. The subsequent handover commit archived both [German source assessments](RESEARCH_REFERENCES.md) and updated this report and the source references. The source copies match the inspected SHA-256 digests. The PR contains 15 changed paths overall.
+
 - Added `docs/product/tulip-chords/{README,PRODUCT_DEFINITION,DEPENDENCY_REGISTER,FEATURE_GAP_MATRIX,ROADMAP,DECISIONS,READINESS_GATE,RESEARCH_REFERENCES,VERIFICATION}.md`.
 - Added `research/gaps/TULIP_CHORDS_FOUNDATION_REVIEW.md` and indexed it in `research/gaps/README.md`.
 - Updated `docs/roadmap/README.md` and `docs/roadmap/ROADMAP_AND_RESOURCE_PLAN.md` to register the future package under the existing roadmap.
