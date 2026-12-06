@@ -486,17 +486,12 @@ def parse_chord(symbol: str, convention: Literal['INT', 'DE', 'AUTO'] = 'AUTO') 
         raise ChordConstructionError("Chord symbol must be nonempty text.")
     if convention not in ("INT", "DE", "AUTO"):
         raise ChordConstructionError(f"Unknown notation convention: {convention!r}.")
-    return _parse_chord_cached(symbol, convention)
+    if type(symbol) is str and type(convention) is str:
+        return _parse_chord_cached(symbol, convention)
+    return _parse_chord(symbol, convention)
 
 
-@lru_cache(maxsize=2048)
-def _parse_chord_cached(symbol: str, convention: str) -> ChordDefinition:
-    """Memoised parse of a validated symbol.
-
-    ``ChordDefinition`` and ``NoteSpelling`` are frozen, so sharing one result
-    between callers is safe. Errors are not cached and are raised again on
-    every call with the same message.
-    """
+def _parse_chord(symbol: str, convention: str) -> ChordDefinition:
     root_and_quality, slash, bass = symbol.strip().translate(_UNICODE_TO_ASCII).partition("/")
     parts = (root_and_quality.strip(), bass.strip() if slash else None)
     if convention != "AUTO":
@@ -512,3 +507,7 @@ def _parse_chord_cached(symbol: str, convention: str) -> ChordDefinition:
     if len(candidates) == 2 and candidates[0] != candidates[1]:
         raise ChordConstructionError(f"Ambiguous chord symbol {symbol!r}: select DE or INT.")
     return candidates[0]
+
+
+# ChordDefinition and NoteSpelling are frozen, so callers can share results.
+_parse_chord_cached = lru_cache(maxsize=2048)(_parse_chord)

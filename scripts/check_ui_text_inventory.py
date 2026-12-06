@@ -13,13 +13,6 @@ APP_ROOT = ROOT / "app"
 UI_WIDGETS = {"Label", "Button", "Radiobutton", "Checkbutton", "Menu", "OptionMenu", "create_button"}
 INVENTORY_CALLS = {"title", "showinfo", "showerror", "askyesno", "askyesnocancel"}
 MESSAGE_DIALOGS = {"showinfo", "showerror", "showwarning"}
-# Raw exception text shown without a localized frame. Entries are pending sites in
-# files frozen by other work packages; keep this list short and remove entries
-# as soon as the owning package localizes them.
-PENDING_RAW_EXCEPTION_SITES = {
-    ("app/ui/main_window.py", "_on_language_change"),
-    ("app/ui/main_window.py", "_on_new_from_example"),
-}
 
 
 def literal_string(node: ast.AST) -> str | None:
@@ -45,8 +38,6 @@ def raw_exception_findings(path: Path, tree: ast.AST) -> list[str]:
     findings: list[str] = []
     for function in ast.walk(tree):
         if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        if (relative, function.name) in PENDING_RAW_EXCEPTION_SITES:
             continue
         for node in ast.walk(function):
             if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
