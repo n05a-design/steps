@@ -5,8 +5,7 @@ import tkinter as tk
 from collections.abc import Sequence
 from dataclasses import replace
 
-from app.ui.keyboard_dialog import COMPUTER_KEYS
-from app.ui.keyboard_view import PianoKeyboardCanvas
+from app.ui.keyboard_view import PianoKeyboardCanvas, computer_key_index, is_keyboard_shortcut
 from src.steps.keyboard.chord_tones import chord_tones
 from src.steps.keyboard.model import KeyboardViewport
 from src.steps.keyboard.state import KeyboardLayers, build_view_model
@@ -164,16 +163,24 @@ class KeyboardDock(tk.Frame):
         return None
 
     def _clear(self, _event):
+        self.release_input()
+
+    def release_input(self):
+        """Release temporary holds without changing the displayed selection."""
         if self.held:
             self.held.clear()
             self.sync()
 
     def _key_down(self, event):
         key = event.keysym.lower()
-        mapped = "y" if key == "z" else key
-        if event.state & (0x4 | 0x8 | 0x10 | 0x80) or mapped not in COMPUTER_KEYS:
+        if self.grab_current() is not None or is_keyboard_shortcut(
+            event.state, self.tk.call("tk", "windowingsystem"),
+        ):
             return None
-        return self._press(key, 60 + COMPUTER_KEYS.index(mapped))
+        index = computer_key_index(key)
+        if index is None:
+            return None
+        return self._press(key, 60 + index)
 
     def _key_up(self, event):
         return self._release(event.keysym.lower())

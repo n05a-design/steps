@@ -151,6 +151,14 @@ The C-to-C diagram helper folds chord tones into one pitch-class octave and dupl
 
 The dock's pointer and computer-key interaction provides visual feedback only. No soundfont, audio engine or live MIDI integration is implied; ADR-007 remains accepted and ADR-019 remains proposed. Native accessibility review, especially non-color state cues and screen-reader behavior, is still outstanding. Opening a modal Settings window may cover the dock temporarily, but does not change its shell ownership or lifecycle.
 
+### Workspace and input contract
+
+The active Shell workspace owns the displayed preview. Composition publishes its current palette choice, Harmony publishes the shared controller's harmonic preview, and Home and the progression editor display project selection. The host resolves the active preview after the new view's `on_show` completes. Leaving a workspace clears temporary held notes without changing the existing progression selection. Keyboard navigation focuses the selected workspace's navigation control or the progression list when entering the editor.
+
+Only the focused instrument canvas interprets letter keys. Editor text controls keep their native editing shortcuts, and Control, Alt and Meta combinations pass through to Tk shortcut handling. Shift and lock state alone leave note entry available. The shared QWERTY/QWERTZ mapping treats Y and Z as equivalent notes with distinct held-key identities. Repeated presses of an already held key leave its state unchanged. Key release resolves the original hold even if a modifier is now down. Input for a modal belongs to its focused control, and the existing modal helper restores focus on close.
+
+Window focus loss, workspace changes, opening Appearance and replacing or closing a project clear the Dock's temporary holds. Reopening or creating a project resets the guided exploration key to that project's key. Navigation and Settings preserve the mounted Dock and the session's project content and undo history. This contract covers discrete Tk input events and silent visual feedback. OS-specific repeat streams, assistive interaction and live devices still need their own acceptance evidence.
+
 ## 11. Universal piano and musical timeline (E10-B)
 
 The persistent dock remains the single app-shell instrument, spans the available content width, and targets the lower fifth of the window. It shows the active key and selected chord (or an empty/preview context) and resynchronizes after workspace changes. Pointer and computer-key holds remain transient visual state. Settings may cover the dock without unmounting it.

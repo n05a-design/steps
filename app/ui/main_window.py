@@ -591,6 +591,8 @@ class StepsMainWindow:
     def _on_open_appearance_dialog(self) -> None:
         from app.ui.appearance_dialog import AppearanceDialog
 
+        self._release_keyboard_input()
+
         def _apply(
             theme_mode: str,
             bg_choice: str,
@@ -674,22 +676,21 @@ class StepsMainWindow:
         return "break"
 
     def _on_undo_shortcut(self, _event: tk.Event) -> Optional[str]:
-        if (
-            _event.widget.winfo_class() in {"Entry", "Text"}
-            and _event.widget is not self.detail_text
-        ):
+        if self._text_control_has_shortcuts(_event.widget):
             return None
         self._on_undo()
         return "break"
 
     def _on_redo_shortcut(self, _event: tk.Event) -> Optional[str]:
-        if (
-            _event.widget.winfo_class() in {"Entry", "Text"}
-            and _event.widget is not self.detail_text
-        ):
+        if self._text_control_has_shortcuts(_event.widget):
             return None
         self._on_redo()
         return "break"
+
+    def _text_control_has_shortcuts(self, widget: tk.Misc) -> bool:
+        return widget is not getattr(self, "detail_text", None) and widget.winfo_class() in {
+            "Entry", "TEntry", "Text", "Spinbox", "TSpinbox", "TCombobox",
+        }
 
     def _on_context_shortcut(self, _event: tk.Event) -> str:
         self._on_apply_context()
@@ -710,6 +711,7 @@ class StepsMainWindow:
         if not self._confirm_unsaved_changes():
             return False
         self.controller.new_project()
+        self._reset_project_input()
         self._project_path = None
         self._last_midi_export_directory = None
         self._load_context_controls()
@@ -751,6 +753,7 @@ class StepsMainWindow:
                 parent=self.root,
             )
             return False
+        self._reset_project_input()
         self._project_path = None
         self._last_midi_export_directory = None
         self._load_context_controls()
@@ -846,6 +849,7 @@ class StepsMainWindow:
             )
             return False
 
+        self._reset_project_input()
         self._project_path = Path(selected)
         self._last_midi_export_directory = None
         self._load_context_controls()
@@ -872,6 +876,7 @@ class StepsMainWindow:
 
     def _on_close(self) -> None:
         if self._confirm_unsaved_changes():
+            self._release_keyboard_input()
             self._persist_settings()
             if getattr(self, "_shutdown", None) is None:
                 self.root.destroy()
@@ -924,10 +929,31 @@ class StepsMainWindow:
             dock.preview_symbol = symbol
             dock.sync()
 
+    def _release_keyboard_input(self) -> None:
+        dock = getattr(self, "keyboard_dock", None)
+        if dock is not None:
+            dock.release_input()
+
+    def _reset_project_input(self) -> None:
+        self._release_keyboard_input()
+        host = getattr(self, "workspace_host", None)
+        if host is not None:
+            guide = host.view("guided")
+            if guide is not None:
+                guide.reset_project_preview()
+
     def _on_workspace_switched(self, workspace: str) -> None:
+        self._release_keyboard_input()
         if workspace == "workspace":
             self.next_chord_panel.refresh_for_selection()
-        symbol = self.controller.musical_preview.selected_symbol if workspace == "harmony" else None
+            self._focus_workspace()
+        else:
+            self.workspace_host.nav_buttons[workspace].focus_set()
+        symbol = None
+        if workspace == "harmony":
+            symbol = self.controller.musical_preview.selected_symbol
+        elif workspace == "guided":
+            symbol = self.workspace_host.view("guided").preview_symbol
         self._sync_keyboard(symbol)
 
     def _on_musical_preview(self) -> None:
@@ -2835,9 +2861,11 @@ class StepsMainWindow:
                 self._load_event_timing_controls(idx)
                 self.next_chord_panel.clear()
                 self._display_chord_details(state["chords"][idx], index=idx)
-                if getattr(self, "workspace_host", None) is not None:
+                host = getattr(self, "workspace_host", None)
+                if host is not None:
                     self.next_chord_panel.refresh_for_selection()
-                self._sync_keyboard()
+                if host is None or host.current == "workspace":
+                    self._sync_keyboard()
 
     def _on_explore_next(self) -> None:
         self.next_chord_panel.explore()

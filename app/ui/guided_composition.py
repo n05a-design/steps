@@ -5,12 +5,15 @@ import tkinter as tk
 from tkinter import ttk
 
 from glide_bento import BentoCard, BentoCardSpec
-from glide_shell.controls import ShellButton
+from glide_shell.controls import ShellButton, Toolbar
 
+from app.knowledge import matching_reviewed_progressions
+from app.ui.chord_types_dialog import ChordTypesDialog
 from app.ui.ecosystem import BentoViewport, bento_context
 from app.ui.keyboard_dock import ChordKeyboardDiagram, voicing_note_labels
 from app.ui.keyboard_view import readable_text
 from app.ui.piano_roll import PianoRoll, TickViewport
+from app.ui.reviewed_library_dialog import ReviewedProgressionLibraryDialog
 from app.ui.theme import style_entry, theme_roles
 from src.steps.progression.guidance import guided_recommendations
 from src.steps.progression.guided import chord_choices
@@ -49,12 +52,24 @@ class GuidedComposition(BentoViewport):
         previous = self.project_context
         self.project_context = self._project_context()
         if previous != self.project_context:
-            self.tonic, self.minor, _ = self.project_context
-            self.key_value.set(self.tonic)
-            self.mode_picker.current(int(self.minor))
-            self._update_tonics()
-            self._refresh_choices()
+            self._restore_project_key()
         self._refresh_progression()
+
+    def _restore_project_key(self):
+        self.tonic, self.minor, _ = self.project_context
+        self.key_value.set(self.tonic)
+        self.mode_picker.current(int(self.minor))
+        self._update_tonics()
+        self._refresh_choices()
+
+    def reset_project_preview(self):
+        """Discard the previous project's explored key and choice."""
+        self.selected = 0
+        self._restore_project_key()
+
+    @property
+    def preview_symbol(self):
+        return self.choices[self.selected].symbol if self.choices else None
 
     def _card(self, key, title):
         card = BentoCard(self.content, context=self.context, spec=BentoCardSpec(key, title=title), auto_height=True)
@@ -119,15 +134,16 @@ class GuidedComposition(BentoViewport):
                                         self._change_context)
         self.type_picker.configure(width=15)
         self.type_picker.current(int(self.chord_type == "seventh"))
-        actions = tk.Frame(body, bg=self.window.theme.colors.bg_surface)
+        actions = Toolbar(body, theme_roles(self.window.theme))
         actions.pack(fill=tk.X, pady=(self.context.tokens.header_gap, 0))
-        self.apply_key = self._button(actions, "guided.set_project_key", self._apply_key, primary=True)
-        self._label(actions, t("guided.project_bpm")).pack(side=tk.LEFT, padx=self.context.tokens.header_icon_gap)
-        self.tempo = tk.Entry(actions, width=6, font=self.context.resolve_font(self.context.tokens.font_size_body, "normal"))
+        self.apply_key = self._button(actions.add_group("key"), "guided.set_project_key", self._apply_key, primary=True)
+        tempo_actions = actions.add_group("tempo")
+        self._label(tempo_actions, t("guided.project_bpm")).pack(side=tk.LEFT, padx=self.context.tokens.header_icon_gap)
+        self.tempo = tk.Entry(tempo_actions, width=6, font=self.context.resolve_font(self.context.tokens.font_size_body, "normal"))
         style_entry(self.tempo, self.window.theme.colors)
         self.tempo.pack(side=tk.LEFT, padx=(0, self.context.tokens.header_icon_gap))
         self.tempo.bind("<Return>", lambda _event: self._apply_tempo())
-        self._button(actions, "context.apply", self._apply_tempo)
+        self._button(tempo_actions, "context.apply", self._apply_tempo)
         self.context_note = self._label(body, muted=True)
         self.context_note.pack(fill=tk.X, pady=(self.context.tokens.header_icon_gap, 0))
         self.context_note.bind("<Configure>", lambda event: self.context_note.configure(wraplength=event.width))
@@ -173,10 +189,12 @@ class GuidedComposition(BentoViewport):
         self.lesson = self._label(body, muted=True)
         self.lesson.pack(fill=tk.X, pady=(gap, 0))
         self.lesson.bind("<Configure>", lambda event: self.lesson.configure(wraplength=event.width))
-        row = tk.Frame(body, bg=colors.bg_surface)
+        row = Toolbar(body, theme_roles(self.window.theme))
         row.pack(fill=tk.X, pady=(gap, 0))
-        self.add = self._button(row, "guided.add", self._append_selected, primary=True)
-        self.target = self._button(row, "guided.add_target", self._append_target)
+        capture = row.add_group("capture")
+        self.add = self._button(capture, "guided.add", self._append_selected, primary=True)
+        self.target = self._button(capture, "guided.add_target", self._append_target)
+        self._button(row.add_group("catalogue"), "chord.types", self._open_chord_catalog)
 
     def _build_progression(self, body):
         t = self.window.i18n.translate
@@ -191,19 +209,21 @@ class GuidedComposition(BentoViewport):
         self.suggestion_label.pack(fill=tk.X)
         self.suggestion_row = tk.Frame(body, bg=colors.bg_surface)
         self.suggestion_row.pack(fill=tk.X, pady=self.context.tokens.gap_compact)
-        actions = tk.Frame(body, bg=colors.bg_surface)
+        self.reviewed_row = tk.Frame(body, bg=colors.bg_surface)
+        self._button(self.reviewed_row, "guided.reviewed_examples", self._open_reviewed_examples)
+        actions = Toolbar(body, theme_roles(self.window.theme))
         actions.pack(fill=tk.X)
-        self.undo = self._button(actions, "history.undo", self.window._on_undo)
-        self.redo = self._button(actions, "history.redo", self.window._on_redo)
-        self._button(actions, "guided.editor", lambda: self.window._show_workspace("workspace"))
-        self._button(actions, "midi.export", self.window._on_export_midi)
+        self.progression_actions = actions
+        history = actions.add_group("history")
+        self.undo = self._button(history, "history.undo", self.window._on_undo)
+        self.redo = self._button(history, "history.redo", self.window._on_redo)
+        destinations = actions.add_group("destinations")
+        self._button(destinations, "guided.editor", lambda: self.window._show_workspace("workspace"))
+        self._button(destinations, "midi.export", self.window._on_export_midi)
 
     def on_show(self):
         self._refresh_preview()
         self._refresh_progression()
-
-    def on_hide(self):
-        self.window._sync_keyboard(None)
 
     def set_theme(self, roles):
         scroll = self.canvas.yview()[0]
@@ -284,6 +304,35 @@ class GuidedComposition(BentoViewport):
             if self.window.workspace_host.current == "guided":
                 self.window._sync_keyboard(choice.symbol)
         self.lesson.configure(text=t(f"guided.lesson.{self.group}"))
+        if self._matching_examples():
+            self.reviewed_row.pack(fill=tk.X, before=self.progression_actions,
+                                   pady=(0, self.context.tokens.gap_compact))
+        else:
+            self.reviewed_row.pack_forget()
+
+    def _open_chord_catalog(self):
+        symbol = self.choices[self.selected].symbol if self.choices else self.tonic
+        return ChordTypesDialog(
+            self, self.window.theme, self.window.i18n.translate,
+            self.controller.session.convention, symbol, self._append, "guided.add",
+        )
+
+    def _matching_examples(self):
+        session = self.controller.session
+        if KeySelection(self.tonic, self.minor).differs_from(session.key_root, session.is_minor):
+            return ()
+        return matching_reviewed_progressions(
+            self.window._reviewed_examples, session.key_root, session.is_minor,
+            session.chords, session.convention,
+        )
+
+    def _open_reviewed_examples(self):
+        examples = self._matching_examples()
+        if examples:
+            return ReviewedProgressionLibraryDialog(
+                self.window.root, examples, self.window.i18n, self.window.theme,
+                self.window._on_new_from_example,
+            )
 
     def _append_selected(self, _event=None):
         if self.choices:

@@ -145,6 +145,8 @@ steps-desktop            # GUI-Skript nach Paketinstallation
 
 Alternativ startet `python3 -m app.main` oder `steps` direkt in einer Umgebung mit Tk und grafischer Anzeige.
 
+In der geführten Komposition kannst du unter **Weitere Akkordtypen…** nach Akkordfamilie filtern und einen Akkord auf der Tastatur ansehen. **Akkord hinzufügen** übernimmt ihn als rückgängig machbaren Schritt ins Projekt. Wenn Tonart, Modus und Akkordfolge zu einem geprüften Bibliotheksbeispiel passen, erscheint ein Link zum Beispiel.
+
 Prüfen, ob dein Checkout in Ordnung ist:
 
 ```sh

@@ -9,8 +9,8 @@ from app.ui.dialog_support import ModalDialog
 from app.ui.keyboard_dock import ChordKeyboardDiagram
 from app.ui.keyboard_view import readable_text
 from app.ui.theme import create_button
-from src.steps.keyboard.chord_tones import render_chord_symbol
-from src.steps.theory.chord import CHORD_TEMPLATES, ChordDefinition, parse_chord
+from src.steps.keyboard.chord_catalog import chord_catalog
+from src.steps.theory.chord import parse_chord
 from src.steps.theory.exceptions import MusicTheoryError
 
 
@@ -21,17 +21,21 @@ class ChordTypesDialog(ModalDialog):
         colors, sp = theme.colors, theme.spacing
         self.window.configure(bg=colors.bg_window)
         source = parse_chord(symbol, convention=convention)
-        symbols = tuple(
-            render_chord_symbol(ChordDefinition(source.root, quality), convention)
-            for quality in CHORD_TEMPLATES
-        )
+        entries = chord_catalog(source.root, convention)
+        families = tuple(dict.fromkeys(entry.family for entry in entries))
         card = theme.make_surface_card(self.window, radius=theme.corner_radius, padding=sp.md, auto_height=True)
         card.pack(fill=tk.BOTH, expand=True, padx=sp.lg, pady=sp.lg)
         fg = readable_text(colors.border_focus)
         tk.Label(card.inner, text=translate("chord.types.prompt"), anchor=tk.W,
                  bg=colors.border_focus, fg=fg, padx=sp.sm, pady=sp.xs).pack(fill=tk.X)
-        picker = ttk.Combobox(card.inner, values=symbols, state="readonly")
-        picker.current(tuple(CHORD_TEMPLATES).index(source.quality))
+        family_picker = ttk.Combobox(card.inner, state="readonly", values=(
+            translate("chord.catalog.family.all"),
+            *(translate(f"chord.catalog.family.{family.lower()}") for family in families),
+        ))
+        family_picker.current(0)
+        family_picker.pack(fill=tk.X, pady=(sp.sm, 0))
+        picker = ttk.Combobox(card.inner, values=tuple(entry.symbol for entry in entries), state="readonly")
+        picker.current(next(i for i, entry in enumerate(entries) if entry.quality == source.quality))
         picker.pack(fill=tk.X, pady=sp.sm)
         piano = ChordKeyboardDiagram(card.inner, colors, theme.font_spec(10), height=96)
         piano.pack(fill=tk.X)
@@ -41,6 +45,16 @@ class ChordTypesDialog(ModalDialog):
         def preview(_event=None):
             names = piano.set_chord(picker.get(), convention)
             notes.configure(text=f"{picker.get()}  ·  {names}")
+
+        def filter_family(_event):
+            selection = family_picker.current()
+            symbols = tuple(
+                entry.symbol for entry in entries if selection == 0 or entry.family == families[selection - 1]
+            )
+            previous = picker.get()
+            picker.configure(values=symbols)
+            picker.current(symbols.index(previous) if previous in symbols else 0)
+            preview()
 
         def apply():
             try:
@@ -54,6 +68,7 @@ class ChordTypesDialog(ModalDialog):
                 return
             self._close()
 
+        family_picker.bind("<<ComboboxSelected>>", filter_family)
         picker.bind("<<ComboboxSelected>>", preview)
         actions = tk.Frame(card.inner, bg=colors.bg_surface)
         actions.pack(fill=tk.X)

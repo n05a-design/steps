@@ -11,3 +11,11 @@
 | Shared keyboard and audio boundaries | Resolve [ADR-018 and ADR-019 scope](../../docs/product/tulip-chords/DECISIONS.md) and verify the shared workspace lifecycle. Keep hardware evaluation tied to the later live-device package. |
 
 Review any unresolved E11-B2/B4 work against the existing E11 integration record and STEPS tracker. Any technical defects uncovered during that review belong in the repository's existing issue tracker.
+
+## TC-00 technical comparison
+
+The [ORC-1 hardware](https://telepathicinstruments.com/products/orchid-orc-1) and [Orchid V](https://telepathicinstruments.com/products/orchid-v-plugin) are functional product references. The two A1 publications identify Telepathic Pty Ltd and share the Australian priority reference AU2024903884. Claim 1 in each describes a combination of root input, chord-type input, a range-start input, selection of chord tones in the resulting one-octave range, and output to a sound generator. Claims 4 and 5 address the dial and the use of an inversion in that range. [EP4749613A1](https://patents.google.com/patent/EP4749613A1/en#claims) · [US20260155125A1](https://patents.google.com/patent/US20260155125A1/en#claims)
+
+The proposed STEPS Foundation uses the existing independently developed `ChordDefinition`, interval tables, written spelling and conventional typed voicing routines. The C-to-C keyboard is a fixed pitch-class diagram. The standard MIDI writer exports a saved progression at explicit project ticks. The Foundation scope excludes a user-adjustable one-octave window for automatic inversion choice and associated real-time synthesis/routing, as well as vendor UI, code, graphics, firmware, presets and sounds. Applying typical range and hand constraints in exploratory layouts remains subject to review of the proposed interaction.
+
+For G4, the owner must identify target jurisdictions and the exact implementation to submit for specialist patent and naming review. Ask the reviewer to check the current status and relevant claims in official registers, map them to the proposed operations and assess any changes or exclusions. The product-reference original cited by TC-PRE remains unlocated. No freedom-to-operate or trademark clearance has been recorded.

@@ -1,6 +1,13 @@
 {
   "chord.types": "More chord types…",
   "chord.types.prompt": "Choose a chord type",
+  "chord.catalog.family.all": "All chord families",
+  "chord.catalog.family.triad": "Triads",
+  "chord.catalog.family.suspended": "Suspended chords",
+  "chord.catalog.family.add": "Sixth and added-tone chords",
+  "chord.catalog.family.seventh": "Seventh chords",
+  "chord.catalog.family.extended": "Extended chords",
+  "guided.reviewed_examples": "Reviewed examples for this progression",
   "editor.add_chord": "Add Chord",
   "editor.use_symbol": "Use in chord field",
   "editor.show_options": "Project & timing",

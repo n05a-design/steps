@@ -1108,6 +1108,27 @@
       "technical_status": "VERIFIED_WITH_LIMITATIONS",
       "empirical_status": "NOT_RUN",
       "domain_release_status": "HANDOFF_OPEN"
+    },
+    {
+      "id": "COMP-CHORD-CATALOG",
+      "implementation_path": "src/steps/keyboard/chord_catalog.py",
+      "public_symbols": ["ChordCatalogEntry", "chord_catalog"],
+      "purpose": "Expose the canonical chord qualities by family for the shared chord picker.",
+      "dependencies": ["COMP-KEYBOARD"],
+      "io_contract": "Written root + INT/DE convention -> immutable catalogue entries in template order.",
+      "error_states": [],
+      "canonical_docs": ["docs/IMPLEMENTATION.md"],
+      "tests": ["tests/test_foundation_catalogue.py", "tests/test_glide_ecosystem.py"],
+      "known_limits": "Enumerates the existing templates for a root. Slash bass editing stays with the chord editor and full 7alt semantics require independent qualification.",
+      "category": "productive_core",
+      "package_root": "src/steps",
+      "owner_role": "Music Core Engineering",
+      "implementation_revision": "HEAD",
+      "last_tested_revision": "HEAD",
+      "verified_date": "2026-12-06",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_RUN",
+      "domain_release_status": "HANDOFF_OPEN"
     }
   ],
   "auxiliary_scripts_classification": {
