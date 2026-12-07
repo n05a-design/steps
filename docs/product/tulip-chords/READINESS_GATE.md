@@ -1,12 +1,12 @@
 # Readiness gate for TC-01
 
-**Assessment** 7 December 2026 on integrated main [`ab0c815`](https://github.com/n05a-design/steps/commit/ab0c81523329409760222449bddf8992a09c7e2a) and the [TC-00 integration PR](https://github.com/n05a-design/steps/pull/303). **Recommendation** Keep TC-01 gated until the open scope, rights and acceptance decisions are recorded.
+**Assessment** 7 December 2026 on integrated main [`0403bc9e`](https://github.com/n05a-design/steps/commit/0403bc9e3180713f0c0f9450fd5e3fef9566759c) (including PRs [#303](https://github.com/n05a-design/steps/pull/303), [#304](https://github.com/n05a-design/steps/pull/304) and [#305](https://github.com/n05a-design/steps/pull/305)). **Recommendation** Keep TC-01 gated until R1, M2, G4 and G5 are satisfied.
 
 PASS means the criterion has qualifying evidence for its stated scope. PARTIAL means some evidence exists and the row lists a remaining requirement. FAIL means an observed gap contradicts a required condition. NOT VERIFIED means qualifying evidence is unavailable. NOT APPLICABLE requires an approved scope exclusion with rationale. All applicable criteria must be PASS on the revision proposed for TC-01. The gate is a proposed entry contract and is evaluated by the owner after TC-00. No applicability exclusions are assumed here.
 
 | ID | Entry criterion and evidence | Status |
 | --- | --- | --- |
-| R1 | E11-B2 and B4 are integrated via [PR #303](https://github.com/n05a-design/steps/pull/303). Catalogue, contextual examples and native roundtrip were rechecked on main. Human product acceptance of the reused slice remains open under #151. | PARTIAL |
+| R1 | E11-B2 and B4 are integrated via [PR #303](https://github.com/n05a-design/steps/pull/303), and E11 UI/theme/layout defect fixes via [PR #305](https://github.com/n05a-design/steps/pull/305) on `0403bc9e`. Human product acceptance (`HUMAN_CONFIRMED`) under #151/#154 and external DAW acceptance remain open. | PARTIAL |
 | R2 | The existing E10/E11 integration, TC-PRE and the E11 follow-up are integrated on the pinned main revision. | PASS |
 | R3 | See [main CI and exact-tree native packages](VERIFICATION.md#tc-00-integrated-evidence). The dedicated Pilot Review Evidence check passed on main. | PASS |
 | R4 | The [roadmap](ROADMAP.md), [implementation record](../../IMPLEMENTATION.md) and [OA-0036](../../operations/OFFENE_ARBEITSAUFFORDERUNGEN.md#oa-0036-complete-repository-truth-and-documentation-sync) now agree on the integrated scope and review status. The broader #149 epic remains open. | PASS |
@@ -21,12 +21,12 @@ PASS means the criterion has qualifying evidence for its stated scope. PARTIAL m
 | U3 | Native tests enter Guided, verify its active preview, return to the editor and verify the same Dock and selected event. Project replacement resets exploration. The future Tulip view will need its own end-to-end test. | PASS |
 | U4 | The [shared input contract](../../architecture/KEYBOARD_ARCHITECTURE.md#workspace-and-input-contract) and native tests cover focus ownership, modifier routing, repeat presses, QWERTZ/QWERTY aliases, modal transfer, project replacement and note release. Assistive and physical-keyboard acceptance remains separate. | PASS |
 | G1 | The [Foundation definition](PRODUCT_DEFINITION.md) and [package sequence](ROADMAP.md) document boundaries, shared state and future scope with references to both assessments. | PASS |
-| G2 | ADR-018 records the implemented permanent Dock and shared input contract. Remaining proposed provisions await owner disposition. | PARTIAL |
-| G3 | TC-00 documents the silent ADR-007 Foundation and standard file export. Owner scope approval remains open. Production audio and live device routing stay in TC-06 and proposed ADR-019. | PARTIAL |
+| G2 | On 7 December 2026, the owner approved `E-ARCH-1`, `E-INPUT-1`, `E-G2-1` and `E-G2-2`: single STEPS app/Shell/root, one registered Tulip-Chords workspace, permanent full-width bottom-fifth global Dock, optional modal inspector, leading session/controller/undo/timeline/tempo-map, shared 12-point focus/input contract, and selective [ADR-018](../../../decisions/ADR-018-music-keyboard-domain.md) acceptance. `AI_DRAFT_UNREVIEWED` practice content, `M2` music review, native accessibility/screen-reader acceptance (`#154`) and `ADR-019` remain explicitly excluded. | PASS |
+| G3 | On 7 December 2026, the owner approved `E-G3-1`: silent Foundation scope (TC-01–TC-04) with 31 canonical templates, visual chord preview, persistent major/minor context (other modes transient), qualified conventional voicings (`CLOSE`, supported `DROP2`/`ROOTLESS`, explicit slash bass as constraint, custom voicings diagnostic only), existing session commands/schema, and `ADR-017` MIDI-file export. `ADR-007` and `ADR-017` remain unchanged; `ADR-019` remains `proposed`; TC-05 performance and TC-06 audio/live MIDI remain separate. Exposed musical combinations remain bound to `M2`. | PASS |
 | G4 | The [scope-specific technical comparison](../../../research/gaps/TULIP_CHORDS_FOUNDATION_REVIEW.md#tc-00-technical-comparison) is recorded. Proposed review markets and claims are listed in the [review brief](../../../research/gaps/TULIP_CHORDS_FOUNDATION_REVIEW.md#independent-patent-and-name-review-brief). Markets, current legal status, specialist assessment and owner disposition remain open. | NOT VERIFIED |
 | G5 | The owner authorized TC-00 technical preparation. Acceptance of the result and explicit entry approval are still open. | PARTIAL |
 
-**Totals** 13 PASS, 5 PARTIAL, 0 FAIL, 1 NOT VERIFIED, 0 NOT APPLICABLE.
+**Totals** 15 PASS, 3 PARTIAL, 0 FAIL, 1 NOT VERIFIED, 0 NOT APPLICABLE.
 
 ## Recommended sequence
 

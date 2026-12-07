@@ -1,6 +1,6 @@
 # Music keyboard – architecture, contracts and Bento handoff
 
-**Status:** the original keyboard implementation merged in PR [#271](https://github.com/n05a-design/steps/pull/271). ADR [018](../../decisions/ADR-018-music-keyboard-domain.md) and [019](../../decisions/ADR-019-live-audio-preview-and-midi-input.md) remain **proposed**. Human music-theory review, native accessibility review and owner approval are outstanding. The [MVVE V2 audit](../audit/2026-11-27/MVVE_V2.md) tracks the subsequent validation branch.
+**Status:** the original keyboard implementation merged in PR [#271](https://github.com/n05a-design/steps/pull/271). On 2026-12-07, [ADR-018](../../decisions/ADR-018-music-keyboard-domain.md) received **selective owner acceptance** for the architecture, persistent global dock, optional modal inspector, lifecycle, input, and domain-boundary contract (`E-ARCH-1`, `E-INPUT-1`, `E-G2-1`, `E-G2-2`). [ADR-019](../../decisions/ADR-019-live-audio-preview-and-midi-input.md) remains **proposed**. `AI_DRAFT_UNREVIEWED` practice content, independent human music-theory review (`M2`), and native accessibility/screen-reader review (`#154`) remain explicitly unapproved. The [MVVE V2 audit](../audit/2026-11-27/MVVE_V2.md) tracks the subsequent validation branch.
 **Language:** English (AGENTS.md rule 12).
 
 ## 1. Layers
