@@ -16,7 +16,7 @@ from unittest.mock import patch
 from app.main import main
 from app.ui.custom_widgets import RoundedButton
 from app.ui.ecosystem import StartPage, show_action_picker, show_component_gallery, show_portfolio
-from glide_bento.marketing import PortfolioView
+from glide_bento.marketing import PortfolioView, ProductAboutView
 from glide_shell.app_host import AppHost
 from glide_shell.controls import SearchField, ShellButton
 from glide_shell.software_catalog import load_ecosystem
@@ -477,13 +477,17 @@ class GlideEcosystemDesktop(unittest.TestCase):
                 window._on_language_change(language)
                 dialog = show_portfolio(window)
                 root.update()
-                portfolio = next(widget for widget in descendants(dialog.window) if isinstance(widget, PortfolioView))
-                self.assertEqual(list(portfolio.cards), ["glide", "steps", "chess-and-chains"])
+                about_view = next(widget for widget in descendants(dialog.window) if isinstance(widget, ProductAboutView))
+                self.assertTrue(about_view.has_hero_logo)
+                self.assertGreaterEqual(about_view.hero_logo_image.width(), 64)
+                portfolio = about_view.family_view
+                self.assertIsInstance(portfolio, PortfolioView)
+                self.assertEqual(list(portfolio.cards), ["glide", "chess-and-chains"])
                 for key, card in portfolio.cards.items():
                     self.assertTrue(card.has_logo)
                     self.assertGreater(card.logo_image.width(), 0)
                     self.assertEqual(card.logo_image.width(), card.logo_image.height())
-                    self.assertEqual(card.current, key == "steps")
+                    self.assertFalse(card.current)
                     self.assertEqual(card.description_label.cget("text"), catalog.get(key).description[language])
                     self.assertTrue(card.actions)
                     labels = []
@@ -492,9 +496,9 @@ class GlideEcosystemDesktop(unittest.TestCase):
                             labels.append(button.text)
                         else:
                             labels.append(button.cget("text"))
-                    self.assertIn("GitHub" if language == "en" else "GitHub", labels)
+                    self.assertIn("GitHub", labels)
                 open_link.assert_not_called()
-                portfolio.cards["steps"].actions.buttons[0].invoke()
+                about_view.hero_actions.buttons[0].invoke()
                 open_link.assert_called_once()
                 self.assertTrue(str(open_link.call_args.args[0]).startswith("https://"))
                 about_labels = [

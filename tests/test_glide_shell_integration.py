@@ -1,4 +1,4 @@
-"""Integration and design-contract tests for Glide Shell 0.12.0 in STEPS."""
+"""Integration and design-contract tests for Glide Shell 0.13.3 in STEPS."""
 
 from __future__ import annotations
 
@@ -24,18 +24,18 @@ from app.ui.theme import ThemeManager, apply_window_geometry, fit_text
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GLIDE_COMMIT = "e950875776234c7409f163f8f2fc3cb3c16b4d8c"
+GLIDE_COMMIT = "bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88"
 
 
 class TestGlideShellIntegration(unittest.TestCase):
     def test_glide_shell_version_manifest_and_isolation(self):
-        self.assertEqual(glide_shell.SHELL_VERSION, "0.12.0")
+        self.assertEqual(glide_shell.SHELL_VERSION, "0.13.3")
         manifest_path = ROOT / "glide_shell" / "SHELL_MANIFEST.json"
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest["paket"], "glide_shell")
-        self.assertEqual(manifest["shell_version"], "0.12.0")
-        self.assertEqual(manifest["glide_system_version"], "1.105")
+        self.assertEqual(manifest["shell_version"], "0.13.3")
+        self.assertEqual(manifest["glide_system_version"], "1.122")
         self.assertEqual(manifest["quell_commit"], GLIDE_COMMIT)
         self.assertTrue(manifest["quelle_unveraendert"])
         self.assertEqual(manifest["lizenz"], "MPL-2.0")
@@ -88,7 +88,7 @@ class TestGlideShellIntegration(unittest.TestCase):
         if code == 2 and not require_tk:
             self.skipTest("No Tk graphics display available")
         self.assertEqual(code, 0, text)
-        self.assertIn("Glide Shell 0.12.0: 16/16 checks passed", text)
+        self.assertIn("Glide Shell 0.13.3: 16/16 checks passed", text)
 
     def test_glide_bento_selftest_passes_all_16_checks(self):
         """Run the manifest check `python -B -m glide_bento.selftest`.

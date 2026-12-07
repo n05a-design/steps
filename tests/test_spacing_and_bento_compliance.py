@@ -97,7 +97,8 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             win._show_workspace(ws)
             self.root.update()
             view = win.workspace_host.view(ws)
-            vx, vy = view.winfo_rootx(), view.winfo_rooty()
+            origin = getattr(view, "content", view)
+            vx, vy = origin.winfo_rootx(), origin.winfo_rooty()
             if ws == "home":
                 cards = [c for c in view.grid_view.winfo_children() if c.winfo_ismapped()]
                 self.assertTrue(cards)

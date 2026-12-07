@@ -4,19 +4,19 @@
   "canonical_repository": "https://github.com/n05a-design/glide-to-do",
   "checkpoint": {
     "path": "manifests/glide/CHECKPOINT.json",
-    "snapshot": "8a63d166a5f9ce85b0a3394bc3e3d6f26955fbfc8926abd47070bb8849c86895",
-    "source_commit": "e950875776234c7409f163f8f2fc3cb3c16b4d8c",
-    "shell": "0.12.0",
-    "bento": "0.5.1",
+    "snapshot": "3e7a65d85da90cc4c87562ef98123081bcdaaa8b84d512a79bdede375d261608",
+    "source_commit": "bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88",
+    "shell": "0.13.3",
+    "bento": "0.5.6",
     "shell_compat_since": "0.6.2",
     "bento_shell_min": "0.12.0",
-    "glide_system": "1.105",
-    "catalog": "2026.11.29",
+    "glide_system": "1.122",
+    "catalog": "2026.12.07",
     "shell_manifest": "glide_shell/SHELL_MANIFEST.json",
     "bento_manifest": "glide_bento/BENTO_MANIFEST.json",
     "adopted_manifest_sha256": {
-      "shell": "36dce81950f835a03b7586f8b8ef97b14dfa419a6e4db633c9e3bf72656aacff",
-      "bento": "05e257312a6199fd8b697bb2df60048bfa871c5e184b1dd9603af6e12f4429db"
+      "shell": "d1c96400afd6a1ba6d4eeab22c467c7887c886b7c68aec327e99435f029aeedc",
+      "bento": "50fb621d92180a183df84d017549c816668a52915d4030567f9f7b53770593cb"
     }
   },
   "standards": {
@@ -68,9 +68,9 @@
     "catalog": {
       "file": "app/ui/ecosystem.py",
       "names": [
-        "PortfolioView",
-        "ecosystem_catalog",
-        "system_info"
+        "ProductAboutView",
+        "AppInfo",
+        "ecosystem_catalog"
       ]
     },
     "gallery": {

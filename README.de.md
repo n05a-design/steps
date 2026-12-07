@@ -186,7 +186,7 @@ Weitere Aufrufe und Grenzen stehen in der [Testanleitung](tests/README.md).
 
 **Sagt mir STEPS, welche Analyse richtig ist?** Nein. STEPS rechnet im Kontext, den du vorgibst, und hält alternative Lesarten offen. Die Lernbeispiele nennen ihre Annahmen ausdrücklich.
 
-**Wie hängt STEPS mit Glide zusammen?** STEPS ist ein eigenes Projekt. Glide ist der Desktop-Planer desselben Inhabers; der STEPS-Desktop-Prototyp nutzt bereits `glide_shell` `0.12.0` und `glide_bento` `0.5.1` aus dem gemeinsamen E07-Checkpoint als technische Grundlage (inkl. Bento-Startseite, Komponenten-Galerie und Ökosystem-Softwarekatalog).
+**Wie hängt STEPS mit Glide zusammen?** STEPS ist ein eigenes Projekt. Glide ist der Desktop-Planer desselben Inhabers; der STEPS-Desktop-Prototyp nutzt `glide_shell` `0.13.3` und `glide_bento` `0.5.6` aus dem gemeinsamen Ökosystem-Checkpoint `3e7a65d8` (Glide-System `V1.122`) als technische Grundlage (inkl. Bento-Startseite, gemeinsamer `ProductAboutView`, Komponenten-Galerie und Ökosystem-Softwarekatalog).
 
 **Unter welcher Lizenz steht STEPS?** Der Quellcode steht unter MPL-2.0. Quellen und Fremdmaterial behalten ihre eigenen Bedingungen; siehe [Lizenz](#lizenz).
 
@@ -198,7 +198,7 @@ Fehler und Wünsche nimmt der [Issue-Bereich](https://github.com/n05a-design/ste
 
 ## Entwicklung und Qualität
 
-[VERSION](VERSION) nennt den Entwicklungsstand (`0.10.0-dev`), [`src.steps.__version__`](src/steps/__init__.py) die Python-Paketversion (`0.10.0.dev0`). Die Desktop-Anwendung baut produktiv auf [`glide_shell/`](glide_shell/__init__.py) (`0.12.0`) und [Glide Bento](glide_bento/) (`0.5.1`, Glide-System V1.105, Python 3.11–3.14) mit Bento-Startseite, grafischer STEPS-About-Fläche, Komponenten-Galerie, Ökosystem-Softwareübersicht, `ActionPicker` / `SearchField`, 10 barrierefreien Glide-Themes, Akzentfarben, 10 Hintergrund-Farbtönen, einstellbarer Eckenrundung, Schriftgrößenskalierung, Einstellungen-Persistenz und modalem Erscheinungsbild-Dialog auf.
+[VERSION](VERSION) nennt den Entwicklungsstand (`0.10.0-dev`), [`src.steps.__version__`](src/steps/__init__.py) die Python-Paketversion (`0.10.0.dev0`). Die Desktop-Anwendung baut produktiv auf [`glide_shell/`](glide_shell/__init__.py) (`0.13.3`) und [Glide Bento](glide_bento/) (`0.5.6`, Glide-System V1.122, Python 3.11–3.14) mit Bento-Startseite, gemeinsamer `ProductAboutView` (STEPS-About-Fläche, Produktfamilie ohne Doppelung und technische Informationen), Komponenten-Galerie, `ActionPicker` / `SearchField`, 10 barrierefreien Glide-Themes, Akzentfarben, 10 Hintergrund-Farbtönen, einstellbarer Eckenrundung, Schriftgrößenskalierung, Einstellungen-Persistenz und modalem Erscheinungsbild-Dialog auf.
 
 PR [#279](https://github.com/n05a-design/steps/pull/279) ergänzt CI-Entwicklungsarchive für macOS arm64, Windows x64 und Ubuntu 24.04 x86_64; der native Build-Lauf [46901872275](https://github.com/n05a-design/steps/actions/runs/46901872275) war erfolgreich. Das sind Entwicklungsartefakte und Runner-Smoke-Nachweise, keine Freigabe unterstützter Plattformen oder öffentlicher Releases. macOS ist ad hoc signiert und nicht notarisiert; Windows und Linux sind unsigniert. Das Rechte-Audit für Drittinhalte ist offen.
 
