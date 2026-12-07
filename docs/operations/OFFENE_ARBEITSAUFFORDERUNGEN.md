@@ -34,6 +34,7 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 - **Beschreibung:** Finish the remaining repository-truth and documentation work without treating merged implementation or passing tests as owner acceptance.
 - **Quellen:** [Issue #149](https://github.com/n05a-design/steps/issues/149); [implementation status](../IMPLEMENTATION.md); [roadmap](../roadmap/ROADMAP_AND_RESOURCE_PLAN.md)
 - **Fortschritt 2026-11-21:** The roadmap, implementation status, 1.0 readiness matrix and project overview are synchronized to `3a5db64` (875 tests). A relative Markdown link check now runs in CI. GitHub epics and release labels are tracked under OA-0041.
+- **Fortschritt 2026-12-07:** E11-B2/B4 und TC-00 sind mit [#303](https://github.com/n05a-design/steps/pull/303) auf [`ab0c815`](https://github.com/n05a-design/steps/commit/ab0c81523329409760222449bddf8992a09c7e2a) integriert. Die kanonischen Implementierungs- und Roadmap-Einträge führen die technische Integration und die ausstehende fachliche Abnahme getrennt. Das übrige Epic #149 bleibt offen.
 - **Abnahmekriterien:** Current public claims and linked GitHub status agree with observed evidence; stale issue notes are either corrected or explicitly retained as history; required owner actions remain open until approved.
 
 ### OA-0037: Close knowledge-base provenance and review gaps

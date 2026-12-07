@@ -1,6 +1,6 @@
 # Tulip-Chords package roadmap
 
-**Status** Proposed sequence under the [STEPS roadmap](../../roadmap/ROADMAP_AND_RESOURCE_PLAN.md). E11 stabilization retains priority. Dates and deliverables beyond TC-PRE require approval.
+**Status** Proposed sequence under the [STEPS roadmap](../../roadmap/ROADMAP_AND_RESOURCE_PLAN.md). E11 stabilization retains priority. TC-PRE is integrated. TC-00 technical integration is complete on main. Production work begins after the owner accepts the TC-01 gate.
 
 | Package | Scope and exit evidence | Dependency |
 | --- | --- | --- |

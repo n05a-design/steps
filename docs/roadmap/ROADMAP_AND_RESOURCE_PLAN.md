@@ -156,4 +156,4 @@ Der lokale Zweig für erweiterte Musikerkennung, Komposition, Klavierlernen und 
 
 | Module | Status | Scope and dependencies |
 | --- | --- | --- |
-| [Tulip-Chords](../product/tulip-chords/README.md) (`tulip_chords`) | `PRE_PRODUCTION` | Future native Harmony & Chord Performance workspace using shared STEPS theory, session, keyboard and Glide integration. TC-PRE prepares the package while the existing E11 stabilization retains priority. TC-01 requires TC-00 and the [readiness gate](../product/tulip-chords/READINESS_GATE.md). See the [package sequence](../product/tulip-chords/ROADMAP.md). |
+| [Tulip-Chords](../product/tulip-chords/README.md) (`tulip_chords`) | `PRE_PRODUCTION` | Future native Harmony & Chord Performance workspace using shared STEPS theory, session, keyboard and Glide integration. TC-PRE and the TC-00 technical integration are merged. Foundation production remains gated by specialist review and owner acceptance. TC-01 requires TC-00 and the [readiness gate](../product/tulip-chords/READINESS_GATE.md). See the [package sequence](../product/tulip-chords/ROADMAP.md). |
