@@ -316,7 +316,7 @@ def show_portfolio(window):
         tagline=t("about.tagline"),
         credits=(t("about.ai_credit"), t("about.design_credit")),
         extra_links=(
-            (t("about.github"), "https://github.com/n05a-design"),
+            (t("about.github_org"), "https://github.com/n05a-design"),
             (t("about.website"), "https://shaye.de/"),
             (t("about.instagram"), "https://www.instagram.com/off.shaye/"),
         ),
