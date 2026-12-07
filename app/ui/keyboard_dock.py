@@ -88,11 +88,14 @@ class KeyboardDock(tk.Frame):
         self.held = {}
         self.preview_symbol = None
         colors = window.theme.colors
+        sp = window.theme.spacing
         super().__init__(parent, bg=colors.bg_surface)
-        self.context = tk.Label(self, anchor=tk.W, padx=window.theme.spacing.sm)
-        self.context.pack(fill=tk.X, pady=(window.theme.spacing.xs, 0))
-        self.hint = tk.Label(self, anchor=tk.W, padx=window.theme.spacing.sm)
-        self.hint.pack(fill=tk.X)
+        self.separator = tk.Frame(self, height=1, bg=colors.border)
+        self.separator.pack(fill=tk.X)
+        self.context = tk.Label(self, anchor=tk.W, padx=sp.md)
+        self.context.pack(fill=tk.X, pady=(sp.xs, 0))
+        self.hint = tk.Label(self, anchor=tk.W, padx=sp.md)
+        self.hint.pack(fill=tk.X, pady=(0, sp.xs))
         self.keyboard = PianoKeyboardCanvas(
             self, colors, window.theme.font_spec(window.theme.typography.size_sm),
             on_press=lambda note: self._press("mouse", note),
@@ -108,6 +111,7 @@ class KeyboardDock(tk.Frame):
     def set_theme(self):
         colors = self.window.theme.colors
         self.configure(bg=colors.bg_surface)
+        self.separator.configure(bg=colors.border)
         self.context.configure(
             bg=colors.bg_surface, fg=colors.text_primary,
             font=self.window.theme.font_spec(self.window.theme.typography.size_sm, "bold"),

@@ -24,7 +24,7 @@ class ChordTypesDialog(ModalDialog):
         entries = chord_catalog(source.root, convention)
         families = tuple(dict.fromkeys(entry.family for entry in entries))
         card = theme.make_surface_card(self.window, radius=theme.corner_radius, padding=sp.md, auto_height=True)
-        card.pack(fill=tk.BOTH, expand=True, padx=sp.lg, pady=sp.lg)
+        card.pack(fill=tk.BOTH, expand=True, padx=sp.md, pady=sp.md)
         fg = readable_text(colors.border_focus)
         tk.Label(card.inner, text=translate("chord.types.prompt"), anchor=tk.W,
                  bg=colors.border_focus, fg=fg, padx=sp.sm, pady=sp.xs).pack(fill=tk.X)
