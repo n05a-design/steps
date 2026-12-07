@@ -1,10 +1,12 @@
 # ADR-018: Central music keyboard – domain contract and integration
 
-**Status:** proposed
-**Date:** 2026-11-26
-**Decision owner / evidence:** The owner has confirmed the persistent, full-width instrument dock as a product requirement for E10-B. Other architectural choices remain proposed. The original implementation is described in [`docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md`](../docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md); E10-B follow-up evidence is in [`docs/audit/2026-12-03/E10-B_UNIVERSAL_PIANO_AND_MUSICAL_TIMELINE.md`](../docs/audit/2026-12-03/E10-B_UNIVERSAL_PIANO_AND_MUSICAL_TIMELINE.md).
+**Status:** accepted (selective architecture, lifecycle, input, and domain-boundary scope; 2026-12-07)
+**Date:** 2026-11-26 (selective acceptance recorded 2026-12-07)
+**Decision owner / evidence:** On 2026-12-07, the owner explicitly approved the selective architecture, persistent-dock, lifecycle, input, and domain-boundary provisions of this ADR (`E-ARCH-1`, `E-INPUT-1`, `E-G2-1`, `E-G2-2`) on integrated `main` (`0403bc9e3180713f0c0f9450fd5e3fef9566759c`). The original implementation is described in [`docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md`](../docs/audit/2026-11-26/MUSIC_KEYBOARD_REPORT.md); E10-B follow-up evidence is in [`docs/audit/2026-12-03/E10-B_UNIVERSAL_PIANO_AND_MUSICAL_TIMELINE.md`](../docs/audit/2026-12-03/E10-B_UNIVERSAL_PIANO_AND_MUSICAL_TIMELINE.md).
 
-> This ADR remains a proposal. The persistent-dock placement and cross-workspace availability below are explicit owner requirements; they do not imply approval of unrelated audio, MIDI-input, or framework decisions.
+> **Selective acceptance boundary (2026-12-07):** This ADR is **not** blanket-approved.
+> - **Accepted:** Single STEPS app, existing Glide Shell, one registered Tulip-Chords workspace, single Tk root, permanent full-width global Instrument Dock in the bottom fifth of the main window, optional separate modal inspector, pure keyboard domain (`src/steps/keyboard/` separated from Glide/Tk infrastructure), shared keyboard visualization and fixed C-to-C pitch-class diagrams, preview isolation (temporary previews never mutate project or undo state), explicit undoable session commands, shared `PianoRoll`, E10-B.1 proportional `TempoMap` contract, and the TC-00 12-point focus and input contract (clauses 1–8 technical core, 9, 10, E10-B.1, and TC-00 note).
+> - **Explicitly NOT approved / deferred:** `AI_DRAFT_UNREVIEWED` practice exercises, unreviewed musical interpretations and independent music-theory acceptance (`M2`), native accessibility and screen-reader acceptance (`#154`), physical-keyboard / OS key-repeat acceptance, and live audio or productive MIDI device adapters (`ADR-019` remains `proposed`; `ADR-007` and `ADR-017` remain unchanged).
 
 ## Context
 
@@ -40,7 +42,7 @@ Alternatives considered:
 
 **E10-B.1 implementation note (2026-12-03):** `ProgressionSession` snapshots retain the normalized `TempoPoint` sequence. `tempo_bpm` mirrors the point at tick zero; when a legacy scalar disagrees with a valid map, the map is authoritative. Changing project BPM scales every point proportionally without moving its tick; the operation is rejected atomically if any result would leave 20–400 BPM. The existing `TempoMap` model performs piecewise tick-to-seconds conversion. Session MIDI export writes every tempo point to the conductor track under ADR-017. The existing project fields are sufficient; no schema migration or second tempo engine is added.
 
-**TC-00 implementation note (2026-12-06).** The application mounts the owner-required full-width Dock outside Shell workspaces and sizes it to about 20% of available window height, with a usable minimum. The existing keyboard dialog remains a separate modal tool. The [workspace and input contract](../docs/architecture/KEYBOARD_ARCHITECTURE.md#workspace-and-input-contract) records the current preview, focus and key-release behavior. The remaining provisions of ADR-018 remain proposed.
+**TC-00 implementation and selective acceptance note (2026-12-07).** The application mounts the owner-approved full-width global Dock outside Shell workspaces and sizes it to about 20% of available window height, with a usable minimum. The existing keyboard dialog remains an optional separate modal inspector. The [workspace and input contract](../docs/architecture/KEYBOARD_ARCHITECTURE.md#workspace-and-input-contract) is accepted as the binding technical interaction contract (`E-INPUT-1`). `AI_DRAFT_UNREVIEWED` practice content, independent music-theory review (`M2`), native accessibility/screen-reader acceptance (`#154`), and live audio/MIDI devices (`ADR-019`) remain explicitly excluded from this acceptance.
 
 ## Consequences
 
