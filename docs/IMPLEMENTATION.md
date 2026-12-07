@@ -403,6 +403,10 @@ wird ignoriert.
 
 [Testanleitung](../tests/README.md) · [Quellen und Archiv](../archive/INDEX.md)
 
+## E11-Abschluss und TC-00
+
+Mit [#303](https://github.com/n05a-design/steps/pull/303) sind gemeinsamer Akkordkatalog, kontextbezogene Bibliotheksbeispiele, Dock-Fokus und kompakter Guided-Arbeitsbereich auf [`ab0c815`](https://github.com/n05a-design/steps/commit/ab0c81523329409760222449bddf8992a09c7e2a) integriert. Technische und native Nachweise stehen in der [Verifikation](product/tulip-chords/VERIFICATION.md#tc-00-integrated-evidence). Die menschliche Produktabnahme läuft unter #151. [TC-01](product/tulip-chords/READINESS_GATE.md) wartet auf die offenen Entscheidungen und Fachprüfungen.
+
 ## GitHub-Nachweis für die Pilotfreigaben
 
 Die App prüft die lokal gespeicherten Freigaben gegen die Fingerabdrücke und kann

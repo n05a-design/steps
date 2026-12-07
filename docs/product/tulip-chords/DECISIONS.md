@@ -39,3 +39,13 @@ Status was checked in the [decision register](../../../decisions/DECISION_REGIST
 | Live and audio | The visual Foundation follows ADR-007. `MidiInputPort`, `ScriptedMidiInput`, `NotePreviewService`, `AudioBackendPort`, `NullAudioBackend` and `MonotonicPlaybackScheduler` remain abstractions and test paths. Real devices, routing, native packaging and dependency or asset rights belong to TC-06 and the separate ADR-019 decision. |
 
 TC-00 qualifies existing behavior and records constraints for later consumers. Scope approval, acceptance of the remaining ADR-018 provisions, specialist rights review and the TC-01 entry decision remain with the owner and relevant reviewers.
+
+## Owner and specialist decisions for TC-01
+
+| Decide or commission | Proposed decision | Evidence to record |
+| --- | --- | --- |
+| Accept the reused E11 slice | Use the integrated catalogue, context-linked reviewed examples and shared keyboard path. Confirm the scenarios in #151. | Owner acceptance of catalogue, examples, focus and compact native operation, with any approved exclusions. |
+| Approve the remaining Foundation scope in ADR-018 | Use the existing STEPS Shell and one registered Tulip-Chords workspace. Keep one permanent global Instrument Dock across the available width in the bottom fifth of the application. Use one leading `ProgressionSession`, one controller and one undo/redo history. Keep temporary previews separate. Mutate the project only through explicit commands. Reuse shared focus and input rules. | Disposition of the listed ADR-018 provisions. Verify the 20% full-width layout in TC-01 across supported sizes, UI scales and themes. Record any separately accepted deviation. |
+| Approve the silent Foundation boundary | Use visual chord preview and existing MIDI-file export. Keep the saved tonic and major/minor. Explore other modes temporarily. Show custom voicings as diagnostic previews. Preserve the existing schema, ADR-007 and ADR-017. Defer live MIDI, internal audio and SoundFonts. Evaluate ADR-019 separately in TC-06. | Owner-approved scope. A music reviewer confirms the proposed CLOSE, supported DROP2/ROOTLESS, inversion, bass, register and notation cases. |
+| Commission independent patent and naming review | Confirm intended markets and commission review of the [technical flow and claim leads](../../../research/gaps/TULIP_CHORDS_FOUNDATION_REVIEW.md#independent-patent-and-name-review-brief). | Dated specialist opinion for the agreed jurisdictions and flow, followed by the owner's disposition. |
+| Approve TC-01 entry | Start TC-01 after every applicable criterion passes. | Explicit owner approval tied to the accepted revision and any approved scope exceptions. |
