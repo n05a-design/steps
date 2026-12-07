@@ -237,7 +237,7 @@ class KeyboardDialog(ModalDialog):
 
         super().__init__(parent)
         self.window.title(t("keyboard.title"))
-        apply_window_geometry(self.window, 980, 640, 720, 500)
+        apply_window_geometry(self.window, 980, 700, 720, 560)
         self.window.configure(bg=colors.bg_window)
         container = tk.Frame(self.window, bg=colors.bg_window, padx=spacing.md, pady=spacing.md)
         container.pack(fill=tk.BOTH, expand=True)

@@ -429,7 +429,8 @@ class AppearanceDialog(ModalDialog):
             fg=c.text_secondary,
             anchor="w",
         )
-        lbl.pack(fill=tk.X, pady=(8, 4))
+        sp = self.theme.spacing
+        lbl.pack(fill=tk.X, pady=(sp.sm, sp.xs))
         return lbl
 
     def _add_selector(
@@ -454,7 +455,7 @@ class AppearanceDialog(ModalDialog):
             on_change=self._update_preview,
             bg_color=c.bg_surface,
         )
-        selector.pack(fill=tk.X, pady=(0, 4))
+        selector.pack(fill=tk.X, pady=(0, self.theme.spacing.xs))
         self._selectors.append(selector)
         return selector
 
@@ -559,12 +560,12 @@ class AppearanceDialog(ModalDialog):
             bg=c.bg_surface,
             fg=c.text_primary,
             anchor="w",
-        ).pack(fill=tk.X, pady=(0, 4))
+        ).pack(fill=tk.X, pady=(0, sp.xs))
 
         # Accent color selector + monogram preview tile side-by-side (Glide style)
         self._build_field_label(appearance_card.inner, t("theme.accent.label"))
         accent_row = tk.Frame(appearance_card.inner, bg=c.bg_surface)
-        accent_row.pack(fill=tk.X, pady=(0, 6))
+        accent_row.pack(fill=tk.X, pady=(0, sp.xs))
 
         self.monogram_tile = AccentMonogramTile(
             accent_row,
@@ -608,7 +609,7 @@ class AppearanceDialog(ModalDialog):
             justify=tk.LEFT,
             wraplength=290,
         )
-        self.design_note_lbl.pack(fill=tk.X, pady=(0, 4))
+        self.design_note_lbl.pack(fill=tk.X, pady=(0, sp.xs))
 
         bg_opts = [(k, t(label_key)) for k, label_key in BACKGROUND_CHOICES]
         self._add_selector(
@@ -628,7 +629,7 @@ class AppearanceDialog(ModalDialog):
             justify=tk.LEFT,
             wraplength=290,
         )
-        self.bg_note_lbl.pack(fill=tk.X, pady=(0, 4))
+        self.bg_note_lbl.pack(fill=tk.X, pady=(0, sp.xs))
 
         radius_opts = [(k, t(label_key)) for k, label_key, _ in RADIUS_CHOICES]
         self._add_selector(
@@ -658,7 +659,7 @@ class AppearanceDialog(ModalDialog):
             bg=c.bg_surface,
             fg=c.text_primary,
             anchor="w",
-        ).pack(fill=tk.X, pady=(0, 4))
+        ).pack(fill=tk.X, pady=(0, sp.xs))
 
         lang_opts = [
             ("system", t("language.system")),
@@ -689,7 +690,7 @@ class AppearanceDialog(ModalDialog):
                 bd=0,
                 anchor="w",
             )
-            cb.pack(fill=tk.X, pady=2)
+            cb.pack(fill=tk.X, pady=sp.xs // 2)
 
         # --- Right Lower Card: Live Preview ---
         preview_label = tk.Label(
@@ -700,7 +701,7 @@ class AppearanceDialog(ModalDialog):
             fg=c.text_secondary,
             anchor="w",
         )
-        preview_label.pack(fill=tk.X, pady=(sp.xs, 4))
+        preview_label.pack(fill=tk.X, pady=(sp.xs, sp.xs))
 
         self.preview_window_frame = tk.Frame(right_col, bg=c.bg_window, padx=sp.sm, pady=sp.sm)
         self.preview_window_frame.pack(fill=tk.X)
@@ -711,7 +712,7 @@ class AppearanceDialog(ModalDialog):
             fill_color=c.bg_surface,
             outline_color=c.border,
             radius=self.theme.corner_radius,
-            padding=12,
+            padding=sp.md,
             auto_height=True,
         )
         self.preview_card.pack(fill=tk.X)
@@ -724,7 +725,7 @@ class AppearanceDialog(ModalDialog):
             fg=c.text_primary,
             anchor="w",
         )
-        self.preview_title.pack(fill=tk.X, pady=(0, 4))
+        self.preview_title.pack(fill=tk.X, pady=(0, sp.xs))
 
         self.preview_sub = tk.Label(
             self.preview_card.inner,
@@ -734,7 +735,7 @@ class AppearanceDialog(ModalDialog):
             fg=c.text_secondary,
             anchor="w",
         )
-        self.preview_sub.pack(fill=tk.X, pady=(0, 8))
+        self.preview_sub.pack(fill=tk.X, pady=(0, sp.sm))
 
         self.preview_btn = RoundedButton(
             self.preview_card.inner,

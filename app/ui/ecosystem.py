@@ -339,7 +339,7 @@ def show_portfolio(window):
         about.body, text=t("about.design_credit"), bg=context.resolve_color("card_bg"),
         fg=context.resolve_color("text_muted"), anchor=tk.W, justify=tk.LEFT,
         wraplength=680, font=context.resolve_font(context.tokens.font_size_small),
-    ).pack(fill=tk.X, pady=(2, 0))
+    ).pack(fill=tk.X, pady=(window.theme.spacing.xs, 0))
     BentoActions(
         about.body, context, align="fill", actions=[
             (t("about.github"), lambda: software_catalog.open_link(
@@ -384,7 +384,7 @@ def show_component_gallery(window):
     roles = theme_roles(window.theme)
     registry = ShowcaseRegistry((*shell_entries(), *bento_entries()))
     body = tk.Frame(dialog.window, bg=roles["bg"])
-    body.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
+    body.pack(fill=tk.BOTH, expand=True, padx=context.tokens.grid_margin, pady=context.tokens.grid_margin)
     buttons = tk.Listbox(body, exportselection=False, bg=roles["card"], fg=roles["text"], width=28)
     viewport = BentoViewport(body, context)
     shown = []
@@ -413,8 +413,8 @@ def show_component_gallery(window):
             ).pack(anchor=tk.W)
 
     search = SearchField(body, roles, placeholder=t("home.gallery.search"), on_change=filter_components)
-    search.pack(fill=tk.X)
-    buttons.pack(side=tk.LEFT, fill=tk.Y)
+    search.pack(fill=tk.X, pady=(0, context.tokens.gap_compact))
+    buttons.pack(side=tk.LEFT, fill=tk.Y, padx=(0, context.tokens.gap_default))
     viewport.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
     buttons.bind("<<ListboxSelect>>", preview)
     filter_components("")
@@ -431,8 +431,9 @@ def show_action_picker(window):
     dialog.window.title(title)
     dialog.window.geometry("575x460")
     roles = theme_roles(window.theme)
+    tokens = bento_context(window.theme, dialog.window).tokens
     content = tk.Frame(dialog.window, bg=roles["bg"])
-    content.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
+    content.pack(fill=tk.BOTH, expand=True, padx=tokens.grid_margin, pady=tokens.grid_margin)
     menu_rows = []
     commands = {}
 
@@ -497,7 +498,7 @@ def show_action_picker(window):
         return "break"
 
     search = SearchField(content, roles, placeholder=title, on_change=update, on_submit=invoke)
-    search.pack(fill=tk.X, pady=(0, 8))
+    search.pack(fill=tk.X, pady=(0, tokens.gap_compact))
     search.entry.bind("<Down>", focus_results)
     search.entry.bind("<Escape>", clear_or_close)
     scrollbar = tk.Scrollbar(content, orient=tk.VERTICAL, command=results.yview)
