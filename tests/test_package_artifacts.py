@@ -125,11 +125,11 @@ class TestPackageArtifacts(unittest.TestCase):
                     "-c",
                     "import glide_shell; "
                     "from glide_shell import app_host, selftest; "
-                    "assert glide_shell.SHELL_VERSION == '0.12.0'; "
+                    "assert glide_shell.SHELL_VERSION == '0.13.3'; "
                     "assert '47 files match manifest' in selftest.check_manifest(); "
                     "from glide_bento import BENTO_VERSION; "
                     "from glide_shell.software_catalog import load_ecosystem; "
-                    "assert BENTO_VERSION == '0.5.1'; "
+                    "assert BENTO_VERSION == '0.5.6'; "
                     "assert [p.id for p in load_ecosystem().products()] == ['glide', 'steps', 'chess-and-chains']; "
                     "from app.knowledge import list_reviewed_progressions; "
                     "from app.main import main, create_desktop_host; "
