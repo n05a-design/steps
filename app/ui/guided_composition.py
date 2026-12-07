@@ -178,7 +178,7 @@ class GuidedComposition(BentoViewport):
         preview.grid(row=0, column=2, sticky="nsew", padx=(gap, 0))
         self.chord_label = self._label(preview)
         self.chord_label.pack(fill=tk.X)
-        self.diagram = ChordKeyboardDiagram(preview, colors, self.window.theme.font_spec(10), height=78)
+        self.diagram = ChordKeyboardDiagram(preview, colors, self.window.theme.font_spec(10), height=104)
         self.diagram.configure(width=1, takefocus=False)
         self.diagram.pack(fill=tk.X, pady=(gap, 0))
         self.diagram_hint = self._label(preview, t("guided.diagram_hint"), muted=True)

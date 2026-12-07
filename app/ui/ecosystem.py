@@ -231,7 +231,7 @@ class StartPage(BentoViewport):
             ("voice.lab.open", self.window._on_open_voice_leading_lab, "secondary"),
         )
         library = self._card("library", "home.library", weight=2)
-        self._actions(library, ("file.browse_reviewed", self.window._on_browse_reviewed_library, "secondary"))
+        self._actions(library, ("home.library.browse", self.window._on_browse_reviewed_library, "secondary"))
         tools = self._card("tools", "home.tools", weight=1)
         self._actions(tools, ("settings.appearance", self.window._on_open_appearance_dialog, "secondary"),
                       ("home.more_apps", lambda: show_portfolio(self.window), "secondary"))

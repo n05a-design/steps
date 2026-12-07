@@ -61,6 +61,7 @@ from app.ui.theme import (
     set_button_active,
     style_entry,
     style_surface_card,
+    style_ttk,
     theme_roles,
 )
 from glide_shell.custom_controls import ThemedAutoScrollbar
@@ -177,6 +178,7 @@ class StepsMainWindow:
 
         self.root.title(self.i18n.translate("app.title"))
         self.theme.configure_shell_providers(self.root)
+        style_ttk(self.root, self.theme.colors)
         if isinstance(self.root, tk.Misc):
             restored = False
             if saved_geom:
@@ -2052,6 +2054,7 @@ class StepsMainWindow:
             self.theme.set_mode(mode)
         colors = self.theme.colors
         self.root.configure(bg=colors.bg_window)
+        style_ttk(self.root, colors)
         if hasattr(self, "keyboard_dock"):
             self.keyboard_dock.set_theme()
         self.timeline_roll.set_colors(colors)

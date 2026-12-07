@@ -260,6 +260,76 @@ class TkInstrumentVisualTests(unittest.TestCase):
         self.assertEqual(dock.winfo_width(), self.root.winfo_width())
         self.assertEqual(dock.winfo_height(), round(self.root.winfo_height() * 0.20))
 
+    def test_e11_acceptance_ui_defect_closures(self):
+        from tkinter import ttk
+        from app.ui.main_window import StepsMainWindow
+        from app.ui.theme import ThemeManager
+
+        self.root.geometry("1280x820")
+        window = StepsMainWindow(
+            self.root,
+            theme=ThemeManager("light"),
+            locale_manager=LocaleManager(preference="de"),
+            startup_workspace="home",
+        )
+        self.root.update()
+
+        # D1: Dashboard library button fits cleanly without horizontal clipping in DE
+        home = window.workspace_host.view("home")
+        self.root.update_idletasks()
+        from glide_shell.controls import ShellButton
+        def _iter_buttons(widget):
+            if isinstance(widget, ShellButton):
+                yield widget
+            for child in widget.winfo_children():
+                yield from _iter_buttons(child)
+        for btn in _iter_buttons(home):
+            if btn.winfo_ismapped() and btn.winfo_width() > 1:
+                self.assertLessEqual(btn.winfo_reqwidth(), btn.winfo_width() + 4)
+
+        # D2: Guided mini-keyboard badges and note labels do not collide vertically
+        window._show_workspace("guided")
+        self.root.update()
+        guided = window.workspace_host.view("guided")
+        diagram = guided.diagram
+        self.assertGreaterEqual(diagram.winfo_height(), 100)
+        for midi in (60, 62, 64, 65, 67, 69, 71):
+            items = diagram.item_ids(midi)
+            badge_box = diagram.bbox(items["badge"])
+            label_box = diagram.bbox(items["label"])
+            if badge_box and label_box:
+                self.assertLessEqual(badge_box[3], label_box[1] + 1)
+
+        # D3: ttk.Combobox adopts light-theme colors
+        style = ttk.Style(self.root)
+        self.assertEqual(style.lookup("TCombobox", "fieldbackground"), window.theme.colors.bg_window)
+        self.assertEqual(style.lookup("TCombobox", "foreground"), window.theme.colors.text_primary)
+
+        # D4: PianoRoll suppresses overflowing note-labels on thin lanes and raises pitch labels
+        roll = PianoRoll(self.root, window.theme.colors, window.theme.font_spec(10))
+        roll.configure(width=600, height=110)
+        roll.pack(fill=self.tk.X)
+        self.root.update()
+        roll.draw(
+            ((0, 1920),),
+            ((43, 55, 59, 62),),
+            (43, 62),
+            TickViewport(0, 1920),
+            0,
+            bpm=120,
+            ppq=480,
+            convention="INT",
+            time_signature=(4, 4),
+            note_labels=(("G2", "G3", "B3", "D4"),),
+        )
+        self.root.update()
+        self.assertEqual(len(roll.find_withtag("note-label")), 0)
+        all_items = roll.find_all()
+        pitch_items = roll.find_withtag("pitch-label")
+        key_items = roll.find_withtag("piano-key")
+        self.assertTrue(pitch_items and key_items)
+        self.assertGreater(all_items.index(pitch_items[0]), all_items.index(key_items[-1]))
+
 
 if __name__ == "__main__":
     unittest.main()

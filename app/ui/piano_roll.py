@@ -169,7 +169,7 @@ class PianoRoll(tk.Canvas):
         def y(note: int) -> float:
             return bottom - (note - low + 0.5) * lane
 
-        self._draw_keyboard(low, high, left, right, y, lane, convention)
+        self._draw_keyboard(low, high, left, right, top, bottom, y, lane, convention)
         if 0 <= selected_event < len(timings):
             event = viewport.clip_event(*timings[selected_event])
             if event is not None:
@@ -254,7 +254,12 @@ class PianoRoll(tk.Canvas):
                     tags=("note", f"event:{index}"),
                 )
                 spelling = note_labels[index][note_index] if note_labels is not None else ""
-                if spelling and x_right - x_left >= self._label_font.measure(spelling) + 8:
+                min_label_height = self._label_font.metrics("linespace") - 3
+                if (
+                    spelling
+                    and half_height * 2 >= min_label_height
+                    and x_right - x_left >= self._label_font.measure(spelling) + 8
+                ):
                     self.create_text(
                         x_left + 4, y(note), text=spelling, anchor=tk.W,
                         fill=readable_text(fill), font=self._label_font,
@@ -278,7 +283,7 @@ class PianoRoll(tk.Canvas):
             tags=("empty-message",),
         )
 
-    def _draw_keyboard(self, low, high, left, right, y, lane, convention):
+    def _draw_keyboard(self, low, high, left, right, roll_top, roll_bottom, y, lane, convention):
         colors = self._colors
         line_height = self._label_font.metrics("linespace")
         labels = set(range(low, high + 1)) if lane >= line_height else set(
@@ -295,7 +300,9 @@ class PianoRoll(tk.Canvas):
             if raised:
                 self.create_rectangle(2, top, left / 2, bottom, fill=RAISED_KEY, outline="")
             if note in labels:
-                self.create_text(left - 4, center, text=piano_note_label(note, convention),
+                label_y = min(max(center, roll_top + line_height / 2), roll_bottom - line_height / 2)
+                self.create_text(left - 4, label_y, text=piano_note_label(note, convention),
                                  fill=RAISED_KEY, anchor=tk.E, font=self._label_font, tags=("pitch-label",))
             if note % 12 == 0:
                 self.create_line(left, bottom, right, bottom, fill=colors.border)
+        self.tag_raise("pitch-label")

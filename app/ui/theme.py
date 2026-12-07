@@ -543,6 +543,55 @@ def style_entry(entry: "tk.Entry", colors: "ThemeColors") -> None:
     )
 
 
+def style_ttk(root: "tk.Misc", colors: "ThemeColors") -> None:
+    """Apply active STEPS light/dark palette to ttk controls across platforms."""
+    import tkinter as tk
+    from tkinter import ttk
+
+    if not isinstance(root, tk.Misc):
+        return
+    try:
+        style = ttk.Style(root)
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
+        style.configure(
+            "TCombobox",
+            fieldbackground=colors.bg_window,
+            background=colors.bg_surface,
+            foreground=colors.text_primary,
+            arrowcolor=colors.text_primary,
+            bordercolor=colors.border,
+            darkcolor=colors.border,
+            lightcolor=colors.border,
+            selectbackground=colors.bg_window,
+            selectforeground=colors.text_primary,
+            padding=(6, 4),
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", colors.bg_window), ("disabled", colors.bg_surface)],
+            background=[("readonly", colors.bg_surface), ("active", colors.bg_surface_hover)],
+            foreground=[("readonly", colors.text_primary), ("disabled", colors.text_secondary)],
+            arrowcolor=[("disabled", colors.text_secondary), ("active", colors.border_focus)],
+            bordercolor=[("focus", colors.border_focus)],
+            selectbackground=[("readonly", colors.bg_window)],
+            selectforeground=[("readonly", colors.text_primary)],
+        )
+        style.configure(
+            "TScrollbar",
+            background=colors.border,
+            troughcolor=colors.bg_surface,
+            bordercolor=colors.bg_surface,
+            arrowcolor=colors.text_secondary,
+        )
+        root.option_add("*TCombobox*Listbox.background", colors.bg_surface)
+        root.option_add("*TCombobox*Listbox.foreground", colors.text_primary)
+        root.option_add("*TCombobox*Listbox.selectBackground", colors.harmonic_tonic)
+        root.option_add("*TCombobox*Listbox.selectForeground", colors.text_inverted)
+    except tk.TclError:
+        pass
+
+
 @dataclass(frozen=True)
 class ThemeColors:
     bg_window: str
