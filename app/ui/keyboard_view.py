@@ -192,7 +192,7 @@ class PianoKeyboardCanvas(tk.Canvas):
                                          tags=("ring", tag))
             mh = y1 - y0
             # Natural-key marks sit below the raised keys so nothing is covered.
-            m0, m1, b, lab = (0.64, 0.84, 0.74, None) if key.is_white else (0.40, 0.78, 0.59, 0.20)
+            m0, m1, b, lab = (0.61, 0.79, 0.70, None) if key.is_white else (0.40, 0.78, 0.59, 0.20)
             marker = self.create_rectangle(x0 + 3, y0 + mh * m0, x1 - 3, y0 + mh * m1,
                                            fill="", outline="", tags=("marker", tag))
             badge = self.create_text((x0 + x1) / 2, y0 + mh * b, text="", font=self._small,
