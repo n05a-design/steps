@@ -11,7 +11,7 @@ import tomllib
 from rehearse_glide_adoption import is_link, source_files
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = "8a63d166a5f9ce85b0a3394bc3e3d6f26955fbfc8926abd47070bb8849c86895"
+SNAPSHOT = "1a694cc9018d5107d44160015affe07afb01aa8274a827c8e7bdfce9932a5967"
 PRODUCT_IDS = ["glide", "steps", "chess-and-chains"]
 PACKAGE_MANIFESTS = {"glide_shell": "SHELL_MANIFEST.json", "glide_bento": "BENTO_MANIFEST.json"}
 
@@ -89,7 +89,7 @@ def check_framework(root, pin):
 
     shell = json_file(root, pin["shell_manifest"])
     bento = json_file(root, pin["bento_manifest"])
-    require(shell["framework_snapshot"] == SNAPSHOT and shell["glide_system_version"] == pin["glide_system"]
+    require(shell["quell_commit"] == pin["source_commit"] and shell["glide_system_version"] == pin["glide_system"]
             and shell["quelle_unveraendert"] is True, "Shell provenance mismatch")
     require(bento["shell_min_version"] == pin["bento_shell_min"], "Bento minimum Shell version mismatch")
     catalog = json_file(root, "glide_shell/ECOSYSTEM_CATALOG.json")

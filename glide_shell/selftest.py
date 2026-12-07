@@ -127,6 +127,12 @@ def check_scope_and_motion(root):
     return f"{len(values)} transition steps, scope closed with widget"
 
 
+def settle(root, rounds=5):
+    """Lets layout chains (Configure -> after_idle -> Configure) settle."""
+    for _ in range(rounds):
+        root.update()
+
+
 def check_controls(root):
     actions = []
     menus = []
@@ -277,6 +283,7 @@ def check_theme_and_settings(_root):
 def check_general_controls(root):
     roles = color_roles.neutral_theme("light")
     win = tk.Toplevel(root)
+    win.geometry("320x180")
     try:
         clicks, changes = [], []
         button = controls.ShellButton(win, "Save", lambda: clicks.append(1), roles, variant="primary")
@@ -299,9 +306,43 @@ def check_general_controls(root):
         bar.add_group("edit").add_button("Undo", lambda: None)
         bar.set_theme(color_roles.neutral_theme("dark"))
         expect(len(bar.groups) == 2, "toolbar groups")
+        card = controls.HeaderCard(win, roles, radius=16, padding_x=8, padding_y=2)
+        card.pack(fill="x")
+        tk.Label(card.identity, text="Identity", bg=roles["card"], fg=roles["text"]).pack(side="left")
+        tk.Label(card.tools, text="Existing tools", bg=roles["card"], fg=roles["text"]).pack(fill="x")
+        card.tools.pack(fill="x")
+        root.update()
+        with_tools = card.winfo_reqheight()
+        card.tools.pack_forget()
+        root.update()
+        without_tools = card.winfo_reqheight()
+        expect(with_tools > without_tools, f"hidden tools row leaves space: {with_tools}, {without_tools}")
+        slot = tk.Frame(card.identity, bg=roles["card"])
+        slot.pack(side="left")
+        settle(root)
+        before_growth = int(card.cget("height"))
+        grown = [tk.Label(slot, text=f"Line {index}", bg=roles["card"], fg=roles["text"])
+                 for index in range(4)]
+        for label in grown:
+            label.pack()
+        settle(root)
+        needed = card.body.winfo_reqheight() + 2 * card.padding_y + 2
+        expect(int(card.cget("height")) == needed > before_growth,
+               f"header card did not follow growing slot: {card.cget('height')} != {needed}")
+        grown_height = int(card.cget("height"))
+        for label in grown[1:]:
+            label.destroy()
+        settle(root)
+        needed = card.body.winfo_reqheight() + 2 * card.padding_y + 2
+        expect(int(card.cget("height")) == needed < grown_height,
+               f"header card did not shrink with slot: {card.cget('height')} != {needed}")
+        slot.destroy()
+        dark_roles = color_roles.neutral_theme("dark")
+        card.set_theme(dark_roles)
+        expect(card.itemcget(card._surface, "fill") == dark_roles["card"], "header card did not update theme")
     finally:
         win.destroy()
-    return "button states, debounced search, tooltip, toolbar with theme switch"
+    return "button states, debounced search, tooltip, toolbar and header card with theme switch"
 
 
 def check_workspaces(root):

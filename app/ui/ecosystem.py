@@ -12,7 +12,7 @@ from glide_bento import (
 )
 from glide_bento.charts import BentoTable
 from glide_bento.data import series
-from glide_bento.marketing import CatalogLogoProvider, PortfolioView, default_texts
+from glide_bento.marketing import CatalogLogoProvider, EcosystemAboutView, PortfolioView, default_texts
 from glide_bento.showcase import bento_entries
 from glide_shell import action_picker
 from glide_shell.controls import SearchField, ShellButton
@@ -309,73 +309,37 @@ def show_portfolio(window):
         "repository": t("about.github"),
         "website": t("about.website"),
     })
+    portfolio_texts.update({
+        "system_title": t("home.technical"),
+        "component": t("home.component"),
+        "value": t("home.version"),
+        "license": t("home.license"),
+    })
     logo_provider = CatalogLogoProvider(
         viewport.content, catalog=catalog, size=80, prefer_png=True,
     )
-    portfolio = PortfolioView(
-        viewport.content, context, catalog, current_id="steps", include_current=True,
-        language=language, logo_provider=logo_provider, on_link=webbrowser.open, texts=portfolio_texts,
-    )
-
-    diagnostics = BentoGrid(viewport.content, context=context)
-    diagnostics.pack(fill=tk.X)
-    about = BentoCard(
-        diagnostics, context=context, auto_height=True,
-        spec=BentoCardSpec("about", title=t("home.about"), span="full"),
-    )
-    diagnostics.add_card(about)
-    steps_logo = portfolio.cards["steps"].logo_image
-    if steps_logo is not None:
-        logo = tk.Label(
-            about.body, image=steps_logo, bg=context.resolve_color("card_bg"),
-            bd=0, highlightthickness=0,
-        )
-        logo.image = steps_logo
-        logo.pack(anchor=tk.W, pady=(0, context.tokens.gap_compact))
-
-    tk.Label(
-        about.body, text=t("about.tagline"), bg=context.resolve_color("card_bg"),
-        fg=context.resolve_color("text_primary"), anchor=tk.W, justify=tk.LEFT,
-        wraplength=680, font=context.resolve_font(context.tokens.font_size_body),
-    ).pack(fill=tk.X)
-    tk.Label(
-        about.body, text=t("about.ai_credit"), bg=context.resolve_color("card_bg"),
-        fg=context.resolve_color("text_muted"), anchor=tk.W, justify=tk.LEFT,
-        wraplength=680, font=context.resolve_font(context.tokens.font_size_small),
-    ).pack(fill=tk.X, pady=(context.tokens.gap_compact, 0))
-    tk.Label(
-        about.body, text=t("about.design_credit"), bg=context.resolve_color("card_bg"),
-        fg=context.resolve_color("text_muted"), anchor=tk.W, justify=tk.LEFT,
-        wraplength=680, font=context.resolve_font(context.tokens.font_size_small),
-    ).pack(fill=tk.X, pady=(window.theme.spacing.xs, 0))
-    BentoActions(
-        about.body, context, align="fill", actions=[
-            (t("about.github"), lambda: software_catalog.open_link(
-                "https://github.com/n05a-design", webbrowser.open,
-            ), "secondary"),
-            (t("about.website"), lambda: software_catalog.open_link(
-                "https://shaye.de/", webbrowser.open,
-            ), "secondary"),
+    portfolio = EcosystemAboutView(
+        viewport.content,
+        context,
+        catalog,
+        current_id="steps",
+        language=language,
+        app_version=__version__,
+        system_info=system_info(window.root),
+        subtitle_lines=[
+            (t("about.tagline"), False),
+            (t("about.ai_credit"), True),
+            (t("about.design_credit"), True),
+        ],
+        extra_actions=[
             (t("about.instagram"), lambda: software_catalog.open_link(
                 "https://www.instagram.com/off.shaye/", webbrowser.open,
             ), "secondary"),
         ],
-    ).pack(fill=tk.X, pady=(context.tokens.gap_default, 0))
-
-    card = BentoCard(
-        diagnostics, context=context, auto_height=True,
-        spec=BentoCardSpec("system", title=t("home.technical"), span="full"),
+        logo_provider=logo_provider,
+        on_link=webbrowser.open,
+        texts=portfolio_texts,
     )
-    diagnostics.add_card(card)
-    details = system_info(window.root)
-    BentoTable(
-        card.body, context, [("component", t("home.component"), "text"), ("version", t("home.version"), "text")],
-        [{"id": key, "component": key, "version": value or "—"} for key, value in {
-            "STEPS": __version__, "Python": details["python"], "Tk": details["tk"], "OS": details["os"],
-            "Glide Shell": details["glide_shell"], "Glide Bento": details["glide_bento"],
-            t("home.license"): "MPL-2.0",
-        }.items()],
-    ).pack(fill=tk.X)
     portfolio.pack(fill=tk.X)
     viewport.bind_scrolling()
     dialog._show(viewport.canvas)
