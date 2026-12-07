@@ -116,7 +116,7 @@ Die [Produktstrategie](docs/product/PRODUCT_STRATEGY_AND_MVP.md) bewahrt histori
 
 ## Schnellstart
 
-STEPS braucht Python 3.11 bis 3.14 und keine weiteren Pakete. Alle Befehle laufen aus dem Repository-Root.
+STEPS braucht Python 3.11 bis 3.14 und keine weiteren Pakete. Alle Befehle laufen aus dem Repository-Root. Unter Linux benötigt die Desktop-Oberfläche das Systempaket für Tkinter (z. B. `sudo apt install python3-tk` unter Debian/Ubuntu, `sudo dnf install python3-tkinter` unter Fedora oder `sudo pacman -S tk` unter Arch).
 
 | Startweg | Verfügbarkeit | Nächster Schritt |
 |---|---|---|

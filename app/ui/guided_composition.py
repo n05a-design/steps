@@ -166,6 +166,7 @@ class GuidedComposition(BentoViewport):
         self.options = tk.Listbox(panel, height=5, width=19, exportselection=False,
                                   bg=colors.bg_window, fg=colors.text_primary,
                                   selectbackground=colors.harmonic_tonic, selectforeground=colors.text_inverted,
+                                  highlightthickness=2,
                                   highlightbackground=colors.border, highlightcolor=colors.border_focus)
         self.options.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(panel, orient=tk.VERTICAL, command=self.options.yview)
