@@ -53,7 +53,11 @@ class BentoViewport(tk.Frame):
         self.context = context
         bg = context.resolve_color("canvas_bg")
         super().__init__(master, bg=bg)
-        self.canvas = tk.Canvas(self, bg=bg, borderwidth=0, highlightthickness=0, takefocus=True, yscrollincrement=1)
+        self.canvas = tk.Canvas(
+            self, bg=bg, borderwidth=0, highlightthickness=2,
+            highlightbackground=bg, highlightcolor=context.resolve_color("focus"),
+            takefocus=True, yscrollincrement=1,
+        )
         self.scrollbar = ThemedAutoScrollbar(
             self, bg_color=bg, track_color=bg,
             thumb_color=context.resolve_color("card_border"),
@@ -125,6 +129,10 @@ class BentoViewport(tk.Frame):
         bg = self.context.resolve_color("canvas_bg")
         for widget in (self, self.canvas, self.content):
             widget.configure(bg=bg)
+        self.canvas.configure(
+            highlightbackground=bg,
+            highlightcolor=self.context.resolve_color("focus"),
+        )
         self.scrollbar.set_theme(
             bg_color=bg, track_color=bg, thumb_color=self.context.resolve_color("card_border"),
             active_thumb_color=self.context.resolve_color("accent"),

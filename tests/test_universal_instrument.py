@@ -330,6 +330,46 @@ class TkInstrumentVisualTests(unittest.TestCase):
         self.assertTrue(pitch_items and key_items)
         self.assertGreater(all_items.index(pitch_items[0]), all_items.index(key_items[-1]))
 
+    def test_native_accessibility_focus_rings_and_wcag_contrast(self):
+        from app.ui.main_window import StepsMainWindow
+        from app.ui.theme import ThemeManager, contrast
+
+        for mode in (
+            "dark", "light", "contrast-dark", "contrast-light",
+            "minimal-dark", "minimal-light", "glass-dark", "glass-light",
+        ):
+            with self.subTest(theme=mode):
+                colors = ThemeManager(mode).colors
+                self.assertGreaterEqual(contrast(colors.text_primary, colors.bg_window), 4.5)
+                self.assertGreaterEqual(contrast(colors.text_primary, colors.bg_surface), 4.5)
+                self.assertGreaterEqual(contrast(colors.text_secondary, colors.bg_window), 4.5)
+                self.assertGreaterEqual(contrast(colors.text_secondary, colors.bg_surface), 4.5)
+                self.assertGreaterEqual(contrast(colors.border_focus, colors.bg_surface), 3.0)
+
+        self.root.geometry("860x600")
+        theme = ThemeManager("dark")
+        theme.set_font_scale_choice("large")
+        window = StepsMainWindow(
+            self.root,
+            theme=theme,
+            locale_manager=LocaleManager(preference="de"),
+            startup_workspace="home",
+        )
+        self.root.update()
+        home = window.workspace_host.view("home")
+        self.assertGreaterEqual(int(float(home.canvas.cget("highlightthickness"))), 2)
+        self.assertEqual(home.canvas.cget("highlightcolor"), window.theme.colors.border_focus)
+
+        window._show_workspace("guided")
+        self.root.update()
+        guided = window.workspace_host.view("guided")
+        self.assertGreaterEqual(int(float(guided.canvas.cget("highlightthickness"))), 2)
+        self.assertGreaterEqual(int(float(guided.options.cget("highlightthickness"))), 2)
+        self.assertEqual(guided.options.cget("highlightcolor"), window.theme.colors.border_focus)
+        self.assertGreaterEqual(int(float(window.keyboard_dock.keyboard.cget("highlightthickness"))), 2)
+        self.assertEqual(window.keyboard_dock.winfo_width(), self.root.winfo_width())
+        self.assertEqual(window.keyboard_dock.winfo_height(), round(self.root.winfo_height() * 0.20))
+
 
 if __name__ == "__main__":
     unittest.main()

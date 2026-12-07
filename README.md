@@ -81,7 +81,7 @@ See the [implementation status](docs/IMPLEMENTATION.md) for precise behavior and
 
 ## Quick start
 
-Use Python 3.11–3.14 from the repository root. The test and core commands do not require a separate runtime dependency.
+Use Python 3.11–3.14 from the repository root. The test and core commands do not require a separate runtime dependency. On Linux, the desktop UI requires the system Tk package (for example `sudo apt install python3-tk` on Debian/Ubuntu, `sudo dnf install python3-tkinter` on Fedora, or `sudo pacman -S tk` on Arch).
 
 ```sh
 python3 -m app.main --headless
