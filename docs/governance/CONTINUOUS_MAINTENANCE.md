@@ -62,3 +62,13 @@ Before any release, validate the code/package version, `VERSION`, changelog, sch
 Run the [musical acceptance gates](MUSICAL_RELEASE_ACCEPTANCE.md) for every area included in the release. Open mandatory cases block approval of their assigned area.
 
 The proposed product-specific gates are listed in [STEPS 1.0.0 Product Target and Readiness](../product/V1.0.0_PRODUCT_CONTRACT.md).
+
+## 7. Shared development state and agent handover
+
+Owner rule (2026-12-08, permanent): a locally implemented change is not complete until it is transferable by any agent on any machine.
+
+- **GitHub is canonical** for integrated work: branch, commit, PR, CI, merge, post-merge CI. Unfinished but relevant work goes to a pushed branch as a WIP commit or draft PR with known defects listed.
+- **OneDrive (`STEPS-Übergaben`) is the shared backup and working area**: source snapshot or git bundle, patches, non-reproducible files, native builds, reports, screenshots, test logs and SHA-256 sums, named by revision. Never sync `.git` directories, virtual environments, caches or credentials.
+- **Handover**: after each work package update `AGENT_HANDOVER.md` and `FILE_INVENTORY.json` in the current handover folder (project, task, main revision, branch, full commit hash, PR URL, integration status, framework checkpoint, changes, test status, known defects, OneDrive path, file hashes, cloud-sync status, next task). `STEPS-Übergaben/INDEX.md` links all handover folders; do not create competing structures.
+- **Status words**: report `LOCAL_VERIFIED` and `CLOUD_NOT_VERIFIED` separately; use "fully integrated" only after merge and post-merge CI are shown; otherwise `PARTIAL` or `BLOCKED` with a concrete cause.
+- No non-public research, third-party protected content, personal data or secrets in the public repository.
