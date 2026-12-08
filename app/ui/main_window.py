@@ -2973,9 +2973,9 @@ class StepsMainWindow:
             return False
         destination = output_path.absolute()
         self._last_midi_export_directory = destination.parent
-        self._write_detail(
-            "\n\n" + translate("midi.export.success", path=destination),
-            append=True,
-        )
+        message = translate("midi.export.success", path=destination)
+        self._write_detail("\n\n" + message, append=True)
         self.detail_text.see(tk.END)
+        if not self.detail_text.winfo_viewable():
+            messagebox.showinfo(translate("midi.options.title"), message, parent=parent)
         return True
