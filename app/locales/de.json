@@ -339,6 +339,7 @@
   "settings.language.error.message": "Die bisherige Spracheinstellung bleibt aktiv.",
   "workspace.heading": "ARBEITSBEREICH",
   "workspace.subtitle": "{count} Akkorde · {key} {mode} · {bpm} BPM · {meter}",
+  "workspace.subtitle.one": "{count} Akkord · {key} {mode} · {bpm} BPM · {meter}",
   "chord.menu": "Akkord",
   "chord.event.duplicate": "Akkordereignis duplizieren",
   "chord.event.split": "Akkordereignis in der Mitte teilen",
