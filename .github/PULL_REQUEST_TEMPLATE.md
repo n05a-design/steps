@@ -29,7 +29,7 @@
 
 ## Shared Development State
 - [ ] Work is pushed (branch/PR, WIP or draft if unfinished); OneDrive `STEPS-Übergaben` backup and `AGENT_HANDOVER.md` / `FILE_INVENTORY.json` updated (AGENTS.md item 13)
-- [ ] Not applicable (explain below)
+- [ ] The handover records the exact revision, SHA-256 inventory, local verification and cloud sync status separately
 
 ## Testing & Verification
 - [ ] Relevant tests and configuration checks pass
