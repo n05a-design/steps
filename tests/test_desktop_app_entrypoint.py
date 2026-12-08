@@ -227,10 +227,11 @@ class TestDesktopAppEntrypoint(unittest.TestCase):
             self.assertEqual(ctrl.session.chords, saved_chords)
             self.assertFalse(ctrl.session.is_dirty)
 
-            with patch(
-                "app.ui.main_window.filedialog.asksaveasfilename",
-                return_value=self.midi_path,
-            ), patch("app.ui.main_window.MidiExportOptionsDialog") as export_dialog:
+            with (
+                patch("app.ui.main_window.filedialog.asksaveasfilename", return_value=self.midi_path),
+                patch("app.ui.main_window.MidiExportOptionsDialog") as export_dialog,
+                patch("app.ui.main_window.messagebox.showinfo"),
+            ):
                 window.export_btn.invoke()
                 export_dialog.call_args.kwargs["on_export"](MidiExportOptions())
             midi_path = Path(self.midi_path)

@@ -392,6 +392,96 @@ class GlideEcosystemDesktop(unittest.TestCase):
             root.update()
             self.assertGreater(home.canvas.yview()[0], 0)
 
+    def test_reference_progression_save_reopen_and_midi_export_from_composition(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        session = window.controller.session
+        project_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        project = project_dir / "reference.stepsproj"
+        before_export = project_dir / "before.mid"
+        after_export = project_dir / "after.mid"
+        chords = ["Cmaj7", "Am7", "Dm7", "G7"]
+
+        self.assertTrue(window._on_new_project())
+        window.workspace_host.nav_buttons["guided"].invoke()
+        root.update()
+        guide = window.workspace_host.view("guided")
+        guide.key_picker.set("G")
+        guide.key_picker.event_generate("<<ComboboxSelected>>")
+        guide.apply_key.invoke()
+        self.assertEqual(session.key_root, "G")
+        guide.key_picker.set("C")
+        guide.key_picker.event_generate("<<ComboboxSelected>>")
+        guide.apply_key.invoke()
+        self.assertEqual(session.key_root, "C")
+
+        guide.type_picker.current(1)
+        guide.type_picker.event_generate("<<ComboboxSelected>>")
+        for symbol in chords:
+            index = guide.options.get(0, tk.END).index(symbol)
+            guide.options.selection_clear(0, tk.END)
+            guide.options.selection_set(index)
+            guide.options.event_generate("<<ListboxSelect>>")
+            guide.add.invoke()
+        root.update()
+        self.assertEqual(session.chords, chords)
+        self.assertTrue(guide.roll.find_withtag("piano-key"))
+        self.assertTrue(any(isinstance(widget, ShellButton)
+                            for widget in descendants(guide.suggestion_row)))
+
+        window.workspace_host.nav_buttons["workspace"].invoke()
+        root.update()
+        window.chord_listbox.selection_clear(0, tk.END)
+        window.chord_listbox.selection_set(3)
+        window.chord_listbox.event_generate("<<ListboxSelect>>")
+        window.chord_entry.delete(0, tk.END)
+        window.chord_entry.insert(0, "G")
+        window._on_update_chord()
+        self.assertEqual(session.chords[-1], "G")
+        window._on_undo()
+        self.assertEqual(session.chords, chords)
+        window._on_redo()
+        self.assertEqual(session.chords[-1], "G")
+        window._on_undo()
+
+        window.workspace_host.nav_buttons["guided"].invoke()
+        with patch("app.ui.main_window.filedialog.asksaveasfilename", return_value=str(project)):
+            self.assertTrue(window._on_save_project())
+        self.assertFalse(session.is_dirty)
+
+        for target, language in ((before_export, "en"), (after_export, "de")):
+            with self.subTest(language=language):
+                if target == after_export:
+                    self.assertTrue(window._on_new_project())
+                    with patch("app.ui.main_window.filedialog.askopenfilename", return_value=str(project)):
+                        self.assertTrue(window._on_open_project())
+                    self.assertEqual(window.controller.session.chords, chords)
+                    window._on_language_change(language)
+                root.update()
+                export_button = next(
+                    widget for widget in descendants(guide)
+                    if isinstance(widget, ShellButton) and widget.text == window.i18n.translate("midi.export")
+                )
+                dialog = export_button.invoke()
+                root.update()
+                self.assertFalse(window.detail_text.winfo_viewable())
+                self.assertTrue(dialog._voicing_var.get())
+                self.assertTrue(dialog._preview_label.cget("text"))
+                with (
+                    patch("app.ui.main_window.filedialog.asksaveasfilename", return_value=str(target)),
+                    patch("app.ui.main_window.messagebox.showinfo") as success,
+                ):
+                    dialog._export_button.invoke()
+                success.assert_called_once_with(
+                    window.i18n.translate("midi.options.title"),
+                    window.i18n.translate("midi.export.success", path=target),
+                    parent=dialog.window,
+                )
+                self.assertFalse(dialog.window.winfo_exists())
+                self.assertTrue(target.read_bytes().startswith(b"MThd"))
+
+        self.assertEqual(before_export.read_bytes(), after_export.read_bytes())
+
     def test_default_home_routes_to_composition_and_uses_shared_breakpoints(self):
         host = self.open("--language", "en")
         window = host.controller
