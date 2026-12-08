@@ -27,6 +27,10 @@
 - [ ] Migration/compatibility evidence is included
 - [ ] Not applicable (explain below)
 
+## Shared Development State
+- [ ] Work is pushed (branch/PR, WIP or draft if unfinished); OneDrive `STEPS-Übergaben` backup and `AGENT_HANDOVER.md` / `FILE_INVENTORY.json` updated (AGENTS.md item 13)
+- [ ] Not applicable (explain below)
+
 ## Testing & Verification
 - [ ] Relevant tests and configuration checks pass
 - [ ] Relative links and data references checked
