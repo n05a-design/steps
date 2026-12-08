@@ -786,10 +786,15 @@ class StepsMainWindow:
             if operation == "open":
                 return filedialog.askopenfilename(**options)
             title = self.controller.get_state_summary()["title"]
+            extension = ".stepsproj"
+            initial_file = _portable_filename(title, extension)
+            if desktop_adapter.is_macos():
+                # Aqua adds the selected project format to the proposed name.
+                initial_file = initial_file.removesuffix(extension)
             return filedialog.asksaveasfilename(
                 **options,
-                defaultextension=".stepsproj",
-                initialfile=_portable_filename(title, ".stepsproj"),
+                defaultextension=extension,
+                initialfile=initial_file,
             )
         except tk.TclError:
             logger.exception("Could not open the project %s dialog", operation)

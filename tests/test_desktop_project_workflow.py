@@ -300,13 +300,17 @@ class TestDesktopProjectWorkflow(unittest.TestCase):
             ("CON", "_CON.stepsproj"),
             ("...", "progression.stepsproj"),
         )
-        for title, expected in cases:
-            with self.subTest(title=title):
-                self.window.controller.get_state_summary = Mock(return_value={"title": title})
+        for is_macos in (False, True):
+            with patch("app.ui.main_window.desktop_adapter.is_macos", return_value=is_macos):
+                for title, filename in cases:
+                    with self.subTest(title=title, is_macos=is_macos):
+                        self.window.controller.get_state_summary = Mock(return_value={"title": title})
 
-                self.assertTrue(self.window._on_save_project_as())
+                        self.assertTrue(self.window._on_save_project_as())
 
-                self.assertEqual(choose_path.call_args.kwargs["initialfile"], expected)
+                        expected = filename.removesuffix(".stepsproj") if is_macos else filename
+                        self.assertEqual(choose_path.call_args.kwargs["initialfile"], expected)
+                        self.assertEqual(choose_path.call_args.kwargs["defaultextension"], ".stepsproj")
 
     @patch("app.ui.main_window.filedialog.asksaveasfilename", return_value="")
     def test_cancel_save_as_does_not_mark_session_clean(self, choose_path):
