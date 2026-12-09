@@ -36,6 +36,8 @@ class GuidedComposition(BentoViewport):
         self.selected = 0
         self.choices = ()
         self.project_context = self._project_context()
+        self._project_bpm = self.controller.session.bpm
+        self._tempo_input = tk.StringVar(self, value=f"{self._project_bpm:g}")
         self.controller.add_listener(self._project_changed)
         self.bind("<Destroy>", self._unsubscribe, add="+")
         self._build()
@@ -63,8 +65,9 @@ class GuidedComposition(BentoViewport):
         self._refresh_choices()
 
     def reset_project_preview(self):
-        """Discard the previous project's explored key and choice."""
+        """Discard the previous project's explored key, choice and tempo input."""
         self.selected = 0
+        self._reset_tempo_input()
         self._restore_project_key()
 
     @property
@@ -139,7 +142,10 @@ class GuidedComposition(BentoViewport):
         self.apply_key = self._button(actions.add_group("key"), "guided.set_project_key", self._apply_key, primary=True)
         tempo_actions = actions.add_group("tempo")
         self._label(tempo_actions, t("guided.project_bpm")).pack(side=tk.LEFT, padx=self.context.tokens.header_icon_gap)
-        self.tempo = tk.Entry(tempo_actions, width=6, font=self.context.resolve_font(self.context.tokens.font_size_body, "normal"))
+        self.tempo = tk.Entry(
+            tempo_actions, width=6, textvariable=self._tempo_input,
+            font=self.context.resolve_font(self.context.tokens.font_size_body, "normal"),
+        )
         style_entry(self.tempo, self.window.theme.colors)
         self.tempo.pack(side=tk.LEFT, padx=(0, self.context.tokens.header_icon_gap))
         self.tempo.bind("<Return>", lambda _event: self._apply_tempo())
@@ -257,8 +263,13 @@ class GuidedComposition(BentoViewport):
             self.context_note.configure(text=self.window.i18n.translate("guided.tempo_error"))
             self.tempo.focus_set()
             return
+        self._reset_tempo_input()
         self.window._load_context_controls()
         self.window._refresh_all(preserve_selection=True)
+
+    def _reset_tempo_input(self):
+        self._project_bpm = self.controller.session.bpm
+        self._tempo_input.set(f"{self._project_bpm:g}")
 
     def _refresh_choices(self):
         t = self.window.i18n.translate
@@ -353,8 +364,8 @@ class GuidedComposition(BentoViewport):
     def _refresh_progression(self):
         t = self.window.i18n.translate
         session = self.controller.session
-        self.tempo.delete(0, tk.END)
-        self.tempo.insert(0, f"{session.bpm:g}")
+        if session.bpm != self._project_bpm:
+            self._reset_tempo_input()
         self.progression_label.configure(text="  →  ".join(session.chords) or t("guided.empty_progression"))
         self.undo.set_enabled(session.can_undo)
         self.redo.set_enabled(session.can_redo)
