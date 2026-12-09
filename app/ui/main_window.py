@@ -1255,9 +1255,10 @@ class StepsMainWindow:
         t = self.i18n.translate
         mode_label = t("context.minor" if session.is_minor else "context.major")
         numerator, denominator = session.time_signature
+        count = len(session.chords)
         subtitle = t(
-            "workspace.subtitle",
-            count=len(session.chords),
+            "workspace.subtitle.one" if count == 1 else "workspace.subtitle",
+            count=count,
             key=session.key_root,
             mode=mode_label,
             bpm=f"{session.bpm:g}",
