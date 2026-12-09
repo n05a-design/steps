@@ -786,10 +786,15 @@ class StepsMainWindow:
             if operation == "open":
                 return filedialog.askopenfilename(**options)
             title = self.controller.get_state_summary()["title"]
+            extension = ".stepsproj"
+            initial_file = _portable_filename(title, extension)
+            if desktop_adapter.is_macos():
+                # Aqua adds the selected project format to the proposed name.
+                initial_file = initial_file.removesuffix(extension)
             return filedialog.asksaveasfilename(
                 **options,
-                defaultextension=".stepsproj",
-                initialfile=_portable_filename(title, ".stepsproj"),
+                defaultextension=extension,
+                initialfile=initial_file,
             )
         except tk.TclError:
             logger.exception("Could not open the project %s dialog", operation)
@@ -1250,9 +1255,10 @@ class StepsMainWindow:
         t = self.i18n.translate
         mode_label = t("context.minor" if session.is_minor else "context.major")
         numerator, denominator = session.time_signature
+        count = len(session.chords)
         subtitle = t(
-            "workspace.subtitle",
-            count=len(session.chords),
+            "workspace.subtitle.one" if count == 1 else "workspace.subtitle",
+            count=count,
             key=session.key_root,
             mode=mode_label,
             bpm=f"{session.bpm:g}",
@@ -2973,9 +2979,9 @@ class StepsMainWindow:
             return False
         destination = output_path.absolute()
         self._last_midi_export_directory = destination.parent
-        self._write_detail(
-            "\n\n" + translate("midi.export.success", path=destination),
-            append=True,
-        )
+        message = translate("midi.export.success", path=destination)
+        self._write_detail("\n\n" + message, append=True)
         self.detail_text.see(tk.END)
+        if not self.detail_text.winfo_viewable():
+            messagebox.showinfo(translate("midi.options.title"), message, parent=parent)
         return True

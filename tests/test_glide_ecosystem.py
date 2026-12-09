@@ -213,6 +213,158 @@ class GlideEcosystemDesktop(unittest.TestCase):
         self.assertEqual(guide.tonic, "C")
         self.assertEqual(window.controller.session.chords, [])
 
+    def test_guided_piano_roll_inspects_chords_by_click_and_keyboard_without_mutation(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        window.workspace_host.nav_buttons["guided"].invoke()
+        root.update()
+        guide = window.workspace_host.view("guided")
+        self.assertEqual(guide.roll_status.cget("text"), window.i18n.translate("guided.roll_hint"))
+        self.assertGreaterEqual(int(float(guide.roll.cget("highlightthickness"))), 2)
+        self.assertEqual(guide.roll.cget("highlightcolor"), window.theme.colors.border_focus)
+
+        for symbol in ("Cmaj7", "Am7", "Dm7", "G7"):
+            guide._append(symbol)
+        root.update()
+        revision = window.controller.revision
+        self.assertEqual(guide._selected_event, 3)
+        self.assertIn("(4/4): G7", guide.roll_status.cget("text"))
+
+        guide.roll.focus_force()
+        guide.roll.event_generate("<Left>")
+        root.update()
+        self.assertEqual(guide._selected_event, 2)
+        self.assertEqual(window.keyboard_dock.preview_symbol, "Dm7")
+        self.assertIn("(3/4): Dm7", guide.roll_status.cget("text"))
+
+        guide.roll.event_generate("<Home>")
+        root.update()
+        self.assertEqual(guide._selected_event, 0)
+        self.assertEqual(window.keyboard_dock.preview_symbol, "Cmaj7")
+        self.assertIn("(1/4): Cmaj7", guide.roll_status.cget("text"))
+
+        guide.roll.event_generate("<End>")
+        root.update()
+        self.assertEqual(guide._selected_event, 3)
+
+        # Simulate clicking the second chord (Am7) in the Piano Roll
+        coords = [guide.roll.coords(item) for item in guide.roll.find_withtag("event:1")]
+        self.assertTrue(coords)
+        cx = int((coords[0][0] + coords[0][2]) / 2)
+        cy = int((coords[0][1] + coords[0][3]) / 2)
+        guide.roll.event_generate("<Button-1>", x=cx, y=cy)
+        root.update()
+        self.assertEqual(guide._selected_event, 1)
+        self.assertEqual(window.keyboard_dock.preview_symbol, "Am7")
+        self.assertEqual(window.controller.revision, revision)
+        self.assertEqual(window.controller.session.chords, ["Cmaj7", "Am7", "Dm7", "G7"])
+
+        # Switch to German + DE notation and verify H/B and localized status
+        window.controller.set_notation_convention("DE")
+        window._on_language_change("de")
+        root.update()
+        guide.roll.focus_force()
+        guide.roll.event_generate("<Home>")
+        root.update()
+        self.assertIn("(1/4): Cmaj7", guide.roll_status.cget("text"))
+        self.assertIn("H", guide.roll_status.cget("text"))
+
+        # Opening Detailed Editor preserves the inspected chord selection
+        guide._select_roll_event(1)
+        guide._open_detailed_editor()
+        root.update()
+        self.assertEqual(window.workspace_host.current, "workspace")
+        self.assertEqual(window.chord_listbox.curselection(), (1,))
+
+    def test_guided_suggestion_preview_updates_diagram_and_dock_without_mutation(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        window.workspace_host.nav_buttons["guided"].invoke()
+        root.update()
+        guide = window.workspace_host.view("guided")
+        guide._append("Cmaj7")
+        root.update()
+        revision = window.controller.revision
+        preview_buttons = [
+            widget for widget in descendants(guide.suggestion_row)
+            if isinstance(widget, ShellButton) and widget.text == window.i18n.translate("guided.preview_suggestion")
+        ]
+        add_buttons = [
+            widget for widget in descendants(guide.suggestion_row)
+            if isinstance(widget, ShellButton) and widget.text.startswith("+ ")
+        ]
+        self.assertTrue(preview_buttons)
+        self.assertEqual(len(preview_buttons), len(add_buttons))
+
+        expected_symbol = add_buttons[0].text.removeprefix("+ ")
+        preview_buttons[0].invoke()
+        root.update()
+        self.assertEqual(window.controller.session.chords, ["Cmaj7"])
+        self.assertEqual(window.controller.revision, revision)
+        self.assertTrue(guide.chord_label.cget("text").startswith(f"{expected_symbol}  ·"))
+        self.assertEqual(window.keyboard_dock.preview_symbol, expected_symbol)
+
+        add_buttons[0].invoke()
+        root.update()
+        self.assertEqual(window.controller.session.chords, ["Cmaj7", expected_symbol])
+        self.assertEqual(guide._selected_event, 1)
+
+    def test_guided_tempo_draft_survives_composition_until_applied_or_project_replaced(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        workspace = window.workspace_host
+        session = window.controller.session
+        workspace.nav_buttons["guided"].invoke()
+        root.update()
+        guide = workspace.view("guided")
+        original_bpm = session.bpm
+        guide.tempo.delete(0, tk.END)
+        guide.tempo.insert(0, "108,5")
+        guide.add.invoke()
+        self.assertEqual(len(session.chords), 1)
+        self.assertEqual(session.bpm, original_bpm)
+        self.assertEqual(guide.tempo.get(), "108,5")
+
+        revision = window.controller.revision
+        preview = next(
+            widget for widget in descendants(guide.suggestion_row)
+            if isinstance(widget, ShellButton)
+            and widget.text == window.i18n.translate("guided.preview_suggestion")
+        )
+        preview.invoke()
+        self.assertEqual(window.controller.revision, revision)
+        self.assertEqual(guide.tempo.get(), "108,5")
+        guide.roll.focus_force()
+        guide.roll.event_generate("<Home>")
+        root.update()
+        self.assertEqual(window.keyboard_dock.preview_symbol, session.chords[0])
+        self.assertEqual(window.controller.revision, revision)
+        self.assertEqual(guide.tempo.get(), "108,5")
+
+        workspace.nav_buttons["home"].invoke()
+        workspace.nav_buttons["guided"].invoke()
+        window._on_language_change("de")
+        window.set_theme_preference("light")
+        root.update()
+        self.assertEqual(guide.tempo.get(), "108,5")
+        self.assertEqual(session.bpm, original_bpm)
+
+        guide._apply_tempo()
+        self.assertEqual(guide.tempo.get(), "108.5")
+        self.assertEqual(session.bpm, 108.5)
+        window._on_undo()
+        self.assertEqual(guide.tempo.get(), f"{original_bpm:g}")
+        self.assertEqual(len(session.chords), 1)
+
+        guide.tempo.delete(0, tk.END)
+        guide.tempo.insert(0, "bad")
+        guide._apply_tempo()
+        self.assertEqual(guide.tempo.get(), "bad")
+        self.assertEqual(session.bpm, original_bpm)
+        with patch.object(window, "_confirm_unsaved_changes", return_value=True):
+            self.assertTrue(window._on_new_project())
+        self.assertEqual(guide.tempo.get(), f"{session.bpm:g}")
+
     def test_guided_actions_fit_compact_and_wide_workspaces(self):
         host = self.open("--language", "de")
         window, root = host.controller, host.root
@@ -316,7 +468,7 @@ class GlideEcosystemDesktop(unittest.TestCase):
         root.update()
         self.assertEqual(window.controller.session.chords, ["G"])
         suggestion_buttons = [widget for widget in descendants(guide.suggestion_row)
-                              if isinstance(widget, ShellButton)]
+                              if isinstance(widget, ShellButton) and widget.text.startswith("+ ")]
         self.assertTrue(suggestion_buttons)
         reasons = [widget.cget("text") for widget in descendants(guide.suggestion_row)
                    if isinstance(widget, tk.Label)]
@@ -392,6 +544,96 @@ class GlideEcosystemDesktop(unittest.TestCase):
             root.update()
             self.assertGreater(home.canvas.yview()[0], 0)
 
+    def test_reference_progression_save_reopen_and_midi_export_from_composition(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        session = window.controller.session
+        project_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        project = project_dir / "reference.stepsproj"
+        before_export = project_dir / "before.mid"
+        after_export = project_dir / "after.mid"
+        chords = ["Cmaj7", "Am7", "Dm7", "G7"]
+
+        self.assertTrue(window._on_new_project())
+        window.workspace_host.nav_buttons["guided"].invoke()
+        root.update()
+        guide = window.workspace_host.view("guided")
+        guide.key_picker.set("G")
+        guide.key_picker.event_generate("<<ComboboxSelected>>")
+        guide.apply_key.invoke()
+        self.assertEqual(session.key_root, "G")
+        guide.key_picker.set("C")
+        guide.key_picker.event_generate("<<ComboboxSelected>>")
+        guide.apply_key.invoke()
+        self.assertEqual(session.key_root, "C")
+
+        guide.type_picker.current(1)
+        guide.type_picker.event_generate("<<ComboboxSelected>>")
+        for symbol in chords:
+            index = guide.options.get(0, tk.END).index(symbol)
+            guide.options.selection_clear(0, tk.END)
+            guide.options.selection_set(index)
+            guide.options.event_generate("<<ListboxSelect>>")
+            guide.add.invoke()
+        root.update()
+        self.assertEqual(session.chords, chords)
+        self.assertTrue(guide.roll.find_withtag("piano-key"))
+        self.assertTrue(any(isinstance(widget, ShellButton)
+                            for widget in descendants(guide.suggestion_row)))
+
+        window.workspace_host.nav_buttons["workspace"].invoke()
+        root.update()
+        window.chord_listbox.selection_clear(0, tk.END)
+        window.chord_listbox.selection_set(3)
+        window.chord_listbox.event_generate("<<ListboxSelect>>")
+        window.chord_entry.delete(0, tk.END)
+        window.chord_entry.insert(0, "G")
+        window._on_update_chord()
+        self.assertEqual(session.chords[-1], "G")
+        window._on_undo()
+        self.assertEqual(session.chords, chords)
+        window._on_redo()
+        self.assertEqual(session.chords[-1], "G")
+        window._on_undo()
+
+        window.workspace_host.nav_buttons["guided"].invoke()
+        with patch("app.ui.main_window.filedialog.asksaveasfilename", return_value=str(project)):
+            self.assertTrue(window._on_save_project())
+        self.assertFalse(session.is_dirty)
+
+        for target, language in ((before_export, "en"), (after_export, "de")):
+            with self.subTest(language=language):
+                if target == after_export:
+                    self.assertTrue(window._on_new_project())
+                    with patch("app.ui.main_window.filedialog.askopenfilename", return_value=str(project)):
+                        self.assertTrue(window._on_open_project())
+                    self.assertEqual(window.controller.session.chords, chords)
+                    window._on_language_change(language)
+                root.update()
+                export_button = next(
+                    widget for widget in descendants(guide)
+                    if isinstance(widget, ShellButton) and widget.text == window.i18n.translate("midi.export")
+                )
+                dialog = export_button.invoke()
+                root.update()
+                self.assertFalse(window.detail_text.winfo_viewable())
+                self.assertTrue(dialog._voicing_var.get())
+                self.assertTrue(dialog._preview_label.cget("text"))
+                with (
+                    patch("app.ui.main_window.filedialog.asksaveasfilename", return_value=str(target)),
+                    patch("app.ui.main_window.messagebox.showinfo") as success,
+                ):
+                    dialog._export_button.invoke()
+                success.assert_called_once_with(
+                    window.i18n.translate("midi.options.title"),
+                    window.i18n.translate("midi.export.success", path=target),
+                    parent=dialog.window,
+                )
+                self.assertFalse(dialog.window.winfo_exists())
+                self.assertTrue(target.read_bytes().startswith(b"MThd"))
+
+        self.assertEqual(before_export.read_bytes(), after_export.read_bytes())
+
     def test_default_home_routes_to_composition_and_uses_shared_breakpoints(self):
         host = self.open("--language", "en")
         window = host.controller
@@ -463,6 +705,22 @@ class GlideEcosystemDesktop(unittest.TestCase):
             header.assert_called_once()
             self.assertEqual(window.workspace_host.sidebar.winfo_width(), 56)
             self.assertEqual(window.toolbar_card.find_withtag("surface"), original_surface)
+
+    def test_editor_chord_count_tracks_first_chord_and_history_in_both_languages(self):
+        host = self.open("--language", "en", "--workspace")
+        window, root = host.controller, host.root
+        for language, words in (("en", ("chord", "chords")), ("de", ("Akkord", "Akkorde"))):
+            with self.subTest(language=language):
+                window._on_language_change(language)
+                root.update()
+                self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"0 {words[1]} · "))
+                window.add_btn.invoke()
+                self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"1 {words[0]} · "))
+                window.add_btn.invoke()
+                self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"2 {words[1]} · "))
+                window._on_undo()
+                self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"1 {words[0]} · "))
+                window._on_undo()
 
     def test_explicit_workspace_and_catalog_in_both_languages(self):
         host = self.open("--workspace", "--language", "de")

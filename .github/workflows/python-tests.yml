@@ -325,6 +325,15 @@ jobs:
           tests.test_glide_ecosystem.GlideEcosystemDesktop.test_guided_composition_scroll_harmony_and_polyphonic_keyboard
           -v
 
+      - name: Smoke-test the reference progression and MIDI confirmation in a fresh process
+        env:
+          STEPS_REQUIRE_DESKTOP_TK: "1"
+          PYTHONFAULTHANDLER: "1"
+        run: >-
+          python -B -m unittest
+          tests.test_glide_ecosystem.GlideEcosystemDesktop.test_reference_progression_save_reopen_and_midi_export_from_composition
+          -v
+
       - name: Run Glide Shell and Bento self-tests with a native display
         env:
           STEPS_REQUIRE_DESKTOP_TK: "1"

@@ -23,9 +23,43 @@ For each pull request, assess the domains below. Update only affected sources of
 1. Link the PR to an existing issue or explain why no issue is needed. Use a non-closing reference when the work does not complete the entire issue.
 2. Keep implementation, automated test results, human/domain review, publication, and release status separate.
 3. Before merge, verify the diff, changed-file list, relative links and generated artifacts; report every relevant test command and result, plus `NOT_RUN` checks.
-4. Merge requires the repository's configured human approval and status checks. Agents do not merge to `main`, bypass checks, or claim that repository settings are enabled without observing them.
+4. Apply the review matrix below and verify GitHub's effective rules and required checks on the actual merge base. Integrate through the PR with explicit owner authorization. Direct writes to `main`, administrative bypasses and fabricated approvals are prohibited.
 5. After merge, the repository owner or an explicitly authorized integration may update issue/project status and publish the wiki. Do not run write-side actions from untrusted pull-request code.
 6. Technical defects are tracked as GitHub issues labeled `defect`, with the stable original defect ID in the title (`[ID] short technical description`). The issue tracker is the only technical defect register; do not add a parallel Markdown table. The owner's complete acceptance register stays private and offline (no screenshots, local paths, personal assessments or acceptance decisions in issues).
+
+### Review and authorization
+
+Record the PR, exact head, tested base or merge tree, risk category and rationale, technical reviewer and findings, CI links, and the decision source. Record only the statuses supported by that evidence. An effective GitHub rule or a stricter domain contract always applies in addition to this matrix.
+
+| Status | Evidence |
+| --- | --- |
+| `AGENT_REVIEWED` | An identifiable agent reviewed the exact diff, recorded scope, findings and their resolution or disposition. |
+| `CI_VERIFIED` | All required checks passed on evidence applicable to the exact head and integration base. Record any skips and why they are permitted. |
+| `OWNER_REVIEWED` | The owner personally reviewed the exact scope and recorded the result and revision. |
+| `MERGE_AUTHORIZED` | The owner explicitly authorized integration of the identified PR and revision or tree, with any conditions and merge order recorded. |
+| `INTEGRATED` | GitHub records the PR as merged and the resulting commit and tree are reachable from the target branch. Report post-merge CI separately. |
+| `PRODUCT_ACCEPTED` | The owner or designated product acceptor personally exercised and accepted the identified build and scenarios. |
+| `EXTERNAL_VERIFIED` | An independent qualified reviewer or assessor verified the specified domain, rights, security or external acceptance scope. Record the evidence and independence required by that gate. |
+| `RELEASE_APPROVED` | The owner explicitly approved publication of the exact version, artifact hashes and channel after the applicable release gates passed. |
+
+An agent review is recorded as `AGENT_REVIEWED`. Use a technical review report or a clearly attributed PR comment. Human review, product acceptance, external verification, and release approval each require their own evidence. An owner message can record multiple decisions only when it explicitly supports each one. An authorization tied only to a branch name or to an earlier revision cannot authorize materially changed work. After a head or base change, recheck the effective diff, review scope and required CI. Carry evidence forward only when its scope remains demonstrably unchanged and GitHub still accepts it. Review new conflict resolutions and any changed requirements before merge; obtain updated owner authorization when the authorized scope changes.
+
+#### Risk matrix
+
+Every PR needs traceable technical review, `CI_VERIFIED`, `MERGE_AUTHORIZED` and every applicable GitHub gate. A human technical review can supply the technical review evidence and is recorded with its actual reviewer. `AGENT_REVIEWED` can satisfy the technical-review requirement for low-risk changes. Apply the strictest applicable row to mixed or uncertain changes.
+
+| Category | Low-risk route | Elevated risk and additional evidence |
+| --- | --- | --- |
+| Documentation | Editorial corrections, links and clarifications that preserve obligations, claims and rights. | Governance, policy, rights or externally consequential claims require human review by the responsible owner or specialist. Approval of a governance change must identify its exact revision. |
+| Localization | Copy-only changes with key and placeholder parity, unchanged meaning and no critical user action. | Changes to meaning, musical terminology, consent, accessibility-critical instructions or destructive actions require the relevant human linguistic, domain or accessibility review. |
+| Defect fixes | Narrow, reversible, regression-tested corrections that preserve interfaces and data contracts. | Changes with data loss, persistence or migration implications, cross-cutting regressions, or security impact require human technical review and the relevant specialist evidence. |
+| Product features | Bounded, reversible presentation or interaction changes with targeted evidence, preserved behavior and no affected critical contract. | New workflows, substantial behavior or material accessibility or usability impact require human technical or specialist review as applicable. Personal product acceptance remains a separate gate for claiming acceptance, promotion or release. |
+| Architecture | Editorial clarification with no change to a technical contract. | Dependency boundaries, public APIs, schemas, migrations and runtime or packaging architecture require an ADR or equivalent evidence and human technical review. |
+| Security and rights | Editorial work that changes neither controls nor obligations. | Changes to CI gates, permissions, credentials, signing, privacy, provenance, licenses or redistribution require responsible human review and independent security or legal evidence where the governing contract requires it. |
+| Music domain | Editorial changes preserving the underlying claims, behavior and publication rights. | Changes to musical claims, interpretations, algorithms, teaching material or approved content require the applicable independent music and rights review. |
+| Releases | Internal candidate evidence follows the risk of the underlying changes. | Public tags, artifacts and release promotion require all applicable product, platform, rights, security and music gates, plus `RELEASE_APPROVED`. |
+
+For a different project, adopt the status definitions and evidence rules, then map its own CODEOWNERS, branch rules, risk categories and specialist gates. A project gains this policy through its own authorized contract change. The active contract on the target branch governs the PR that changes it. Follow the existing review requirements and obtain explicit owner approval of the replacement text before integrating that PR. The replacement takes effect once it is merged to the target branch.
 
 ## 3. Documentation and localization lifecycle
 
@@ -57,8 +91,18 @@ If permission or configuration is missing, mark the operation `OWNER_ACTION_REQU
 
 ## 6. Release maintenance
 
-Before any release, validate the code/package version, `VERSION`, changelog, schema compatibility, English/German catalogs, user documentation, knowledge publication status, CI, packaging, notices, and platform-specific acceptance. Create release candidates separately from publication. Human approval is required before immutable version tags or public artifacts are released.
+Before any release, validate the code/package version, `VERSION`, changelog, schema compatibility, English/German catalogs, user documentation, knowledge publication status, CI, packaging, notices, and platform-specific acceptance. Create release candidates separately from publication. Record `RELEASE_APPROVED` from the owner for the exact version, assets and channel before creating immutable version tags or publishing public artifacts.
 
 Run the [musical acceptance gates](MUSICAL_RELEASE_ACCEPTANCE.md) for every area included in the release. Open mandatory cases block approval of their assigned area.
 
 The proposed product-specific gates are listed in [STEPS 1.0.0 Product Target and Readiness](../product/V1.0.0_PRODUCT_CONTRACT.md).
+
+## 7. Shared development state and agent handover
+
+Owner rule (2026-12-08, permanent): a locally implemented change is not complete until it is transferable by any agent on any machine.
+
+- **GitHub is canonical** for source code, versioned documentation, commits, branches, pull requests and CI evidence. Record the authorized merge and post-merge CI. Unfinished but relevant work goes to a pushed branch as a WIP commit or draft PR with known defects listed.
+- **OneDrive (`STEPS-Übergaben`) is the shared backup and working area**: source snapshot or git bundle, patches, non-reproducible files, native builds, reports, screenshots, test logs and SHA-256 sums, named by revision. Never sync `.git` directories, virtual environments, caches or credentials.
+- **Handover**: after each work package update `AGENT_HANDOVER.md` and `FILE_INVENTORY.json` in the current handover folder (project, task, main revision, branch, full commit hash, PR URL, integration status, framework checkpoint, changes, test status, known defects, OneDrive path, file hashes, cloud-sync status, next task). `STEPS-Übergaben/INDEX.md` links all handover folders; do not create competing structures.
+- **Status words**: report `LOCAL_VERIFIED` after checking local files and hashes. Record `CLOUD_VERIFIED` only with independent cloud evidence under [OA-0040](../operations/OFFENE_ARBEITSAUFFORDERUNGEN.md#oa-0040-verify-onedrive-cloud-synchronization); otherwise use `CLOUD_NOT_VERIFIED`. Use "fully integrated" only after merge and post-merge CI are shown; otherwise `PARTIAL` or `BLOCKED` with a concrete cause.
+- No non-public research, third-party protected content, personal data or secrets in the public repository.
