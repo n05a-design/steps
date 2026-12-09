@@ -51,9 +51,17 @@
 - [ ] Changelog/release-note entry added
 - [ ] Not applicable (explain why)
 
-## Human Review Requirements
-- [ ] Required domain, translation, accessibility, or owner review is identified
-- [ ] No human approval is being claimed without evidence
+## Review and Authorization
+<!-- Record the exact head and tested base/tree, risk category and rationale, applicable GitHub rules and required human or independent approvals. -->
+<!-- Link each status to its evidence and identify missing entries as pending or inapplicable. See docs/governance/CONTINUOUS_MAINTENANCE.md#review-and-authorization. -->
+- `AGENT_REVIEWED` · technical findings and disposition
+- `CI_VERIFIED` · required checks, links and planned skips
+- `OWNER_REVIEWED` · actual personal review, when applicable
+- `MERGE_AUTHORIZED` · owner decision, scope and conditions
+- `INTEGRATED` · merge commit, tree and subsequent CI
+- `PRODUCT_ACCEPTED` · personal acceptance of the build
+- `EXTERNAL_VERIFIED` · independent scope and evidence
+- `RELEASE_APPROVED` · explicit publication decision
 
 ## Cross-Domain Impact Assessment
 <!-- For each domain above, state the affected files/evidence or "Not applicable" with a reason. -->

@@ -9,4 +9,5 @@ description: Einstieg und Arbeitsrouten für die STEPS-Entwicklung; kein eigenst
 3. **Harmonieaufgaben:** Für freigegebene STEPS-Lerninhalte den Pilotkatalog über `app/knowledge.py` verwenden. Fachliche Aussagen mit den dort hinterlegten Fundstellen belegen. Forschungsdaten und historische Coach-Notizen als solche kennzeichnen.
 4. **Migration:** `docs/architecture/migration.md` und das lokale Audit/Manifest verwenden.
 5. **Umsetzung:** Die Musiklogik und ihre Tests in `src/steps/` weiterentwickeln. `app/` bindet sie an die Anwendung an.
-6. **Abschluss:** Änderungen, Risiken, Quellen, Tests und nicht abgeschlossene Punkte übergeben.
+6. **Review und Integration:** Risiko und Freigaben nach der [Review-Matrix](docs/governance/CONTINUOUS_MAINTENANCE.md#review-and-authorization) am konkreten PR-Stand dokumentieren. Agentenreview, CI, Owner-Review, Merge-Autorisierung, Integration, Produktabnahme, externe Prüfung und Release-Freigabe getrennt belegen.
+7. **Abschluss:** Änderungen, Risiken, Quellen, Tests und nicht abgeschlossene Punkte übergeben.

@@ -1,3 +1,13 @@
+# Route governance review to the existing repository owner.
+# Enforced approvals depend on the effective GitHub rules at the PR base.
+/AGENTS.md @timvontrostorff
+/.github/GITHUB_UND_CI.md @timvontrostorff
+/.github/PULL_REQUEST_TEMPLATE.md @timvontrostorff
+/docs/governance/CONTINUOUS_MAINTENANCE.md @timvontrostorff
+/docs/governance/RIGHTS_SECURITY_AND_RELEASE.md @timvontrostorff
+/docs/governance/MUSICAL_RELEASE_ACCEPTANCE.md @timvontrostorff
+/docs/governance/glide/RELEASE_AND_PACKAGING.md @timvontrostorff
+
 # Review the publication workflow, trusted verifier and its data inputs.
 /.github/CODEOWNERS @timvontrostorff
 /.github/workflows/pilot-evidence.yml @timvontrostorff

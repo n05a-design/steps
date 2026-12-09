@@ -6,7 +6,7 @@
 4. **Domänengrenze:** `src/steps/` enthält später die pure und testbare Harmonielehre; `app/` ausschließlich Desktop-Start, UI und Integrationen; `knowledge/` enthält Fakten mit Provenienz.
 5. **Musikmodell:** deutsches H/B vs. internationales B/Bb explizit, Enharmonik, Kontext, funktionale Mehrdeutigkeit und alternative Analysen bewahren.
 6. **Datenherkunft:** eigene Notizen von fremden Originalen unterscheiden. Keine urheberrechtlich geschützten Volltexte, Screenshots, heruntergeladenen Web-Assets oder Drittanbieter-Quellcodes ungeprüft übernehmen.
-7. **Arbeiten in PRs:** Branch, differenzierbare Schritte, Bericht zu Mappings/Integrität, Test-/Linkchecks, Review durch Menschen. Kein direktes Merge nach `main`.
+7. **Arbeiten in PRs:** Branch, nachvollziehbarer Diff, Integritätsnachweis und passende Test-/Linkchecks. Die [risikobasierte Freigabematrix](docs/governance/CONTINUOUS_MAINTENANCE.md#review-and-authorization) bestimmt die erforderlichen Reviews. Für risikoarme PRs genügen dokumentiertes technisches Review, erfolgreiche CI und ausdrückliche Owner-Merge-Autorisierung, sofern die wirksamen GitHub-Regeln dies zulassen. Höhere Risiken und betroffene Fach-, Rechts-, Sicherheits-, Produkt- und Release-Gates behalten ihre jeweiligen menschlichen Freigaben. Kein direkter Push oder Merge nach `main` außerhalb eines PRs.
 8. **Qualitätsgates:** Syntax, Schemata, Tests, Indexe, Migration-Manifest, keine unerwarteten Dateiverluste und keine neuen binären Großdateien.
 9. **Glide First:** Der [Glide-Entwicklungsvertrag](GLIDE_DEVELOPMENT_CONTRACT.md) gilt für allgemeine Anwendungsfunktionen, Gestaltung und Qualitätssicherung.
 10. **Kritische offene Fragen:** markieren und in `research/gaps/` dokumentieren, nicht als entschiedenen Stand ausgeben.
