@@ -213,6 +213,46 @@ class GlideEcosystemDesktop(unittest.TestCase):
         self.assertEqual(guide.tonic, "C")
         self.assertEqual(window.controller.session.chords, [])
 
+    def test_guided_tempo_draft_survives_composition_until_applied_or_project_replaced(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        workspace = window.workspace_host
+        session = window.controller.session
+        workspace.nav_buttons["guided"].invoke()
+        root.update()
+        guide = workspace.view("guided")
+        original_bpm = session.bpm
+        guide.tempo.delete(0, tk.END)
+        guide.tempo.insert(0, "108,5")
+        guide.add.invoke()
+        self.assertEqual(len(session.chords), 1)
+        self.assertEqual(session.bpm, original_bpm)
+        self.assertEqual(guide.tempo.get(), "108,5")
+
+        workspace.nav_buttons["home"].invoke()
+        workspace.nav_buttons["guided"].invoke()
+        window._on_language_change("de")
+        window.set_theme_preference("light")
+        root.update()
+        self.assertEqual(guide.tempo.get(), "108,5")
+        self.assertEqual(session.bpm, original_bpm)
+
+        guide._apply_tempo()
+        self.assertEqual(guide.tempo.get(), "108.5")
+        self.assertEqual(session.bpm, 108.5)
+        window._on_undo()
+        self.assertEqual(guide.tempo.get(), f"{original_bpm:g}")
+        self.assertEqual(len(session.chords), 1)
+
+        guide.tempo.delete(0, tk.END)
+        guide.tempo.insert(0, "bad")
+        guide._apply_tempo()
+        self.assertEqual(guide.tempo.get(), "bad")
+        self.assertEqual(session.bpm, original_bpm)
+        with patch.object(window, "_confirm_unsaved_changes", return_value=True):
+            self.assertTrue(window._on_new_project())
+        self.assertEqual(guide.tempo.get(), f"{session.bpm:g}")
+
     def test_guided_actions_fit_compact_and_wide_workspaces(self):
         host = self.open("--language", "de")
         window, root = host.controller, host.root
