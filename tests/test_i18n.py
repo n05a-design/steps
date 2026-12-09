@@ -135,6 +135,18 @@ class TestLocaleManager(unittest.TestCase):
             german.translate("guided.diagram_hint"),
             "Farbmarkierungen zeigen Akkordtöne. Umrandungen zeigen die Tonleiter.",
         )
+        self.assertEqual(english.translate("guided.preview_suggestion"), "Preview")
+        self.assertEqual(german.translate("guided.preview_suggestion"), "Vorschau")
+        self.assertEqual(
+            english.translate("guided.roll_selection", position=1, total=4, chord="Cmaj7", notes="C · E · G · B"),
+            "Selected in progression (1/4): Cmaj7 · C · E · G · B",
+        )
+        self.assertEqual(
+            german.translate("guided.roll_selection", position=1, total=4, chord="Cmaj7", notes="C · E · G · H"),
+            "In der Folge gewählt (1/4): Cmaj7 · C · E · G · H",
+        )
+        self.assertTrue(english.translate("guided.roll_hint"))
+        self.assertTrue(german.translate("guided.roll_hint"))
 
     def test_every_catalog_explorer_reason_is_localized_in_both_notations(self):
         observed = set()
