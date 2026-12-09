@@ -34,6 +34,7 @@ class GuidedComposition(BentoViewport):
         self.chord_type = "triad"
         self.group = "main"
         self.selected = 0
+        self._selected_event: int | None = None
         self.choices = ()
         self.project_context = self._project_context()
         self.controller.add_listener(self._project_changed)
@@ -65,6 +66,7 @@ class GuidedComposition(BentoViewport):
     def reset_project_preview(self):
         """Discard the previous project's explored key and choice."""
         self.selected = 0
+        self._selected_event = None
         self._restore_project_key()
 
     @property
@@ -204,8 +206,22 @@ class GuidedComposition(BentoViewport):
         self.progression_label.pack(fill=tk.X)
         self.progression_label.bind("<Configure>", lambda event: self.progression_label.configure(wraplength=event.width))
         self.roll = PianoRoll(body, colors, self.window.theme.font_spec(10))
+        self.roll.configure(
+            takefocus=True,
+            highlightthickness=2,
+            highlightbackground=colors.border,
+            highlightcolor=colors.border_focus,
+        )
         self.roll.pack(fill=tk.X, pady=self.context.tokens.gap_compact)
         self.roll.bind("<Configure>", self._draw_roll)
+        self.roll.bind("<Button-1>", self._on_roll_click)
+        self.roll.bind("<Left>", lambda _event: self._step_roll_selection(-1))
+        self.roll.bind("<Right>", lambda _event: self._step_roll_selection(1))
+        self.roll.bind("<Home>", lambda _event: self._select_roll_event(0))
+        self.roll.bind("<End>", lambda _event: self._select_roll_event(len(self.controller.session.chords) - 1))
+        self.roll_status = self._label(body, t("guided.roll_hint"), muted=True)
+        self.roll_status.pack(fill=tk.X, pady=(0, self.context.tokens.gap_compact))
+        self.roll_status.bind("<Configure>", lambda event: self.roll_status.configure(wraplength=event.width))
         self.suggestion_label = self._label(body, t("guided.next"))
         self.suggestion_label.pack(fill=tk.X)
         self.suggestion_row = tk.Frame(body, bg=colors.bg_surface)
@@ -219,7 +235,7 @@ class GuidedComposition(BentoViewport):
         self.undo = self._button(history, "history.undo", self.window._on_undo)
         self.redo = self._button(history, "history.redo", self.window._on_redo)
         destinations = actions.add_group("destinations")
-        self._button(destinations, "guided.editor", lambda: self.window._show_workspace("workspace"))
+        self._button(destinations, "guided.editor", self._open_detailed_editor)
         self._button(destinations, "midi.export", self.window._on_export_midi)
 
     def on_show(self):
@@ -347,7 +363,8 @@ class GuidedComposition(BentoViewport):
 
     def _append(self, symbol):
         self.controller.add_chord(symbol)
-        self.window._refresh_all(selected_index=len(self.controller.session.chords) - 1)
+        self._selected_event = len(self.controller.session.chords) - 1
+        self.window._refresh_all(selected_index=self._selected_event)
         self._refresh_preview()
 
     def _refresh_progression(self):
@@ -383,6 +400,8 @@ class GuidedComposition(BentoViewport):
                                       lambda s=item.recommendation: self._append_suggestion(index, revision, s),
                                       primary=position == 0)
                 button.set_text(f"+ {item.symbol}")
+                self._button(row, "guided.preview_suggestion",
+                             lambda sym=item.symbol: self._preview_suggestion(sym))
                 reason = self._label(row, f"{t(f'guided.category.{item.category}')} · "
                                           f"{self._suggestion_reason(item.recommendation)}", muted=True)
                 reason.pack(side=tk.LEFT, fill=tk.X, expand=True)
@@ -410,23 +429,90 @@ class GuidedComposition(BentoViewport):
         except (ValueError, MusicTheoryError):
             self._refresh_progression()
             return
+        self._selected_event = index + 1
         self.window._refresh_all(selected_index=index + 1)
 
+    def _effective_selected_event(self, count: int) -> int | None:
+        if count <= 0:
+            return None
+        if self._selected_event is None:
+            return count - 1
+        return max(0, min(self._selected_event, count - 1))
+
+    def _on_roll_click(self, event):
+        self.roll.focus_set()
+        selected = self.roll.event_at(event.x, event.y)
+        if selected is not None:
+            self._select_roll_event(selected)
+        return "break"
+
+    def _step_roll_selection(self, delta: int):
+        count = len(self.controller.session.chords)
+        if count <= 0:
+            return "break"
+        current = self._effective_selected_event(count)
+        assert current is not None
+        self._select_roll_event(max(0, min(current + delta, count - 1)))
+        return "break"
+
+    def _select_roll_event(self, index: int):
+        chords = self.controller.session.chords
+        if not 0 <= index < len(chords):
+            return "break"
+        self._selected_event = index
+        self._draw_roll()
+        if self.window.workspace_host.current == "guided":
+            self.window._sync_keyboard(chords[index])
+        return "break"
+
+    def _open_detailed_editor(self):
+        selected = self._selected_event
+        self.window._show_workspace("workspace")
+        chords = self.controller.session.chords
+        if selected is not None and 0 <= selected < len(chords):
+            self.window.chord_listbox.selection_clear(0, tk.END)
+            self.window._select_chord_row(selected)
+            self.window._on_chord_selected(None)
+
+    def _preview_suggestion(self, symbol: str):
+        session = self.controller.session
+        scale_mode = "minor" if session.is_minor else "major"
+        notes = self.diagram.set_chord(symbol, session.convention, session.key_root, scale_mode)
+        self.chord_label.configure(text=f"{symbol}  ·  {notes}")
+        if self.window.workspace_host.current == "guided":
+            self.window._sync_keyboard(symbol)
+
     def _draw_roll(self, _event=None):
+        t = self.window.i18n.translate
         session = self.controller.session
         timings = tuple(session.state.chord_event_timings)
         if not timings:
-            self.roll.draw_empty(self.window.i18n.translate("timeline.empty"))
+            self._selected_event = None
+            self.roll.draw_empty(t("timeline.empty"))
+            self.roll_status.configure(text=t("guided.roll_hint"))
             return
+        selected = self._effective_selected_event(len(timings))
+        assert selected is not None
+        self._selected_event = selected
         _, voicings = session.analyze_progression_with_voicings()
         notes = tuple(tuple(item.midi_notes) for item in voicings)
         pitches = [note for event in notes for note in event]
         if pitches:
+            labels = voicing_note_labels(session.chords, notes, session.convention)
             self.roll.draw(
                 timings, notes, (min(pitches), max(pitches)),
-                TickViewport(0, max(s + d for s, d in timings)), len(timings) - 1,
+                TickViewport(0, max(s + d for s, d in timings)), selected,
                 bpm=session.bpm, ppq=session.state.ppq, convention=session.convention,
                 time_signature=session.time_signature,
-                note_labels=voicing_note_labels(session.chords, notes, session.convention),
+                note_labels=labels,
                 tempo_map=session.tempo_map,
             )
+            self.roll_status.configure(text=t(
+                "guided.roll_selection",
+                position=selected + 1,
+                total=len(timings),
+                chord=session.chords[selected],
+                notes=" · ".join(labels[selected]),
+            ))
+        else:
+            self.roll_status.configure(text=t("guided.roll_hint"))
