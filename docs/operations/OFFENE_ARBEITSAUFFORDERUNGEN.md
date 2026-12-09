@@ -72,6 +72,6 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 
 ### OA-0042: Protect `main` with required checks and review
 - **Kategorie:** GitHub / Owner action · **Status:** `OWNER_DECISION_REQUIRED` · **Ursprung:** EXPLICIT
-- **Beschreibung:** On 2026-11-21 `main` had no classic branch protection, and the only active ruleset (`basic`) enabled Copilot code review. Pull requests, the CI status checks and code-owner approval are therefore not enforced merge gates.
-- **Quellen:** `gh api repos/n05a-design/steps/rulesets`; [CODEOWNERS](../../.github/CODEOWNERS); [continuous maintenance](../governance/CONTINUOUS_MAINTENANCE.md)
-- **Abnahmekriterien:** The owner records the chosen required checks, review and code-owner rules for `main`; the observed GitHub setting is cited with date and the agent contract's no-direct-merge rule is enforced by GitHub.
+- **Beschreibung:** On 2026-12-09 the effective rules endpoint for `main` returned active Copilot code review (ruleset 26983173). No required status checks or code-owner approvals were listed in that response. The repository contract governs agents independently of GitHub enforcement.
+- **Quellen:** `gh api repos/n05a-design/steps/rules/branches/main`; [CODEOWNERS](../../.github/CODEOWNERS); [review matrix](../governance/CONTINUOUS_MAINTENANCE.md#review-and-authorization).
+- **Abnahmekriterien:** The owner records the intended required checks, PR and review settings, including any code-owner requirements. An authorized administrator verifies the effective settings and evidence for the desired PR-only merge path. Check that the selected GitHub configuration supports the intended low-risk route while preserving required human gates. If it imposes a stricter rule on a PR, that rule governs the merge.

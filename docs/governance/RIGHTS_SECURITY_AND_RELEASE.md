@@ -38,6 +38,8 @@ Jeder ADR nennt Alternativen, Rechte-/Sicherheitsfolgen, Daten-/Regressionseffek
 
 ## 5. Release und Supply Chain
 
+Fach-, Rechts- und Sicherheitsfreigaben folgen weiterhin ihren eigenen Verträgen und werden mit ihrem Prüfbereich belegt. Die [Review-Matrix](CONTINUOUS_MAINTENANCE.md#review-and-authorization) führt Merge-Autorisierung und die ausdrückliche Veröffentlichungsgenehmigung `RELEASE_APPROVED` getrennt.
+
 - Python/Tk/OS-Mindestversionen erst nach Builds auf allen drei Zielplattformen festlegen.
 - Dependencies, tkinterdnd2, Fontdateien, Logo-Master, Soundbank, Packaging und Lizenz-BOM pro Release aus konkreten Files erzeugen; SBOM-Format und Abdeckung offenlegen.
 - Getrennte binäre Builds und Smoke-Tests; notarisiert/signiert nur wenn nachgewiesen. Keine Glide-Bundle-ID, keine Glide-Userdatenpfade.
