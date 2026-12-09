@@ -362,8 +362,13 @@ class GuidedComposition(BentoViewport):
             self._append(choice.target)
 
     def _append(self, symbol):
-        self.controller.add_chord(symbol)
-        self._selected_event = len(self.controller.session.chords) - 1
+        previous = self._selected_event
+        self._selected_event = len(self.controller.session.chords)
+        try:
+            self.controller.add_chord(symbol)
+        except (ValueError, MusicTheoryError):
+            self._selected_event = previous
+            raise
         self.window._refresh_all(selected_index=self._selected_event)
         self._refresh_preview()
 
@@ -422,14 +427,16 @@ class GuidedComposition(BentoViewport):
                  current=recommendation.source_symbol, candidate=recommendation.candidate_symbol)
 
     def _append_suggestion(self, index, revision, candidate):
+        previous = self._selected_event
+        self._selected_event = index + 1
         try:
             self.controller.apply_next_recommendation(
                 index, candidate.candidate_symbol, selected=candidate, expected_revision=revision,
             )
         except (ValueError, MusicTheoryError):
+            self._selected_event = previous
             self._refresh_progression()
             return
-        self._selected_event = index + 1
         self.window._refresh_all(selected_index=index + 1)
 
     def _effective_selected_event(self, count: int) -> int | None:
