@@ -554,6 +554,22 @@ class GlideEcosystemDesktop(unittest.TestCase):
             self.assertEqual(window.workspace_host.sidebar.winfo_width(), 56)
             self.assertEqual(window.toolbar_card.find_withtag("surface"), original_surface)
 
+    def test_editor_chord_count_tracks_first_chord_and_history_in_both_languages(self):
+        host = self.open("--language", "en", "--workspace")
+        window, root = host.controller, host.root
+        for language, words in (("en", ("chord", "chords")), ("de", ("Akkord", "Akkorde"))):
+            with self.subTest(language=language):
+                window._on_language_change(language)
+                root.update()
+                self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"0 {words[1]} · "))
+                window.add_btn.invoke()
+                self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"1 {words[0]} · "))
+                window.add_btn.invoke()
+                self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"2 {words[1]} · "))
+                window._on_undo()
+                self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"1 {words[0]} · "))
+                window._on_undo()
+
     def test_explicit_workspace_and_catalog_in_both_languages(self):
         host = self.open("--workspace", "--language", "de")
         window = host.controller

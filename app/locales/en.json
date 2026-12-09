@@ -339,6 +339,7 @@
   "settings.language.error.message": "Your previous language preference is still active.",
   "workspace.heading": "WORKSPACE",
   "workspace.subtitle": "{count} chords · {key} {mode} · {bpm} BPM · {meter}",
+  "workspace.subtitle.one": "{count} chord · {key} {mode} · {bpm} BPM · {meter}",
   "chord.menu": "Chord",
   "chord.event.duplicate": "Duplicate chord event",
   "chord.event.split": "Split chord event at midpoint",
