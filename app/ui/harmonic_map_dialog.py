@@ -7,6 +7,7 @@ from tkinter import messagebox
 from typing import Callable
 
 from app.i18n import LocaleManager
+from app.ui.chord_types_dialog import ChordTypesDialog
 from app.ui.dialog_support import ModalDialog, configure_readonly_preview
 from app.ui.keyboard_dock import ChordKeyboardDiagram
 from app.ui.keyboard_view import readable_text
@@ -48,40 +49,50 @@ class HarmonicMapDialog(ModalDialog):
 
         context = tk.Frame(self.window, bg=colors.bg_surface, padx=spacing.md, pady=spacing.sm)
         context.pack(fill=tk.X, padx=spacing.md, pady=(spacing.md, spacing.sm))
+        project = controller.session
+        project_mode = i18n.translate("context.minor" if project.is_minor else "context.major")
+        project_row = tk.Frame(context, bg=colors.bg_surface)
+        project_row.pack(fill=tk.X, pady=(0, spacing.xs))
         tk.Label(
-            context, text=i18n.translate("harmony.tonic"), fg=readable_text(colors.border_focus),
+            project_row, text=i18n.translate("guided.project_key", project_key=f"{project.key_root} {project_mode}"),
+            fg=colors.text_secondary, bg=colors.bg_surface,
+        ).pack(anchor=tk.W)
+        selectors = tk.Frame(context, bg=colors.bg_surface)
+        selectors.pack(fill=tk.X)
+        tk.Label(
+            selectors, text=i18n.translate("harmony.preview_tonic"), fg=readable_text(colors.border_focus),
             bg=colors.border_focus, padx=spacing.xs, pady=spacing.xs,
         ).pack(side=tk.LEFT, padx=(0, spacing.xs))
         options = tonic_options(controller.session.convention, controller.session.key_root)
-        self.tonic_var = tk.StringVar(context, value=self.controller.session.key_root)
-        self.tonic_menu = tk.OptionMenu(context, self.tonic_var, *options, command=self._refresh_map)
+        self.tonic_var = tk.StringVar(selectors, value=self.controller.session.key_root)
+        self.tonic_menu = tk.OptionMenu(selectors, self.tonic_var, *options, command=self._refresh_map)
         self.tonic_menu.configure(bg=colors.bg_active, fg=colors.text_primary, highlightthickness=0)
         self.tonic_menu.pack(side=tk.LEFT, padx=(0, spacing.md))
         tk.Label(
-            context, text=i18n.translate("harmony.mode"), fg=colors.text_primary,
+            selectors, text=i18n.translate("harmony.mode"), fg=colors.text_primary,
             bg=colors.bg_surface,
         ).pack(side=tk.LEFT, padx=(0, spacing.xs))
-        self.mode_var = tk.StringVar(context, value="aeolian" if controller.session.is_minor else "ionian")
+        self.mode_var = tk.StringVar(selectors, value="aeolian" if controller.session.is_minor else "ionian")
         self._mode_labels = {
             mode: i18n.translate(f"harmony.mode.{mode}")
             for mode in HARMONIC_MAP_MODES
         }
         self.mode_menu = tk.OptionMenu(
-            context,
-            tk.StringVar(context, value=self._mode_labels[self.mode_var.get()]),
+            selectors,
+            tk.StringVar(selectors, value=self._mode_labels[self.mode_var.get()]),
             *(self._mode_labels[mode] for mode in HARMONIC_MAP_MODES),
             command=self._refresh_mode_choice,
         )
         self.mode_menu.configure(bg=colors.bg_active, fg=colors.text_primary, highlightthickness=0)
         self.mode_menu.pack(side=tk.LEFT)
         tk.Label(
-            context, text=i18n.translate("harmony.chord_type"),
+            selectors, text=i18n.translate("harmony.chord_type"),
             bg=colors.bg_surface, fg=colors.text_primary,
         ).pack(side=tk.LEFT, padx=(spacing.md, spacing.xs))
-        self.chord_type_var = tk.StringVar(context, value="seventh")
+        self.chord_type_var = tk.StringVar(selectors, value="seventh")
         for value, key in (("triad", "harmony.chord_type.triad"), ("seventh", "harmony.chord_type.seventh")):
             tk.Radiobutton(
-                context,
+                selectors,
                 text=i18n.translate(key),
                 variable=self.chord_type_var,
                 value=value,
@@ -139,6 +150,10 @@ class HarmonicMapDialog(ModalDialog):
         )
         self.legend.pack(fill=tk.X, pady=(spacing.xs, 0))
         self.legend.bind("<Configure>", lambda event: self.legend.configure(wraplength=event.width))
+        create_button(
+            self.map_frame.inner, text=i18n.translate("chord.types"), command=self._open_chord_types,
+            bg=colors.bg_active, fg=colors.text_primary, hover_bg=colors.bg_surface_hover,
+        ).pack(anchor=tk.W, pady=(spacing.xs, 0))
 
         detail_frame = theme.make_surface_card(body, radius=theme.corner_radius, padding=spacing.sm)
         detail_frame.grid(row=0, column=1, sticky="nsew")
@@ -302,6 +317,19 @@ class HarmonicMapDialog(ModalDialog):
         self.detail_text.insert("1.0", text)
         self.detail_text.configure(state=tk.DISABLED)
         self._draw_map()
+
+    def _open_chord_types(self) -> ChordTypesDialog:
+        preview = self.controller.musical_preview
+        return ChordTypesDialog(
+            self.window, self.theme, self.i18n.translate, self.controller.session.convention,
+            preview.selected_symbol or preview.tonic, self._add_catalog_chord, "harmony.apply",
+        )
+
+    def _add_catalog_chord(self, symbol: str) -> None:
+        self.controller.add_chord(symbol)
+        if self.on_project_change is not None:
+            self.on_project_change(len(self.controller.session.chords) - 1)
+        self._refresh_map()
 
     def _apply_selected(self, _event: tk.Event | None = None) -> str:
         if self.selected_node is None:
