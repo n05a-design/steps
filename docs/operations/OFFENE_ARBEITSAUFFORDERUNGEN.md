@@ -49,6 +49,7 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 - **Kategorie:** Produkt / Desktop · **Status:** `OPEN` · **Ursprung:** EXPLICIT
 - **Beschreibung:** Continue the desktop workflow toward owner-approved MVP acceptance. The [native widget workflow](../../tests/native_ui/README.md) now covers the library, recommendations, style preview/application, MIDI options and save/reopen. The local macOS development bundle has a reproducible build recipe. Reproducible DAW fixtures and a manual import protocol exist (PR #240), and the local macOS bundle build is logged (PR #262). The 875-test pass at `main` `3a5db64` and ADR-017 export checks do not replace independent DAW, native accessibility, platform, installer, or user acceptance.
 - **Quellen:** [Issue #151](https://github.com/n05a-design/steps/issues/151); [1.0 readiness contract](../product/V1.0.0_PRODUCT_CONTRACT.md); [handover audit](../handover/MASTER_UEBERGABE_2026-11-19.md)
+- **Fortschritt 2026-12-10:** Die [integrierte E11-Basis und der Folgeumfang E10-E.2](../IMPLEMENTATION.md#e11-abschluss-und-tc-00) führen technische CI, vorhandene Abnahmepakete und offene persönliche sowie unabhängige Prüfungen getrennt. OA-0036, OA-0037 und OA-0039 bleiben für ihre jeweiligen Abnahmen offen.
 - **Abnahmekriterien:** Required human and platform checks are recorded for the approved scope; DAW imports are verified independently; owner decisions and release boundaries remain explicit.
 
 ### OA-0039: Complete independent localization acceptance

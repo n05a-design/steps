@@ -1,6 +1,6 @@
 # Implementierungsstand von STEPS
 
-**Aktueller Dokumentationsstand:** `2026-12-04` (`0.10.0-dev` / `0.10.0.dev0`, `glide_shell` `0.12.0`, `glide_bento` `0.5.1`; integrierter `main`-Stand `2c40db7b3c528f22675fb2216daf498d59086a2d`).
+**Integrierte E11-Basis am 10.12.2026:** [`f3191b4`](https://github.com/n05a-design/steps/commit/f3191b4eff816f6de715ec924040b45db096e7df), `0.10.0-dev` / `0.10.0.dev0`, Glide Shell `0.13.3`, Bento `0.5.6`. Der Guided-Harmony-Follow-up in diesem Checkout gehört zu E10-E.2.
 Der [MVVE-Auditstand vom 27.–28.11.2026](audit/2026-11-27/MVVE_V2.md) (integriert über PR #272 auf `main` `c00c7aaea3ec72ad908d24b30338d84d39105413`) sowie der [System-Readiness- und KI-Evaluationsstand vom 29.11.2026](audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md) (Draft-PR #273) dokumentieren die fortlaufende Prüf- und Evaluationsinfrastruktur. Bassrolle und Generalbass aus deklarierten und erkannten Akkorden folgen demselben Keyboard-Vertrag. Ungültige Skalen- und Übungsobjekte werden frühzeitig abgewiesen. Technische Verifikation, empirische KI-Bewertung und musikalische Fachfreigabe bleiben strikt getrennt.
 
 Die E10-A-/E10-B-PRs [#282](https://github.com/n05a-design/steps/pull/282) und [#283](https://github.com/n05a-design/steps/pull/283), E10-B.1 [#284](https://github.com/n05a-design/steps/pull/284) sowie E10-C/D [#285](https://github.com/n05a-design/steps/pull/285) sind gemergt. E10-B.1 wurde auf `74f37dc660ec0b23194bd628e614475eb014d993`, E10-C/D auf `111a3ee78fc4610e35d936c3e69561737e78d3d3` integriert. Der [aktuelle E10-Status- und OneDrive-Bericht](audit/2026-12-04/E10_PROJECT_STATUS_AND_ONEDRIVE_HANDOFF.md) hält Merge-, CI- und Worktree-Evidenz sowie offene menschliche Abnahmen fest. Keine dieser technischen Integrationen ersetzt Produkt-, Musik-, Übersetzungs- oder Accessibility-Abnahme und begründet eine Releasefreigabe.
@@ -406,6 +406,14 @@ wird ignoriert.
 ## E11-Abschluss und TC-00
 
 Mit [#303](https://github.com/n05a-design/steps/pull/303) sind gemeinsamer Akkordkatalog, kontextbezogene Bibliotheksbeispiele, Dock-Fokus und kompakter Guided-Arbeitsbereich auf [`ab0c815`](https://github.com/n05a-design/steps/commit/ab0c81523329409760222449bddf8992a09c7e2a) integriert. Technische und native Nachweise stehen in der [Verifikation](product/tulip-chords/VERIFICATION.md#tc-00-integrated-evidence). Die menschliche Produktabnahme läuft unter #151. [TC-01](product/tulip-chords/READINESS_GATE.md) wartet auf die offenen Entscheidungen und Fachprüfungen.
+
+Der E11-Integrationssprint ergänzte MIDI-Exportbestätigung, native macOS-Dateinamen, Akkordzählung EN/DE, Tempo-Entwurf sowie Piano-Roll-Auswahl und Folgeakkordvorschau ([#316](https://github.com/n05a-design/steps/pull/316), [#317](https://github.com/n05a-design/steps/pull/317), [#319](https://github.com/n05a-design/steps/pull/319), [#320](https://github.com/n05a-design/steps/pull/320), [#321](https://github.com/n05a-design/steps/pull/321)). Die [Main-CI](https://github.com/n05a-design/steps/actions/runs/48388745101) war erfolgreich. Gegenüber dem abgelösten [Abnahmekandidaten #318](https://github.com/n05a-design/steps/pull/318) kamen elf Governance-Dateiänderungen hinzu. Produkt- und Packaging-Eingaben entsprechen weiterhin den [drei E11-Entwicklungsbuilds](https://github.com/n05a-design/steps/actions/runs/48317456556). Persönliche Produktabnahme und externe Prüfungen bleiben offen.
+
+### E10-E.2 · Guided Harmony
+
+Dieser Follow-up zeigt Projekttonart und vorübergehend erkundete Tonart separat. Guided Composition reicht den Dur-/Moll-Kontext an die Harmonic Map weiter. Weitere Modi bleiben dort reine Exploration. Der gemeinsame 31-Template-Katalog steht auch im separaten Map-Dialog zur Verfügung. Die Folgeakkordliste nennt den Ausgangsakkord und die Projekttonart. Erst die visuelle Vorschau zeigt gemeinsame Akkordtöne und die vorhandene Modellbegründung bzw. den Review-Hinweis für kreative Anregungen. Die Übernahme bleibt eine separate Aktion.
+
+Die technische Ergänzung schließt die konkreten UI-Lücken bei der Kontextanzeige, dem Katalogzugang und der Erklärung vorhandener Vorschläge aus dem [E10-C/D-Bericht](audit/2026-12-03/E10-C_D_CHORD_FILES_COVERAGE_AND_GUIDED_UX.md). Musikalische Reichweite und unabhängige Prüfung der Empfehlungen, weiterführende Kontext-Lernhilfen, native Accessibility und EN/DE-Abnahme bleiben offen. Full `7alt` und Dark-Harmony-Freigaben bleiben außerhalb des Umfangs.
 
 ## GitHub-Nachweis für die Pilotfreigaben
 

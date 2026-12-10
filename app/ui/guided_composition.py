@@ -15,8 +15,10 @@ from app.ui.keyboard_view import readable_text
 from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.reviewed_library_dialog import ReviewedProgressionLibraryDialog
 from app.ui.theme import style_entry, theme_roles
+from src.steps.keyboard.chord_tones import chord_tones
 from src.steps.progression.guidance import guided_recommendations
 from src.steps.progression.guided import chord_choices
+from src.steps.theory.chord import parse_chord
 from src.steps.theory.exceptions import MusicTheoryError
 from src.steps.theory.keys import KeySelection, tonic_options
 
@@ -152,9 +154,12 @@ class GuidedComposition(BentoViewport):
         self.tempo.pack(side=tk.LEFT, padx=(0, self.context.tokens.header_icon_gap))
         self.tempo.bind("<Return>", lambda _event: self._apply_tempo())
         self._button(tempo_actions, "context.apply", self._apply_tempo)
+        self._button(actions.add_group("harmony"), "guided.explore_in_map", self._open_harmony)
         self.context_note = self._label(body, muted=True)
         self.context_note.pack(fill=tk.X, pady=(self.context.tokens.header_icon_gap, 0))
         self.context_note.bind("<Configure>", lambda event: self.context_note.configure(wraplength=event.width))
+        self.tempo_error = self._label(body, t("guided.tempo_error"), muted=True)
+        self.tempo_error.bind("<Configure>", lambda event: self.tempo_error.configure(wraplength=event.width))
 
     def _update_tonics(self):
         self.key_picker.configure(values=tonic_options(self.controller.session.convention, self.tonic))
@@ -232,6 +237,10 @@ class GuidedComposition(BentoViewport):
         self.suggestion_label.pack(fill=tk.X)
         self.suggestion_row = tk.Frame(body, bg=colors.bg_surface)
         self.suggestion_row.pack(fill=tk.X, pady=self.context.tokens.gap_compact)
+        self.suggestion_detail = self._label(body, muted=True)
+        self.suggestion_detail.bind(
+            "<Configure>", lambda event: self.suggestion_detail.configure(wraplength=event.width),
+        )
         self.reviewed_row = tk.Frame(body, bg=colors.bg_surface)
         self._button(self.reviewed_row, "guided.reviewed_examples", self._open_reviewed_examples)
         actions = Toolbar(body, theme_roles(self.window.theme))
@@ -271,12 +280,17 @@ class GuidedComposition(BentoViewport):
         self.window._load_context_controls()
         self.window._refresh_all(preserve_selection=True)
 
+    def _open_harmony(self):
+        key = KeySelection(self.tonic, self.minor)
+        self.window._show_workspace("harmony")
+        self.window.workspace_host.view("harmony").explore_key(key)
+
     def _apply_tempo(self):
         session = self.controller.session
         try:
             self.controller.set_context(session.key_root, session.is_minor, float(self.tempo.get().replace(",", ".")))
         except (ValueError, MusicTheoryError):
-            self.context_note.configure(text=self.window.i18n.translate("guided.tempo_error"))
+            self.tempo_error.pack(fill=tk.X, pady=(self.context.tokens.header_icon_gap, 0))
             self.tempo.focus_set()
             return
         self._reset_tempo_input()
@@ -286,6 +300,7 @@ class GuidedComposition(BentoViewport):
     def _reset_tempo_input(self):
         self._project_bpm = self.controller.session.bpm
         self._tempo_input.set(f"{self._project_bpm:g}")
+        self.tempo_error.pack_forget()
 
     def _refresh_choices(self):
         t = self.window.i18n.translate
@@ -302,8 +317,11 @@ class GuidedComposition(BentoViewport):
         project_tonic, project_minor, _ = self.project_context
         exploring = KeySelection(self.tonic, self.minor).differs_from(project_tonic, project_minor)
         project_key = f"{project_tonic} {t('context.minor' if project_minor else 'context.major')}"
-        self.context_note.configure(text=t("guided.exploring" if exploring else "guided.project_key",
-                                           project_key=project_key))
+        status = t("guided.project_key", project_key=project_key)
+        if exploring:
+            preview_key = f"{self.tonic} {t('context.minor' if self.minor else 'context.major')}"
+            status += "\n" + t("guided.exploring", preview_key=preview_key)
+        self.context_note.configure(text=status)
         self.apply_key.set_enabled(exploring)
         self._refresh_preview()
 
@@ -316,6 +334,7 @@ class GuidedComposition(BentoViewport):
     def _refresh_preview(self):
         t = self.window.i18n.translate
         choice = self.choices[self.selected] if self.choices else None
+        self.suggestion_detail.pack_forget()
         self.add.set_enabled(choice is not None)
         self.target.set_enabled(bool(choice and choice.target and self.controller.session.chords
                                      and self.controller.session.chords[-1] == choice.symbol))
@@ -409,6 +428,15 @@ class GuidedComposition(BentoViewport):
             )
             colors = self.window.theme.colors
             gap = self.context.tokens.gap_compact
+            if items:
+                mode = t("context.minor" if session.is_minor else "context.major")
+                context = t(
+                    "guided.suggestion_context", chord=session.chords[index],
+                    project_key=f"{session.key_root} {mode}",
+                )
+                heading = self._label(self.suggestion_row, context, muted=True)
+                heading.pack(fill=tk.X, pady=(0, gap))
+                heading.bind("<Configure>", lambda event: heading.configure(wraplength=event.width))
             for position, item in enumerate(items):
                 row = tk.Frame(self.suggestion_row, bg=colors.bg_surface)
                 row.pack(fill=tk.X, pady=(0 if position == 0 else gap, 0))
@@ -417,9 +445,8 @@ class GuidedComposition(BentoViewport):
                                       primary=position == 0)
                 button.set_text(f"+ {item.symbol}")
                 self._button(row, "guided.preview_suggestion",
-                             lambda sym=item.symbol: self._preview_suggestion(sym))
-                reason = self._label(row, f"{t(f'guided.category.{item.category}')} · "
-                                          f"{self._suggestion_reason(item.recommendation)}", muted=True)
+                             lambda rec=item.recommendation: self._preview_suggestion(rec))
+                reason = self._label(row, t(f"guided.category.{item.category}"), muted=True)
                 reason.pack(side=tk.LEFT, fill=tk.X, expand=True)
                 reason.bind("<Configure>", lambda event, label=reason: label.configure(wraplength=event.width))
             if items:
@@ -492,8 +519,24 @@ class GuidedComposition(BentoViewport):
             self.window._select_chord_row(selected)
             self.window._on_chord_selected(None)
 
-    def _preview_suggestion(self, symbol: str):
+    def _preview_suggestion(self, recommendation):
         session = self.controller.session
+        symbol = recommendation.candidate_symbol
+        source = parse_chord(recommendation.source_symbol or session.chords[-1], convention=session.convention)
+        candidate = parse_chord(symbol, convention=session.convention)
+        shared = source.pitch_class_set & candidate.pitch_class_set
+        names = " · ".join(dict.fromkeys(
+            tone.name(session.convention) for tone in chord_tones(candidate) if int(tone.pitch_class) in shared
+        ))
+        t = self.window.i18n.translate
+        lines = [t("guided.suggestion_preview_detail", chord=symbol),
+                 t("guided.suggestion_shared_tones", tones=names) if names else t("guided.suggestion_no_shared_tones")]
+        if recommendation.evidence_kind != "CREATIVE_SUGGESTION":
+            lines.append(t(f"next_chord.evidence.{recommendation.evidence_kind}"))
+        lines.append(self._suggestion_reason(recommendation))
+        self.suggestion_detail.configure(text="\n".join(lines))
+        self.suggestion_detail.pack(fill=tk.X, after=self.suggestion_row)
+        self.bind_scrolling()
         scale_mode = "minor" if session.is_minor else "major"
         notes = self.diagram.set_chord(symbol, session.convention, session.key_root, scale_mode)
         self.chord_label.configure(text=f"{symbol}  ·  {notes}")

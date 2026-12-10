@@ -6,7 +6,7 @@ PASS means the criterion has qualifying evidence for its stated scope. PARTIAL m
 
 | ID | Entry criterion and evidence | Status |
 | --- | --- | --- |
-| R1 | E11-B2 and B4 are integrated via [PR #303](https://github.com/n05a-design/steps/pull/303), and E11 UI/theme/layout defect fixes via [PR #305](https://github.com/n05a-design/steps/pull/305) on `0403bc9e`. Human product acceptance (`HUMAN_CONFIRMED`) under #151/#154 and external DAW acceptance remain open. | PARTIAL |
+| R1 | E11-B2 and B4 are integrated via [PR #303](https://github.com/n05a-design/steps/pull/303), and E11 UI/theme/layout defect fixes via [PR #305](https://github.com/n05a-design/steps/pull/305) on `0403bc9e`. The [E11 integration follow-up](../../IMPLEMENTATION.md#e11-abschluss-und-tc-00) is on [`f3191b4`](https://github.com/n05a-design/steps/commit/f3191b4eff816f6de715ec924040b45db096e7df). Human product acceptance (`HUMAN_CONFIRMED`) under #151/#154 and external DAW acceptance remain open. | PARTIAL |
 | R2 | The existing E10/E11 integration, TC-PRE and the E11 follow-up are integrated on the pinned main revision. | PASS |
 | R3 | See [main CI and exact-tree native packages](VERIFICATION.md#tc-00-integrated-evidence). The dedicated Pilot Review Evidence check passed on main. | PASS |
 | R4 | The [roadmap](ROADMAP.md), [implementation record](../../IMPLEMENTATION.md) and [OA-0036](../../operations/OFFENE_ARBEITSAUFFORDERUNGEN.md#oa-0036-complete-repository-truth-and-documentation-sync) now agree on the integrated scope and review status. The broader #149 epic remains open. | PASS |

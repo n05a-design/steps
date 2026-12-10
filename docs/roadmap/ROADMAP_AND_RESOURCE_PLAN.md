@@ -59,6 +59,8 @@ Die Etappen folgen Abhängigkeiten, nicht Kalenderterminen. Keine Etappe ist vom
 | **E5 – 1.0-Umfang und Auslieferung** | 1.0 festlegen und installierbar machen | angenommenes 1.0-ADR (Plattformen, Drums, Notationsvorgaben); signierte bzw. notarisierte Pakete; Drittanbieterhinweise und Abhängigkeitsinventar; Supportgrenzen | E2; Entscheidung des Inhabers | [V1.0.0-Zielbild](../product/V1.0.0_PRODUCT_CONTRACT.md) |
 | **E6 – Release Candidate 1.0** | Freigabe auf einem unveränderlichen Commit | alle Gates des Zielbilds belegt oder als Blocker benannt; menschliche Releasefreigabe; Tag und geprüfte Artefakte | E3–E5 | [#149](https://github.com/n05a-design/steps/issues/149), [#151](https://github.com/n05a-design/steps/issues/151) |
 
+Der [E11-Integrationsstand](../IMPLEMENTATION.md#e11-abschluss-und-tc-00) ist technisch abgeschlossen. Der bestehende Umfang E10-E.2 wird unter [#151](https://github.com/n05a-design/steps/issues/151) weitergeführt. Die persönliche E11-Abnahme sowie unabhängige DAW-, Musik-, Accessibility- und EN/DE-Abnahmen bleiben Teil von E3.
+
 Nach 1.0 und nur nach neuer Inhaberentscheidung: Drum-Editor in der Oberfläche ([ADR-013](../../decisions/ADR-013-v01-umfang-akkorde-und-midi-export.md)), Wiedergabe ([ADR-007](../../decisions/ADR-007-audio-nur-dateiexport-v01.md)) und MIDI-Import.
 
 ### 0.3 Inhaberhandlungen auf GitHub

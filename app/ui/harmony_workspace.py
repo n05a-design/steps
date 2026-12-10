@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from tkinter import ttk
 from typing import Callable
 
 from app.i18n import LocaleManager
@@ -31,7 +32,7 @@ from src.steps.progression.harmonic_map import (
 
 
 # Canonical tonic lists live in the Tk-free domain (E11-B1); names kept for importers.
-from src.steps.theory.keys import TONIC_OPTIONS_DE, TONIC_OPTIONS_INT as TONIC_OPTIONS, tonic_options
+from src.steps.theory.keys import KeySelection, TONIC_OPTIONS_DE, TONIC_OPTIONS_INT as TONIC_OPTIONS, tonic_options
 
 
 class HarmonyWorkspace(BentoViewport):
@@ -120,15 +121,17 @@ class HarmonyWorkspace(BentoViewport):
         self.project_context_label = tk.Label(project_row, text="", bg=colors.bg_surface, fg=colors.text_primary)
         self.project_context_label.pack(side=tk.LEFT, padx=(sp.xs, sp.md))
 
-        tk.Label(context_primary, text=self.i18n.translate("harmony.tonic"),
+        tk.Label(context_primary, text=self.i18n.translate("harmony.preview_tonic"),
                  bg=colors.border_focus, fg=readable_text(colors.border_focus),
                  padx=sp.xs, pady=sp.xs).pack(side=tk.LEFT)
         preview = self.controller.musical_preview
         options = tonic_options(self.controller.session.convention, preview.tonic)
         self.tonic_var = tk.StringVar(context_primary, value=preview.tonic)
-        tk.OptionMenu(context_primary, self.tonic_var, *options, command=self._refresh_map).pack(
-            side=tk.LEFT, padx=(sp.xs, sp.md)
+        self.tonic_picker = ttk.Combobox(
+            context_primary, textvariable=self.tonic_var, values=options, state="readonly", width=8,
         )
+        self.tonic_picker.pack(side=tk.LEFT, padx=(sp.xs, sp.md))
+        self.tonic_picker.bind("<<ComboboxSelected>>", self._refresh_map)
         tk.Label(context_primary, text=self.i18n.translate("harmony.mode"),
                  bg=colors.bg_surface, fg=colors.text_primary).pack(side=tk.LEFT)
         self.mode_var = tk.StringVar(context_primary, value=preview.mode)
@@ -136,10 +139,10 @@ class HarmonyWorkspace(BentoViewport):
             mode: self.i18n.translate(f"harmony.mode.{mode}")
             for mode in HARMONIC_MAP_MODES
         }
-        display_mode = tk.StringVar(context_primary, value=mode_labels[preview.mode])
+        self.mode_display = tk.StringVar(context_primary, value=mode_labels[preview.mode])
         tk.OptionMenu(
             context_primary,
-            display_mode,
+            self.mode_display,
             *(mode_labels[mode] for mode in HARMONIC_MAP_MODES),
             command=lambda label: self._set_mode_label(label, mode_labels),
         ).pack(side=tk.LEFT, padx=(sp.xs, sp.md))
@@ -436,10 +439,21 @@ class HarmonyWorkspace(BentoViewport):
         if self.on_project_change is not None:
             self.on_project_change(len(self.controller.session.chords) - 1)
 
+    def explore_key(self, key: KeySelection) -> None:
+        """Show a Guided Composition key in the transient Map context."""
+        self.tonic_picker.configure(values=tonic_options(self.controller.session.convention, key.tonic))
+        self.tonic_var.set(key.tonic)
+        self._show_preview_mode("aeolian" if key.minor else "ionian")
+        self._refresh_map()
+
+    def _show_preview_mode(self, mode: str) -> None:
+        self.mode_var.set(mode)
+        self.mode_display.set(self.i18n.translate(f"harmony.mode.{mode}"))
+
     def _set_mode_label(self, label: str, mode_labels: dict[str, str]) -> None:
         for mode, translated in mode_labels.items():
             if translated == label:
-                self.mode_var.set(mode)
+                self._show_preview_mode(mode)
                 self._refresh_map()
                 return
 
@@ -672,13 +686,15 @@ class HarmonyWorkspace(BentoViewport):
 
     def _refresh(self) -> None:
         session = self.controller.session
-        project_key = f"{session.key_root} {'m' if session.is_minor else ''}".strip()
+        mode = self.i18n.translate("context.minor" if session.is_minor else "context.major")
+        project_key = f"{session.key_root} {mode}"
         if hasattr(self, "project_context_label"):
             self.project_context_label.configure(text=project_key)
         preview = self.controller.musical_preview
         if hasattr(self, "tonic_var") and preview.source == "project":
+            self.tonic_picker.configure(values=tonic_options(session.convention, preview.tonic))
             self.tonic_var.set(preview.tonic)
-            self.mode_var.set(preview.mode)
+            self._show_preview_mode(preview.mode)
             self.chord_type_var.set(preview.chord_type)
             self._refresh_map()
         if hasattr(self, "workbench"):

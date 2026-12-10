@@ -276,6 +276,63 @@ class GlideEcosystemDesktop(unittest.TestCase):
         self.assertEqual(window.workspace_host.current, "workspace")
         self.assertEqual(window.chord_listbox.curselection(), (1,))
 
+    def test_guided_key_preview_transfers_to_map_without_changing_the_project(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        controller = window.controller
+        session = controller.session
+        controller.add_chord("Cmaj7")
+        window.workspace_host.nav_buttons["guided"].invoke()
+        root.update()
+        guide = window.workspace_host.view("guided")
+        state = session.state
+        revision = controller.revision
+        guide.key_picker.set("A")
+        guide.mode_picker.current(1)
+        guide.mode_picker.event_generate("<<ComboboxSelected>>")
+        self.assertIn("Project key: C Major", guide.context_note.cget("text"))
+        self.assertIn("Palette preview: A Minor", guide.context_note.cget("text"))
+        action = next(
+            widget for widget in descendants(guide) if isinstance(widget, ShellButton)
+            and widget.text == window.i18n.translate("guided.explore_in_map")
+        )
+        action.invoke()
+        root.update()
+        harmony = window.workspace_host.view("harmony")
+        self.assertEqual(window.workspace_host.current, "harmony")
+        self.assertEqual(harmony.project_context_label.cget("text"), "C Major")
+        self.assertEqual((harmony.tonic_var.get(), harmony.mode_var.get()), ("A", "aeolian"))
+        harmony._set_mode_label(window.i18n.translate("harmony.mode.dorian"), {
+            "dorian": window.i18n.translate("harmony.mode.dorian"),
+        })
+        self.assertEqual(controller.musical_preview.mode, "dorian")
+        window.workspace_host.nav_buttons["workspace"].invoke()
+        window.workspace_host.nav_buttons["guided"].invoke()
+        self.assertEqual((guide.tonic, guide.minor), ("A", True))
+        self.assertEqual(session.state, state)
+        self.assertEqual(controller.revision, revision)
+
+        guide.apply_key.invoke()
+        self.assertEqual((session.key_root, session.is_minor), ("A", True))
+        self.assertEqual(controller.revision, revision + 1)
+        window._on_undo()
+        self.assertEqual(session.state, state)
+        self.assertTrue(session.can_redo)
+        window._on_redo()
+        self.assertEqual((session.key_root, session.is_minor), ("A", True))
+        window._on_transpose(2)
+        self.assertEqual(session.chords, ["Dmaj7"])
+
+        controller.set_notation_convention("DE")
+        window._on_language_change("de")
+        guide.key_picker.set("H")
+        guide.key_picker.event_generate("<<ComboboxSelected>>")
+        guide._open_harmony()
+        self.assertEqual(harmony.tonic_var.get(), "H")
+        self.assertIn("H", harmony.tonic_picker.cget("values"))
+        self.assertIn("Vorschau", window.i18n.translate("harmony.preview_tonic"))
+        self.assertEqual(session.convention, "DE")
+
     def test_guided_suggestion_preview_updates_diagram_and_dock_without_mutation(self):
         host = self.open("--language", "en")
         window, root = host.controller, host.root
@@ -285,6 +342,7 @@ class GlideEcosystemDesktop(unittest.TestCase):
         guide._append("Cmaj7")
         root.update()
         revision = window.controller.revision
+        state = window.controller.session.state
         preview_buttons = [
             widget for widget in descendants(guide.suggestion_row)
             if isinstance(widget, ShellButton) and widget.text == window.i18n.translate("guided.preview_suggestion")
@@ -303,6 +361,17 @@ class GlideEcosystemDesktop(unittest.TestCase):
         self.assertEqual(window.controller.revision, revision)
         self.assertTrue(guide.chord_label.cget("text").startswith(f"{expected_symbol}  ·"))
         self.assertEqual(window.keyboard_dock.preview_symbol, expected_symbol)
+        self.assertEqual(window.controller.session.state, state)
+        self.assertIn(f"Preview: {expected_symbol}", guide.suggestion_detail.cget("text"))
+        self.assertIn("Shared chord tones (any octave): C", guide.suggestion_detail.cget("text"))
+        self.assertIn("Calculated relationship", guide.suggestion_detail.cget("text"))
+        preview_buttons[-1].invoke()
+        self.assertIn("No shared chord tones.", guide.suggestion_detail.cget("text"))
+        self.assertIn("Independent musical review pending.", guide.suggestion_detail.cget("text"))
+        self.assertEqual(window.controller.session.state, state)
+        self.assertIn("After Cmaj7 in the project key C Major", [
+            node.cget("text") for node in guide.suggestion_row.winfo_children() if isinstance(node, tk.Label)
+        ])
 
         add_buttons[0].invoke()
         root.update()
@@ -374,7 +443,7 @@ class GlideEcosystemDesktop(unittest.TestCase):
         guide = window.workspace_host.view("guided")
         keys = (
             "guided.set_project_key", "context.apply", "guided.add",
-            "guided.add_target", "chord.types", "midi.export",
+            "guided.add_target", "chord.types", "guided.explore_in_map", "midi.export",
         )
         for language, theme, geometry in (("de", "dark", "480x560"), ("en", "light", "1280x800")):
             with self.subTest(language=language, theme=theme, geometry=geometry):
@@ -420,6 +489,19 @@ class GlideEcosystemDesktop(unittest.TestCase):
         finally:
             catalogue._close()
 
+        modal = window._on_open_harmonic_map()
+        try:
+            modal_catalogue = modal._open_chord_types()
+            try:
+                _, picker = (node for node in descendants(modal_catalogue.window) if isinstance(node, ttk.Combobox))
+                self.assertEqual(len(picker["values"]), 31)
+                self.assertIn("Cadd9", picker["values"])
+                self.assertEqual(window.controller.session.chords, [])
+            finally:
+                modal_catalogue._close()
+        finally:
+            modal._close()
+
         window.workspace_host.nav_buttons["workspace"].invoke()
         root.update()
         self.assertTrue(window.editor_hint.winfo_ismapped())
@@ -451,7 +533,7 @@ class GlideEcosystemDesktop(unittest.TestCase):
         self.assertIn("Highlighted keys are chord tones. Outlines show the scale.", labels)
         before = window.controller.session.state
         self.assertFalse(guide.apply_key.enabled)
-        self.assertEqual(guide.context_note.cget("text"), "Project key: C Major. The palette uses it.")
+        self.assertEqual(guide.context_note.cget("text"), "Project key: C Major")
         guide.key_picker.set("G")
         guide.key_picker.event_generate("<<ComboboxSelected>>")
         root.update()
@@ -471,7 +553,7 @@ class GlideEcosystemDesktop(unittest.TestCase):
                               if isinstance(widget, ShellButton) and widget.text.startswith("+ ")]
         self.assertTrue(suggestion_buttons)
         reasons = [widget.cget("text") for widget in descendants(guide.suggestion_row)
-                   if isinstance(widget, tk.Label)]
+                   if isinstance(widget, tk.Label) and widget.master is not guide.suggestion_row]
         categories = ("In the key", "Dominant preparation", "From the parallel key", "Chromatic colour")
         self.assertEqual(len(reasons), len(suggestion_buttons))
         self.assertTrue(all(reason.startswith(categories) for reason in reasons), reasons)
