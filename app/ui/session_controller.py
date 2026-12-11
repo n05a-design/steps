@@ -334,11 +334,12 @@ class ProgressionSessionController:
         time_signature: Optional[Tuple[int, int]] = None,
         title: Optional[str] = None,
     ) -> None:
-        self._mutate_project(
-            lambda: self._session.set_context(
-                key_root, is_minor, bpm, time_signature, title
-            )
-        )
+        previous = self._session.state
+        self._session.set_context(key_root, is_minor, bpm, time_signature, title)
+        if self._session.state is previous:
+            # An unchanged context is no project mutation: keep previews, history and revision.
+            return
+        self._mutate_project(lambda: None)
 
     def set_harmonic_preview_context(self, tonic: str, mode: str) -> HarmonicMap:
         """Updates only the transient Harmonic Map context; it never mutates chords."""

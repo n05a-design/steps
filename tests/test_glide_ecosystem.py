@@ -434,6 +434,107 @@ class GlideEcosystemDesktop(unittest.TestCase):
             self.assertTrue(window._on_new_project())
         self.assertEqual(guide.tempo.get(), f"{session.bpm:g}")
 
+    def test_guided_tempo_error_and_unchanged_apply_keep_their_context(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        workspace = window.workspace_host
+        session = window.controller.session
+        workspace.nav_buttons["guided"].invoke()
+        root.update()
+        guide = workspace.view("guided")
+        guide.key_value.set("D")
+        guide.mode_picker.current(1)
+        guide._change_context(None)
+        guide._open_harmony()
+        root.update()
+        workspace.nav_buttons["guided"].invoke()
+        root.update()
+        revision = window.controller.revision
+        guide._apply_tempo()
+        root.update()
+        self.assertEqual(window.controller.revision, revision)
+        self.assertFalse(session.can_undo)
+        self.assertEqual(window.controller.musical_preview.tonic, "D")
+        self.assertEqual((guide.tonic, guide.minor), ("D", True))
+
+        for invalid in ("bad", "nan", "inf", "19,9", "400.1"):
+            with self.subTest(invalid=invalid):
+                guide.tempo.delete(0, tk.END)
+                guide.tempo.insert(0, invalid)
+                guide._apply_tempo()
+                root.update()
+                self.assertTrue(guide.tempo_error.winfo_ismapped())
+                self.assertEqual(window.controller.revision, revision)
+        window._on_language_change("de")
+        window.set_theme_preference("light")
+        root.update()
+        self.assertEqual(guide.tempo.get(), "400.1")
+        self.assertTrue(guide.tempo_error.winfo_ismapped())
+        self.assertEqual(guide.tempo_error.cget("text"), window.i18n.translate("guided.tempo_error"))
+        guide.tempo.delete(0, tk.END)
+        guide.tempo.insert(0, "96")
+        guide._apply_tempo()
+        root.update()
+        self.assertFalse(guide.tempo_error.winfo_ismapped())
+        self.assertEqual(session.bpm, 96)
+        window._on_undo()
+        root.update()
+        self.assertFalse(guide.tempo_error.winfo_ismapped())
+        self.assertEqual(guide.tempo.get(), f"{session.bpm:g}")
+
+    def test_map_dialog_nested_catalog_returns_modality_and_records_one_history_step(self):
+        host = self.open("--language", "de")
+        window, root = host.controller, host.root
+        controller = window.controller
+        controller.add_chord("Dm7")
+        window._refresh_all(selected_index=0)
+        root.update()
+        modal = window._on_open_harmonic_map()
+        root.update()
+        try:
+            self.assertEqual(root.grab_current(), modal.window)
+            catalogue = modal._open_chord_types()
+            root.update()
+            self.assertEqual(root.grab_current(), catalogue.window)
+            family, picker = (node for node in descendants(catalogue.window) if isinstance(node, ttk.Combobox))
+            picker.set("Cmaj9")
+            picker.event_generate("<<ComboboxSelected>>")
+            family.current(2)
+            family.event_generate("<<ComboboxSelected>>")
+            root.update()
+            self.assertIn(picker.get(), picker["values"])
+            catalogue.window.event_generate("<Escape>")
+            root.update()
+            self.assertFalse(catalogue.window.winfo_exists())
+            self.assertTrue(modal.window.winfo_exists())
+            self.assertEqual(root.grab_current(), modal.window)
+            self.assertEqual(controller.session.chords, ["Dm7"])
+            undo_before = controller.session.can_undo
+
+            catalogue = modal._open_chord_types()
+            root.update()
+            _, picker = (node for node in descendants(catalogue.window) if isinstance(node, ttk.Combobox))
+            picker.set("Cadd9")
+            picker.event_generate("<<ComboboxSelected>>")
+            apply = next(node for node in descendants(catalogue.window)
+                         if isinstance(node, RoundedButton) and node["text"] == window.i18n.translate("harmony.apply"))
+            apply.invoke()
+            root.update()
+            self.assertFalse(catalogue.window.winfo_exists())
+            self.assertEqual(root.grab_current(), modal.window)
+            self.assertEqual(controller.session.chords, ["Dm7", "Cadd9"])
+            self.assertEqual(window._selected_chord_index(), 1)
+            self.assertTrue(undo_before)
+            window._on_undo()
+            self.assertEqual(controller.session.chords, ["Dm7"])
+            window._on_redo()
+            self.assertEqual(controller.session.chords, ["Dm7", "Cadd9"])
+        finally:
+            if modal.window.winfo_exists():
+                modal._close()
+        root.update()
+        self.assertIsNone(root.grab_current())
+
     def test_guided_actions_fit_compact_and_wide_workspaces(self):
         host = self.open("--language", "de")
         window, root = host.controller, host.root
