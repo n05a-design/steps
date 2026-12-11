@@ -336,6 +336,31 @@ class HarmonicMapControllerTests(unittest.TestCase):
         self.assertEqual(controller.session.chords[1], "G7")
         self.assertEqual(controller.session.state.chord_event_timings, timings)
 
+    def test_unchanged_context_keeps_preview_history_and_revision(self):
+        session = ProgressionSession(initial_chords=["C"], key_root="C")
+        controller = ProgressionSessionController(session)
+        harmonic_map = controller.set_harmonic_preview_context("D", "aeolian")
+        controller.set_preview_chord(harmonic_map.nodes[0].seventh_symbol)
+        notifications = []
+        controller.add_listener(lambda: notifications.append(controller.revision))
+        before_state, before_revision = repr(session.state), controller.revision
+        controller.set_context(session.key_root, session.is_minor, session.bpm)
+        controller.set_context(session.key_root, session.is_minor, int(session.bpm), session.time_signature)
+        self.assertEqual(notifications, [])
+        self.assertEqual(controller.revision, before_revision)
+        self.assertEqual(repr(session.state), before_state)
+        self.assertFalse(session.is_dirty)
+        self.assertEqual(controller.musical_preview.tonic, "D")
+        self.assertEqual(controller.musical_preview.selected_symbol, harmonic_map.nodes[0].seventh_symbol)
+        with self.assertRaises(ValueError):
+            controller.set_context(session.key_root, session.is_minor, float("nan"))
+        self.assertEqual(controller.musical_preview.tonic, "D")
+        controller.set_context(session.key_root, session.is_minor, 100.0)
+        self.assertEqual(notifications, [before_revision + 1])
+        self.assertIsNone(controller.musical_preview.selected_symbol)
+        controller.undo()
+        self.assertEqual(repr(session.state), before_state)
+
     def test_project_lifecycle_invalidates_preview(self):
         session = ProgressionSession(initial_chords=["C"], key_root="C")
         controller = ProgressionSessionController(session)

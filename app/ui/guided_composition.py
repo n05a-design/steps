@@ -41,6 +41,7 @@ class GuidedComposition(BentoViewport):
         self.project_context = self._project_context()
         self._project_bpm = self.controller.session.bpm
         self._tempo_input = tk.StringVar(self, value=f"{self._project_bpm:g}")
+        self._tempo_invalid = False
         self.controller.add_listener(self._project_changed)
         self.bind("<Destroy>", self._unsubscribe, add="+")
         self._build()
@@ -160,6 +161,15 @@ class GuidedComposition(BentoViewport):
         self.context_note.bind("<Configure>", lambda event: self.context_note.configure(wraplength=event.width))
         self.tempo_error = self._label(body, t("guided.tempo_error"), muted=True)
         self.tempo_error.bind("<Configure>", lambda event: self.tempo_error.configure(wraplength=event.width))
+        self._show_tempo_error(self._tempo_invalid)
+
+    def _show_tempo_error(self, visible: bool):
+        """Keep an unapplied invalid BPM draft explained across theme and language rebuilds."""
+        self._tempo_invalid = visible
+        if visible:
+            self.tempo_error.pack(fill=tk.X, pady=(self.context.tokens.header_icon_gap, 0))
+        else:
+            self.tempo_error.pack_forget()
 
     def _update_tonics(self):
         self.key_picker.configure(values=tonic_options(self.controller.session.convention, self.tonic))
@@ -290,7 +300,7 @@ class GuidedComposition(BentoViewport):
         try:
             self.controller.set_context(session.key_root, session.is_minor, float(self.tempo.get().replace(",", ".")))
         except (ValueError, MusicTheoryError):
-            self.tempo_error.pack(fill=tk.X, pady=(self.context.tokens.header_icon_gap, 0))
+            self._show_tempo_error(True)
             self.tempo.focus_set()
             return
         self._reset_tempo_input()
@@ -300,7 +310,7 @@ class GuidedComposition(BentoViewport):
     def _reset_tempo_input(self):
         self._project_bpm = self.controller.session.bpm
         self._tempo_input.set(f"{self._project_bpm:g}")
-        self.tempo_error.pack_forget()
+        self._show_tempo_error(False)
 
     def _refresh_choices(self):
         t = self.window.i18n.translate
