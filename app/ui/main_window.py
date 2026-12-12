@@ -486,6 +486,7 @@ class StepsMainWindow:
         if selected is not None:
             self._select_chord_row(selected)
         self.chord_listbox.yview_moveto(first_visible)
+        self._refresh_timeline_roll()
 
         if not self.next_chord_panel.localize():
             self.next_chord_panel.clear()
@@ -1545,7 +1546,6 @@ class StepsMainWindow:
         )
         style_entry(self.chord_entry, colors)
         self.chord_entry.pack(side=tk.LEFT, padx=(0, sp.xs))
-        self.chord_entry.insert(0, "Cmaj7")
 
         self.add_btn = create_button(
             chord_bar,
@@ -2761,12 +2761,14 @@ class StepsMainWindow:
         selection = self.chord_listbox.curselection()
         return selection[0] if selection else None
 
-    def _show_chord_change_error(self, error: Exception) -> None:
+    def _show_chord_change_error(self, message_key: str) -> None:
         messagebox.showerror(
             self.i18n.translate("chord.change.error.title"),
-            self.i18n.translate("chord.invalid", error=error),
+            self.i18n.translate(message_key),
             parent=self.root,
         )
+        self.chord_entry.focus_set()
+        self.chord_entry.selection_range(0, tk.END)
 
     def _write_detail(self, text: str, *, append: bool = False) -> None:
         self.detail_text.configure(state=tk.NORMAL)
@@ -2854,17 +2856,25 @@ class StepsMainWindow:
         self._write_detail(details)
 
     def _display_empty_info(self) -> None:
+        if hasattr(self, "editor_preview_keys"):
+            self.editor_preview_keys.set_chord(None, self.controller.session.convention)
+            self.editor_preview_title.configure(text="")
         self._write_detail(self.i18n.translate("progression.empty"))
 
     def _on_add_chord(self) -> None:
         txt = self.chord_entry.get().strip()
-        if txt:
-            try:
-                self.controller.add_chord(txt)
-            except (MusicTheoryError, ValueError) as exc:
-                self._show_chord_change_error(exc)
-                return
-            self._refresh_all(selected_index=len(self.controller.session.chords) - 1)
+        if not txt:
+            self._show_chord_change_error("chord.input.required")
+            return
+        try:
+            self.controller.add_chord(txt)
+        except (MusicTheoryError, ValueError) as exc:
+            logger.info("Invalid chord entry: %s", exc)
+            self._show_chord_change_error("chord.invalid")
+            return
+        self._refresh_all(selected_index=len(self.controller.session.chords) - 1)
+        self.chord_entry.focus_set()
+        self.chord_entry.selection_range(0, tk.END)
 
     def _on_update_chord(self) -> None:
         index = self._selected_chord_index()
@@ -2878,7 +2888,8 @@ class StepsMainWindow:
         try:
             self.controller.set_chord(index, self.chord_entry.get().strip())
         except (MusicTheoryError, ValueError) as exc:
-            self._show_chord_change_error(exc)
+            logger.info("Invalid chord update: %s", exc)
+            self._show_chord_change_error("chord.invalid")
             return
         self._refresh_all(selected_index=index)
 
@@ -2987,7 +2998,14 @@ class StepsMainWindow:
         )
         self.chord_listbox.focus_set()
 
-    def _on_export_midi(self) -> MidiExportOptionsDialog:
+    def _on_export_midi(self) -> MidiExportOptionsDialog | None:
+        if not self.controller.session.chords:
+            messagebox.showinfo(
+                self.i18n.translate("midi.options.title"),
+                self.i18n.translate("midi.export.empty"),
+                parent=self.root,
+            )
+            return None
         return MidiExportOptionsDialog(
             parent=self.root,
             i18n=self.i18n,

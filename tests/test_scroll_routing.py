@@ -63,6 +63,45 @@ class ScrollRoutingTests(unittest.TestCase):
         # Glide finding A (tests/test_settings_framework_defects.py), not a STEPS host defect.
         self.assertTrue(root.bind_all("<MouseWheel>"), "a global binding of another component must survive")
 
+    def test_tab_reveals_offscreen_composition_controls_at_compact_width(self):
+        window, root = self.open(preload={"font_scale": "large"})
+        window.toggle_compact_mode()
+        root.geometry("480x560")
+        window.workspace_host.show("guided")
+        root.update()
+        guide = window.workspace_host.view("guided")
+        canvas = guide.canvas
+        canvas.yview_moveto(0)
+        canvas.focus_force()
+        root.update()
+        self.assertEqual(root.winfo_width(), 480)
+        self.assertGreaterEqual(guide.roll.winfo_rooty(), canvas.winfo_rooty() + canvas.winfo_height())
+        revision = window.controller.revision
+
+        def tab_until(target, sequence):
+            for _ in range(60):
+                current = root.focus_get()
+                if current is target:
+                    return
+                self.assertIsNotNone(current)
+                current.event_generate(sequence)
+                root.update()
+            self.fail(f"{target} was not reached with {sequence}")
+
+        tab_until(guide.roll, "<Tab>")
+        self.assertIs(root.focus_get(), guide.roll)
+        self.assertGreater(canvas.yview()[0], 0)
+        self.assertGreaterEqual(guide.roll.winfo_rooty(), canvas.winfo_rooty())
+        self.assertLessEqual(guide.roll.winfo_rooty() + guide.roll.winfo_height(),
+                             canvas.winfo_rooty() + canvas.winfo_height())
+        self.assertEqual(guide.roll.cget("highlightcolor"), window.theme.colors.border_focus)
+
+        tab_until(guide.key_picker, "<Shift-Tab>")
+        self.assertLessEqual(guide.key_picker.winfo_rooty() + guide.key_picker.winfo_height(),
+                             canvas.winfo_rooty() + canvas.winfo_height())
+        self.assertGreaterEqual(guide.key_picker.winfo_rooty(), canvas.winfo_rooty())
+        self.assertEqual(window.controller.revision, revision)
+
     def test_destroyed_viewport_leaves_no_class_binding(self):
         window, root = self.open()
         host = window.workspace_host
@@ -74,6 +113,7 @@ class ScrollRoutingTests(unittest.TestCase):
         viewport.destroy()
         root.update()
         self.assertFalse(root.bind_class(tag, "<MouseWheel>"))
+        self.assertFalse(root.bind_class(tag, "<FocusIn>"))
 
 
 if __name__ == "__main__":

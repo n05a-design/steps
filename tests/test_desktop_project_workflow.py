@@ -903,6 +903,7 @@ class TestDesktopProjectWorkflow(unittest.TestCase):
         self.assertIn("scale calculation failed", details)
 
     def test_export_opens_options_dialog_without_exporting(self):
+        self.window.controller.session.chords = ["C"]
         with patch("app.ui.main_window.MidiExportOptionsDialog") as dialog_class:
             result = self.window._on_export_midi()
 
