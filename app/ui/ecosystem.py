@@ -337,7 +337,7 @@ def _license_page(window, parent, context, language):
     for key, role in (("license.rights.software", "text_primary"), ("license.rights.knowledge", "text_primary"),
                       ("license.rights.thirdparty", "text_primary"), ("license.rights.separate", "text_muted")):
         tk.Label(card.body, text=t(key), anchor="w", justify="left", wraplength=520,
-                 bg=context.resolve_color("card_bg"), fg=context.resolve_color(role)).pack(fill=tk.X, pady=(0, 4))
+                 bg=context.resolve_color("card_bg"), fg=context.resolve_color(role)).pack(fill=tk.X, pady=(0, context.tokens.gap_compact))
     return page
 
 
