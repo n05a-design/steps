@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import tkinter as tk
 import unittest
@@ -119,7 +120,8 @@ class ProductPageTests(unittest.TestCase):
         panel.draft.revert()
 
     def test_navigation_pages_and_licence_do_not_change_exported_music(self):
-        """Reference progression: MIDI and project bytes are identical before and after pure UI interaction."""
+        """Reference progression: MIDI bytes are identical; the project is identical as a parsed document, apart from the
+        three metadata fields a save stamps afresh (project_id, created_at, modified_at)."""
         import tempfile
         from pathlib import Path
 
@@ -133,15 +135,22 @@ class ProductPageTests(unittest.TestCase):
         def snapshot(name):
             midi = controller.export_midi(out / f"{name}.mid")
             project = controller.save(out / f"{name}.stepsproj")
-            # A project save stamps a fresh random id; everything else must be identical.
-            text = project.read_text(encoding="utf-8")
-            text = re.sub(r'"[a-z_]*id": "[0-9a-f-]{36}"', '"id": "-"', text)
-            text = re.sub(r'"(created_at|modified_at|saved_at)": "[^"]+"', r'"\1": "-"', text)
-            return midi.read_bytes(), text
+            # Structured comparison: only the three metadata fields a save stamps afresh are
+            # set aside (and must be present); every other key and value is compared exactly.
+            document = json.loads(project.read_text(encoding="utf-8"))
+            volatile = {}
+            volatile["project_id"] = document.pop("project_id")
+            volatile["created_at"] = document["metadata"].pop("created_at")
+            volatile["modified_at"] = document["metadata"].pop("modified_at")
+            self.assertTrue(all(isinstance(value, str) and value for value in volatile.values()), volatile)
+            return midi.read_bytes(), document
 
         baseline = snapshot("a")
         self.assertEqual(snapshot("a2"), baseline, "export must be deterministic before comparing")
         history = (controller.can_undo, controller.can_redo) if hasattr(controller, "can_undo") else None
+        revision = controller.revision
+        symbols = [chord.symbol if hasattr(chord, "symbol") else str(chord) for chord in controller.session.chords]
+        self.assertEqual(len(symbols), 4)
         panel = window.open_settings("general")
         for category in ("appearance", "about", "ecosystem", "license", "interaction"):
             panel.select(category)
@@ -152,7 +161,10 @@ class ProductPageTests(unittest.TestCase):
             root.update()
             window.workspace_host.view("settings").request_close()
             root.update()
+        self.assertEqual(controller.revision, revision, "UI navigation must not create a controller revision")
         self.assertEqual(snapshot("b"), baseline)
+        self.assertEqual([chord.symbol if hasattr(chord, "symbol") else str(chord)
+                          for chord in controller.session.chords], symbols)
         if history is not None:
             self.assertEqual((controller.can_undo, controller.can_redo), history)
 
