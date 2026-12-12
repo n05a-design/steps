@@ -5,6 +5,7 @@ import os
 import re
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from glide_bento.tokens import DEFAULT_TOKENS
@@ -16,7 +17,7 @@ class TestStaticSpacingTokenCompliance(unittest.TestCase):
     """Ensure tokenized UI modules do not regress to unjustified hardcoded pixel margins."""
 
     TOKENIZED_MODULES = (
-        "app/ui/appearance_dialog.py",
+        "app/ui/settings_panel.py",
         "app/ui/ecosystem.py",
         "app/ui/guided_composition.py",
         "app/ui/keyboard_dock.py",
@@ -37,6 +38,8 @@ class TestStaticSpacingTokenCompliance(unittest.TestCase):
 
 class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
     def setUp(self):
+        self.enterContext(unittest.mock.patch.dict(
+            os.environ, {"STEPS_DATA_DIR": self.enterContext(tempfile.TemporaryDirectory())}))
         require_tk = os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1"
         try:
             import tkinter as tk
@@ -169,7 +172,6 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.root.update()
 
         for name, opener in (
-            ("appearance", win._on_open_appearance_dialog),
             ("keyboard", win._on_open_keyboard),
             ("harmonic_map", win._on_open_harmonic_map),
             ("voice_lab", win._on_open_voice_leading_lab),

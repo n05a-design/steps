@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -28,6 +29,9 @@ GLIDE_COMMIT = "3c43321bc1ffcee34e7ace57e9b0b2d587eb9f01"
 
 
 class TestGlideShellIntegration(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, {"STEPS_DATA_DIR": self.enterContext(tempfile.TemporaryDirectory())}))
+
     def test_glide_shell_version_manifest_and_isolation(self):
         self.assertEqual(glide_shell.SHELL_VERSION, "0.17.0")
         manifest_path = ROOT / "glide_shell" / "SHELL_MANIFEST.json"
@@ -339,8 +343,8 @@ class TestGlideShellIntegration(unittest.TestCase):
         self.assertFalse(window.sidebar_rail_frame.winfo_ismapped())
         self.assertTrue(getattr(window.sidebar_toggle_btn, "_glide_is_active", False))
 
+        # The single toggle cycles expanded -> narrow -> hidden -> expanded.
         window.toggle_sidebar()
-        window.toggle_sidebar_narrow()
         root.update()
         self.assertEqual(window.effective_sidebar_mode(), "wide")
         self.assertFalse(getattr(window.sidebar_toggle_btn, "_glide_is_active", True))

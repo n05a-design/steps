@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Callable, Literal
 
 from glide_shell import text_fit, window_geometry
+from glide_shell.workspaces import effective_sidebar_state as shell_effective_sidebar_state
+from glide_shell.workspaces import migrate_sidebar_state
 
 NORMAL_MIN = (860, 600)
 COMPACT_MIN = (480, 560)
@@ -85,18 +87,32 @@ def height_density(height: int) -> DensityTier:
     return "minimal"
 
 
+# The shared shell names the three sidebar states `expanded`, `compact`, `hidden`;
+# STEPS layout code speaks of the shown form: wide, rail, hidden.
+SIDEBAR_STATE_MODES: dict[str, SidebarMode] = {"expanded": "wide", "compact": "rail", "hidden": "hidden"}
+HIDE_ALWAYS = 1_000_000
+
+
+def effective_sidebar_state(user_state: str, compact: bool = False, window_width: int = 0) -> str:
+    """Shown sidebar state: the user's choice, narrowed (never widened) by the window.
+
+    A narrow window turns `expanded` into `compact`; compact window mode hides the
+    sidebar. The stored choice is never rewritten here (shell contract D113).
+    """
+    if compact:
+        return "hidden"
+    return shell_effective_sidebar_state(user_state, window_width, compact_below=HEADER_DENSITY_COMPACT)
+
+
 def effective_sidebar_mode(
     visible: bool,
     narrow: bool,
     compact: bool,
     window_width: int = 0,
 ) -> SidebarMode:
-    """Compute effective sidebar mode respecting compact mode and narrow breakpoints."""
-    if compact or not visible:
-        return "hidden"
-    if narrow or (1 < window_width < HEADER_DENSITY_COMPACT):
-        return "rail"
-    return "wide"
+    """Effective sidebar mode from the former two booleans (kept for callers of the old pair)."""
+    state = migrate_sidebar_state(visible=visible, narrow=narrow)
+    return SIDEBAR_STATE_MODES[effective_sidebar_state(state, compact, window_width)]
 
 
 def compact_geometry(
