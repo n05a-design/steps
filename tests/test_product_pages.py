@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tkinter as tk
 import unittest
 from unittest.mock import patch
@@ -47,6 +48,18 @@ class ProductPageTests(unittest.TestCase):
             self.assertEqual(host.current, "workspace")
         self.assertEqual(list(window.controller.session.chords), before)
         self.assertFalse([w for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+
+    def test_macos_application_menu_opens_the_shared_pages(self):
+        window, root = self.open()
+        if root.tk.call("tk", "windowingsystem") != "aqua":
+            self.skipTest("macOS application menu only")
+        root.tk.call("tkAboutDialog")
+        root.update()
+        self.assertEqual(window.workspace_host.view("settings").view.active, "about")
+        window.workspace_host.view("settings").request_close()
+        root.tk.call("::tk::mac::ShowPreferences")
+        root.update()
+        self.assertEqual(window.workspace_host.current, "settings")
 
     def test_about_page_keeps_identity_version_status_and_rights(self):
         for language in ("de", "en"):
@@ -104,6 +117,44 @@ class ProductPageTests(unittest.TestCase):
         self.assertFalse(self.settings_file.exists())
         self.assertEqual(list(window.controller.session.chords), chords)
         panel.draft.revert()
+
+    def test_navigation_pages_and_licence_do_not_change_exported_music(self):
+        """Reference progression: MIDI and project bytes are identical before and after pure UI interaction."""
+        import tempfile
+        from pathlib import Path
+
+        window, root = self.open()
+        controller = window.controller
+        controller.new_project()
+        for symbol in ("Cmaj7", "Am7", "Dm7", "G7"):
+            controller.add_chord(symbol)
+        out = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+        def snapshot(name):
+            midi = controller.export_midi(out / f"{name}.mid")
+            project = controller.save(out / f"{name}.stepsproj")
+            # A project save stamps a fresh random id; everything else must be identical.
+            text = project.read_text(encoding="utf-8")
+            text = re.sub(r'"[a-z_]*id": "[0-9a-f-]{36}"', '"id": "-"', text)
+            text = re.sub(r'"(created_at|modified_at|saved_at)": "[^"]+"', r'"\1": "-"', text)
+            return midi.read_bytes(), text
+
+        baseline = snapshot("a")
+        self.assertEqual(snapshot("a2"), baseline, "export must be deterministic before comparing")
+        history = (controller.can_undo, controller.can_redo) if hasattr(controller, "can_undo") else None
+        panel = window.open_settings("general")
+        for category in ("appearance", "about", "ecosystem", "license", "interaction"):
+            panel.select(category)
+            root.update()
+        panel.request_close()
+        for index in (0, 1, 2):
+            window.help_menu.invoke(index)
+            root.update()
+            window.workspace_host.view("settings").request_close()
+            root.update()
+        self.assertEqual(snapshot("b"), baseline)
+        if history is not None:
+            self.assertEqual((controller.can_undo, controller.can_redo), history)
 
     def test_categories_are_ordered_main_block_then_product_pages(self):
         window, root = self.open()

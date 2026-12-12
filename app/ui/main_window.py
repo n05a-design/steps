@@ -324,6 +324,7 @@ class StepsMainWindow:
             self.help_menu.add_command(label="", command=lambda: show_component_gallery(self))
         if not app_host.attach_menubar(self.root, self.menu_bar):
             self.root.configure(menu=self.menu_bar)
+        self._attach_macos_app_menu()
         shortcut_entries = []
         for key, handler, shift in (
             ("o", self._on_open_shortcut, False),
@@ -556,6 +557,16 @@ class StepsMainWindow:
         if panel is not None:
             panel.select(category)
         return panel
+
+    def _attach_macos_app_menu(self) -> None:
+        """macOS application menu: "About STEPS" and "Settings…" open the shared settings pages."""
+        if self.root.tk.call("tk", "windowingsystem") != "aqua" or not callable(getattr(self.root, "createcommand", None)):
+            return
+        for name, category in (("tkAboutDialog", "about"), ("::tk::mac::ShowPreferences", None)):
+            try:
+                self.root.createcommand(name, lambda category=category: self.open_settings(category))
+            except tk.TclError:
+                pass
 
     def close_settings(self) -> None:
         """Leave the settings and return to the workspace that was open before."""
