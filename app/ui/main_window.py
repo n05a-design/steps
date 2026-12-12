@@ -1539,13 +1539,18 @@ class StepsMainWindow:
             self.editor_hint.pack(fill=tk.X, pady=(0, sp.xs))
             self.editor_hint.bind("<Configure>", lambda event: self.editor_hint.configure(wraplength=event.width))
             chord_bar.pack(fill=tk.X, pady=(0, sp.sm))
+        self._chord_feedback_key = None
+        self._chord_input = tk.StringVar(chord_bar)
         self.chord_entry = tk.Entry(
             chord_bar,
             width=10,
+            textvariable=self._chord_input,
             font=self.theme.font_spec(layout_policy.FONT_SIZES["body"], mono=True),
         )
         style_entry(self.chord_entry, colors)
         self.chord_entry.pack(side=tk.LEFT, padx=(0, sp.xs))
+        if desktop:
+            self._chord_input.trace_add("write", self._clear_chord_feedback)
 
         self.add_btn = create_button(
             chord_bar,
@@ -2081,7 +2086,7 @@ class StepsMainWindow:
         t = self.i18n.translate
         session = self.controller.session
         has_chords = bool(session.chords)
-        self.editor_hint.configure(text=t("editor.select_chord" if has_chords else "editor.first_chord"))
+        self._update_editor_hint()
         self.editor_options_btn.configure(
             text=t("editor.hide_options" if self.editor_options_open else "editor.show_options"),
         )
@@ -2761,12 +2766,25 @@ class StepsMainWindow:
         selection = self.chord_listbox.curselection()
         return selection[0] if selection else None
 
+    def _update_editor_hint(self) -> None:
+        default = "editor.select_chord" if self.controller.session.chords else "editor.first_chord"
+        self.editor_hint.configure(text=self.i18n.translate(self._chord_feedback_key or default))
+
+    def _clear_chord_feedback(self, *_args) -> None:
+        if self._chord_feedback_key is not None:
+            self._chord_feedback_key = None
+            self._update_editor_hint()
+
     def _show_chord_change_error(self, message_key: str) -> None:
-        messagebox.showerror(
-            self.i18n.translate("chord.change.error.title"),
-            self.i18n.translate(message_key),
-            parent=self.root,
-        )
+        if hasattr(self, "editor_hint"):
+            self._chord_feedback_key = message_key
+            self._update_editor_hint()
+        else:
+            messagebox.showerror(
+                self.i18n.translate("chord.change.error.title"),
+                self.i18n.translate(message_key),
+                parent=self.root,
+            )
         self.chord_entry.focus_set()
         self.chord_entry.selection_range(0, tk.END)
 
