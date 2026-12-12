@@ -88,6 +88,24 @@ class SettingsLeaveGuardTests(unittest.TestCase):
         window._shutdown.assert_called_once()
         self.assertNotEqual(self.saved().get("theme_preference"), "light")
 
+    def test_cancelling_project_close_after_saving_settings_keeps_both_views_consistent(self):
+        window, root, panel = self.edited_settings()
+        session = window.controller.session
+        self.assertTrue(session.is_dirty, "precondition: unsaved project")
+        window._shutdown = MagicMock()
+        with patch("tkinter.messagebox.askyesnocancel", side_effect=[True, None]) as ask:
+            window._on_close()
+            root.update()
+        self.assertEqual([call.args[0] for call in ask.call_args_list], [
+            window.i18n.translate("settings.unsaved.title"),
+            window.i18n.translate("project.unsaved.title"),
+        ])
+        window._shutdown.assert_not_called()
+        self.assertEqual(window.workspace_host.current, "settings")
+        self.assertFalse(panel.dirty)
+        self.assertEqual(self.saved()["theme_preference"], "light")
+        self.assertTrue(session.is_dirty)
+
 
 if __name__ == "__main__":
     unittest.main()
