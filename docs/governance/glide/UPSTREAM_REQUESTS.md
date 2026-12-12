@@ -42,4 +42,15 @@ Test pinning: the two reproduced defects are not marked with `unittest.expectedF
 | Release relevance | Must be resolved or accepted before a release that adds a global wheel consumer | Resolve or accept before release |
 | Canonical work order | [GLIDE_WORK_ORDER_E13B.md](GLIDE_WORK_ORDER_E13B.md) | same |
 
+| | E: licence view wrap |
+| --- | --- |
+| Reproduction | Window at the 480 px compact minimum, *Licence and Premium* open, German and English |
+| Cause | `glide_bento.license_view.LicenseView` labels use a fixed `wraplength=520` and are not tied to the available width |
+| Component | `glide_bento.license_view` (generic) |
+| Platforms | Reproduced on macOS, Tk 9.0 |
+| Productive impact in STEPS | Text of the framework licence block is clipped in compact windows; STEPS's own rights card wraps correctly since E13-C |
+| Workaround | None; no minimum-width increase |
+| Proposed fix | Follow the real width (`<Configure>`) like `glide_bento.marketing`. Acceptance: no label wider than its container at 480 px, both languages |
+| Status | Open. Pinned by `known_defect` (finding E); not part of [GLIDE_WORK_ORDER_E13B.md](GLIDE_WORK_ORDER_E13B.md) until Glide accepts it |
+
 A separately executable Glide work order for the two open generic defects is in [GLIDE_WORK_ORDER_E13B.md](GLIDE_WORK_ORDER_E13B.md).

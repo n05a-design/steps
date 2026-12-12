@@ -176,20 +176,30 @@ class SettingsPanel(tk.Frame):
         if category:
             self.view.select(category)
 
+    def confirm_leave(self) -> bool:
+        """Ask once about unsaved edits before the settings are left; False keeps them open.
+
+        Yes saves (a failed save keeps the settings open), No discards, Cancel stays.
+        """
+        if not self.dirty:
+            return True
+        answer = messagebox.askyesnocancel(
+            self.i18n.translate("settings.unsaved.title"), self.i18n.translate("settings.unsaved.message"),
+            parent=self.winfo_toplevel())
+        if answer is None:
+            return False
+        if answer:
+            ok, _problems = self.view.save()
+            if not ok:
+                return False
+        else:
+            self.draft.revert()
+        return True
+
     def request_close(self) -> bool:
         """Close the panel; unsaved edits are saved, discarded or kept open after asking."""
-        if self.dirty:
-            answer = messagebox.askyesnocancel(
-                self.i18n.translate("settings.unsaved.title"), self.i18n.translate("settings.unsaved.message"),
-                parent=self.winfo_toplevel())
-            if answer is None:
-                return False
-            if answer:
-                ok, _problems = self.view.save()
-                if not ok:
-                    return False
-            else:
-                self.draft.revert()
+        if not self.confirm_leave():
+            return False
         if callable(self.on_close_requested):
             self.on_close_requested()
         return True

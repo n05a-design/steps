@@ -148,6 +148,26 @@ class SettingsFrameworkFindings(unittest.TestCase):
             title, placeholder = view.title_label, view._search_placeholder
             self.assertGreaterEqual(placeholder.winfo_x() - (title.winfo_x() + title.winfo_width()), 16, language)
 
+    # -- E13-C: licence view wrap -------------------------------------------------
+    def test_glide_licence_view_text_is_clipped_at_the_compact_minimum(self):
+        """Defect E: glide_bento.license_view wraps at a fixed 520 px and is clipped in compact windows."""
+        from glide_bento.license_view import LicenseView
+        for language in ("de", "en"):
+            window, root = self.open(language=language, geometry="1000x700")
+            window.toggle_compact_mode()
+            root.update()
+            root.geometry(f"{layout_policy.COMPACT_MIN[0]}x700")
+            panel = window.open_settings("license")
+            root.update()
+            root.update()
+            self.assertEqual(root.winfo_width(), layout_policy.COMPACT_MIN[0], "precondition: compact minimum applied")
+            view = next(w for w in descendants(panel) if isinstance(w, LicenseView))
+            labels = [w for w in descendants(view) if isinstance(w, tk.Label) and int(str(w.cget("wraplength"))) == 520]
+            self.assertTrue(labels, "precondition: fixed-wrap labels present")
+            self.assertTrue(all(w.winfo_width() > 1 for w in labels), "precondition: laid out")
+            with known_defect(self, f"E: licence view fixed wrap ({language})"):
+                self.assertTrue(all(w.winfo_reqwidth() <= w.winfo_width() for w in labels), language)
+
     # -- P6-D: unlisted workspace --------------------------------------------------
     def test_settings_stay_out_of_the_navigation_list_and_the_tab_cycle(self):
         window, root = self.open()

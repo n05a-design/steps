@@ -101,6 +101,36 @@ class ProductPageTests(unittest.TestCase):
         self.assertEqual(view.reason_text(), "")
         self.assertIs(window._entitlements, entitlements)
 
+    @staticmethod
+    def _catalog_text(language, key):
+        from app.i18n import LocaleManager
+        return LocaleManager(preference=language).catalogs[language][key]
+
+    def _compact_licence(self, language):
+        window, root = self.open(language=language, geometry="1000x700")
+        window.toggle_compact_mode()
+        root.update()
+        root.geometry("480x700")
+        panel = window.open_settings("license")
+        root.update()
+        root.update()
+        self.assertEqual(root.winfo_width(), 480, "precondition: compact minimum applied")
+        return panel
+
+    def test_licence_rights_text_wraps_inside_the_available_width_at_the_compact_minimum(self):
+        """E13-C: the rights card used a fixed 520 px wrap and was clipped in compact windows."""
+        for language in ("de", "en"):
+            with self.subTest(language=language):
+                panel = self._compact_licence(language)
+                texts = {self._catalog_text(language, key) for key in (
+                    "license.rights.software", "license.rights.knowledge", "license.rights.thirdparty", "license.rights.separate")}
+                rights = [w for w in descendants(panel) if isinstance(w, tk.Label) and w.cget("text") in texts]
+                self.assertEqual(len(rights), 4, "precondition: four rights paragraphs")
+                for label in rights:
+                    self.assertGreater(label.winfo_width(), 1, "precondition: laid out")
+                    self.assertLessEqual(label.winfo_reqwidth(), label.winfo_width(), label.cget("text")[:30])
+                    self.assertLessEqual(int(str(label.cget("wraplength"))), label.winfo_width())
+
     def test_product_pages_do_not_touch_drafts_settings_or_the_session(self):
         window, root = self.open()
         panel = self.page(window, root, "appearance")
