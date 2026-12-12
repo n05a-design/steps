@@ -879,7 +879,7 @@ class StepsMainWindow:
         return True
 
     def _on_close(self) -> None:
-        if self._confirm_unsaved_changes():
+        if self._confirm_leave_settings() and self._confirm_unsaved_changes():
             self._release_keyboard_input()
             self._persist_settings()
             if getattr(self, "_shutdown", None) is None:
@@ -927,6 +927,21 @@ class StepsMainWindow:
                 parent, self, on_close=self.close_settings,
             ), keep_alive=False, sidebar=False, icon="\u2699"),
         ))
+
+    def _confirm_leave_settings(self) -> bool:
+        """Unsaved settings are never dropped silently by navigation or quitting."""
+        host = getattr(self, "workspace_host", None)
+        if host is None or host.current != "settings":
+            return True
+        panel = host.view("settings")
+        return panel is None or panel.confirm_leave()
+
+    def _guarded_show(self, workspace_id):
+        """Sidebar, shortcuts and menus all go through the host: ask before leaving edited settings."""
+        host = self.workspace_host
+        if host.current == "settings" and workspace_id != "settings" and not self._confirm_leave_settings():
+            return None
+        return self._host_show(workspace_id)
 
     def _show_workspace(self, workspace: str) -> None:
         if self.workspace_host is not None:
@@ -1382,6 +1397,8 @@ class StepsMainWindow:
                 compact_below=layout_policy.HEADER_DENSITY_COMPACT - self._shell_inset(),
             )
             self.shell_frame = self.workspace_host
+            self._host_show = self.workspace_host.show
+            self.workspace_host.show = self._guarded_show
             self.workspace_host.status.pack_forget()
             area = self.workspace_host.area
             self.editor_viewport = BentoViewport(area, bento_context(self.theme, area))

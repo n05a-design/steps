@@ -65,3 +65,14 @@ Record `PASS`, `FAIL` or `NOT_RUN` for each ID. For each `FAIL`, give the window
 | Date | OS and display | App source commit | Package SHA-256 | Language/theme | ID | Status | Reproduction/evidence |
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
+
+## E13-C interaction quality
+
+Added by E13-C. Use a bundle whose commit contains the E13-C changes. Only the owner records `PASS`/`FAIL`; the automated evidence is in [E13C_INTERACTION_QUALITY_EVIDENCE.md](../2026-12-12/E13C_INTERACTION_QUALITY_EVIDENCE.md).
+
+| ID | Action | Expected observation |
+|---|---|---|
+| N6 | Change a setting without saving, then click a sidebar entry; repeat with the keyboard shortcut and with quitting the app. | One question (save, discard, stay) appears. *Stay* keeps the settings and the edit; *Discard* leaves without storing; with unsaved project changes quitting asks the settings question first, then the project question. |
+| P7 | In a window at the compact minimum width, open *Licence and Premium* in German and English. | The STEPS rights paragraphs wrap inside the card and are fully readable. The block above them may still be clipped (known Glide finding E). |
+| P8 | Scroll a page that contains a list with its own scroll bar (Composition chord list). | The list scrolls first; at its end the page continues. One gesture never moves both. |
+

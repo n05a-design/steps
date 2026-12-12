@@ -80,7 +80,7 @@ class BentoViewport(tk.Frame):
         if self._has_precise_scroll:
             self.bind_class(self._wheel_tag, "<TouchpadScroll>", self._on_precise_scroll)
         for sequence, direction in (("<Button-4>", -1), ("<Button-5>", 1)):
-            self.bind_class(self._wheel_tag, sequence, lambda _event, delta=direction: self._scroll(delta * 48))
+            self.bind_class(self._wheel_tag, sequence, lambda event, delta=direction: self._on_button_wheel(event, delta))
         self.bind("<Destroy>", self._unbind_scrolling, add="+")
         for key, direction in (("Prior", -1), ("Next", 1)):
             self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self._scroll(delta, "pages"))
@@ -91,8 +91,28 @@ class BentoViewport(tk.Frame):
         self.canvas.yview_scroll(delta, unit)
         return "break"
 
+    @staticmethod
+    def _inner_scroll_owns(event, direction):
+        """True while a scrollable Text/Listbox under the pointer can still move in `direction`.
+
+        `direction` is -1 for up and +1 for down. At its own edge the inner widget
+        hands the gesture to the viewport, so one notch never moves both.
+        """
+        widget = event.widget
+        if not isinstance(widget, (tk.Text, tk.Listbox)):
+            return False
+        first, last = widget.yview()
+        return first > 0.0 if direction < 0 else last < 1.0
+
+    def _on_button_wheel(self, event, direction):
+        if self._inner_scroll_owns(event, direction):
+            return None
+        return self._scroll(direction * 48)
+
     def _on_wheel(self, event):
         if not event.delta:
+            return None
+        if self._inner_scroll_owns(event, -1 if event.delta > 0 else 1):
             return None
         if self.tk.call("tk", "windowingsystem") == "aqua":
             # Aqua reports small, frequent wheel deltas for precision devices.
@@ -105,6 +125,8 @@ class BentoViewport(tk.Frame):
     def _on_precise_scroll(self, event):
         _horizontal, vertical = self.tk.splitlist(self.tk.call("tk::PreciseScrollDeltas", event.delta))
         if vertical:
+            if self._inner_scroll_owns(event, -1 if int(vertical) > 0 else 1):
+                return None
             return self._scroll(-int(vertical) * 3)
         return None
 
@@ -112,11 +134,8 @@ class BentoViewport(tk.Frame):
         def bind_children(widget):
             tags = widget.bindtags()
             if self._wheel_tag not in tags:
-                # A child with its own wheel handler gets first refusal.
-                if isinstance(widget, (tk.Text, tk.Listbox)):
-                    widget.bindtags((*tags[:2], self._wheel_tag, *tags[2:]))
-                else:
-                    widget.bindtags((tags[0], self._wheel_tag, *tags[1:]))
+                # Before the class tag, so a scrollable Text/Listbox decides first (`_inner_scroll_owns`).
+                widget.bindtags((tags[0], self._wheel_tag, *tags[1:]))
             for child in widget.winfo_children():
                 bind_children(child)
 
@@ -322,6 +341,25 @@ def _about_options(window, language: str) -> dict:
     }
 
 
+_RIGHTS_WRAP_FALLBACK = 360
+_RIGHTS_WRAP_MIN = 120
+
+
+def _wrap_to_available_width(label) -> None:
+    """Keep a wrapped label inside its parent: follow the real width, not a fixed pixel value.
+
+    A fixed ``wraplength`` clips the text when the content area is narrower
+    (compact window, settings category list beside the page).
+    """
+    def follow(event):
+        inset = 2 * (int(str(label.cget("padx"))) + int(str(label.cget("bd"))) + int(str(label.cget("highlightthickness"))))
+        width = max(_RIGHTS_WRAP_MIN, event.width - inset)
+        if int(str(label.cget("wraplength"))) != width:
+            label.configure(wraplength=width)
+
+    label.bind("<Configure>", follow, add="+")
+
+
 def _license_page(window, parent, context, language):
     """Shared licence view (free state) plus the separate rights of software and content.
 
@@ -336,8 +374,10 @@ def _license_page(window, parent, context, language):
     card.pack(fill=tk.X, pady=(context.tokens.gap_default, 0))
     for key, role in (("license.rights.software", "text_primary"), ("license.rights.knowledge", "text_primary"),
                       ("license.rights.thirdparty", "text_primary"), ("license.rights.separate", "text_muted")):
-        tk.Label(card.body, text=t(key), anchor="w", justify="left", wraplength=520,
-                 bg=context.resolve_color("card_bg"), fg=context.resolve_color(role)).pack(fill=tk.X, pady=(0, context.tokens.gap_compact))
+        label = tk.Label(card.body, text=t(key), anchor="w", justify="left", wraplength=_RIGHTS_WRAP_FALLBACK,
+                         bg=context.resolve_color("card_bg"), fg=context.resolve_color(role))
+        label.pack(fill=tk.X, pady=(0, context.tokens.gap_compact))
+        _wrap_to_available_width(label)
     return page
 
 
