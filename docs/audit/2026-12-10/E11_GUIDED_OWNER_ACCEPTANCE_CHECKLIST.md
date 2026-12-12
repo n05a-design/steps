@@ -19,10 +19,10 @@ This checklist extends the [E09-B owner acceptance checklist](../2026-12-02/E09-
 | G5 | Use *Explore in Harmonic Map* (*In harmonischer Map erkunden*) with a minor key, then with a major key. | The Harmony Workspace opens with that tonic and Aeolian or Ionian mode. The project key label still shows the committed key. Other modes chosen in the Map do not change the project. |
 | G6 | In step 2, open *More chord types…* in the Guided view, the Harmony Workspace and the standalone Harmonic Map dialog. Add one chord from each. | All three show the same 31 chord types. Each add appends exactly one chord and can be undone. |
 | G7 | Add a first chord, then a second chord from step 2. | The chord appears in the progression and the piano roll. The next-chord list appears. |
-| G8 | In *What could come next?* (*Wie könnte es weitergehen?*), use *Preview* (*Vorschau*) on two suggestions. | The list names the source chord and the project key. The preview shows the chord on the diagram and the global keyboard, the shared chord tones or “No shared chord tones”, and the model explanation or the review-pending note. The progression does not change. |
+| G8 | Preview two suggestions. With the second active, visit Detailed Editor and Harmony, then return to Guided Composition. | The suggestion list names the source chord and project key. On return, the same suggestion appears on the diagram and dock with its common tones and explanation or review-pending note. The progression is unchanged. |
 | G9 | Add a suggestion with its *+ chord* button, then Undo. | Exactly one chord is appended; Undo removes it. |
 | G10 | Enter an invalid tempo in *Project BPM*, then a valid tempo, and apply. | The invalid value shows the tempo error and leaves the project tempo unchanged. The valid value changes the tempo; Undo restores it. |
-| G11 | Click chords in the piano roll and use Left/Right. | The selection label, the diagram and the global keyboard follow the selected chord. |
+| G11 | Use the mouse and Left/Right in the Guided piano roll. Switch via the sidebar to Detailed Editor, use Left/Right in its roll, then return to Guided. | The focused roll shows a visible focus outline. The rolls, editor list and global keyboard follow the selected chord. Switching views preserves the position. |
 | G12 | Build C, G, Am, F in C major. | *Reviewed examples for this progression* appears and opens PROG-001. A different key or order does not show the link. |
 
 ## Save, reopen and export

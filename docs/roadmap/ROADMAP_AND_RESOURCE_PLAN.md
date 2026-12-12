@@ -26,7 +26,20 @@
 
 > **Aktualisierung 02.12.2026 E09-B/C1:** PR [#279](https://github.com/n05a-design/steps/pull/279) ist auf `main` `f9d15c8ec0f3285d2b891025ce7a8838bcff6866` integriert; PR [#280](https://github.com/n05a-design/steps/pull/280) hat den aktiven Dokumentationsstand über Merge-Commit `2be2f7fff1fea8a636dee9e06a76108f4bd57647` konsolidiert. Der native Entwicklungsbuild-Lauf [#46901872275](https://github.com/n05a-design/steps/actions/runs/46901872275) bestand für macOS arm64, Windows x64 und Ubuntu 24.04 x86_64. Beim Post-Merge-Hauptworkflow [#46919862929](https://github.com/n05a-design/steps/actions/runs/46919862929) konnten zwei macOS-Jobs mangels zugewiesenem Hosted Runner nicht starten. Der gezielte zweite Laufversuch bestand alle 17 Jobs; der nachfolgende Workflow am Merge-Commit `46934938973` bestand ebenfalls vollständig. Continuous Music Validation wurde planmäßig übersprungen. Damit ist `MAIN_CI_GREEN` nachgewiesen. Die Artefakte sind weiterhin Entwicklungsbuilds, keine Plattform-Supportfreigabe; Rechte-Audit und menschliche Produkt-, Accessibility-, Musik- und DAW-Abnahmen bleiben offen.
 
-## 0. Aktueller Stand und nächste Etappen (21.11.2026)
+## Technischer Entwicklungsstand am 12.12.2026
+
+| Paket | Status und Umfang |
+| --- | --- |
+| E12 | [#324](https://github.com/n05a-design/steps/pull/324) integriert. Unveränderte Kontextwerte, ungültige BPM-Entwürfe und verschachtelte Modaldialoge sind abgesichert. |
+| E13 | [#325](https://github.com/n05a-design/steps/pull/325) integriert. Shell 0.17.0 und Bento 0.8.0 aus Checkpoint `240d2b60`, Runtime `3c43321b`. |
+| E13-A | [#326](https://github.com/n05a-design/steps/pull/326) integriert. Gemeinsame Navigation, kategorisierte Einstellungen und permanentes Instrument Dock. |
+| E13-B | [#327](https://github.com/n05a-design/steps/pull/327) integriert. Produkt- und Lizenzseiten, Standards-Pin `28f17bac`, strukturelle Projekt- und MIDI-Invarianz. |
+| E13-C.1 | [#328](https://github.com/n05a-design/steps/pull/328) integriert. Schutz für Einstellungsentwürfe, verschachteltes Scrollen und Umbruch der STEPS-Rechtstexte. [PR-CI](https://github.com/n05a-design/steps/actions/runs/48955918369), [Main-CI](https://github.com/n05a-design/steps/actions/runs/48958176922) und [drei native Entwicklungsbuilds](https://github.com/n05a-design/steps/actions/runs/48955918415) liegen vor. |
+| E13-C.2 | Entwicklungskandidat für [#151](https://github.com/n05a-design/steps/issues/151) und [#154](https://github.com/n05a-design/steps/issues/154). Akkordauswahl und Vorschauen über die Arbeitsbereiche hinweg, Tastaturbedienung der Editor-Piano-Roll und Projektwechsel aus den Einstellungen. [Workflow-Nachweis](../audit/2026-12-12/E13C2_MUSICAL_WORKFLOW_EVIDENCE.md) |
+
+Die Etappen E1–E6 in Abschnitt 0.2 beschreiben die Roadmap bis STEPS 1.0. Der Umfang von 1.0 wartet auf die Owner-Entscheidung. Persönliche Abnahme, unabhängige Musik- und Übersetzungsprüfung, native Accessibility und externe DAW-Importe bleiben offen.
+
+## 0. Historischer Stand und Etappen (21.11.2026)
 
 **MVVE V2.1, 28.11.2026.** Die Windows-Vollsuite ist im bytegetreuen Prüfcheckout durchgelaufen. Die verbleibenden drei Fehler im normalen CRLF-Checkout betreffen Shell- und Wheel-Integrität. Die [V2.1-Matrix](../audit/2026-11-28/MVVE_V21.md) dokumentiert weitere Parser-, Kombinations-, Mutations- und Oracle-Nachweise. Nächste Owner-Entscheidungen betreffen den Shell-Checkout-Vertrag, ADR-019, die GitHub-Statusprüfungen, Fachabnahmen und das Modellbudget für A/B/C/D.
 

@@ -18,6 +18,7 @@ from app.ui.theme import style_entry, theme_roles
 from src.steps.keyboard.chord_tones import chord_tones
 from src.steps.progression.guidance import guided_recommendations
 from src.steps.progression.guided import chord_choices
+from src.steps.progression.session import ChordRecommendation
 from src.steps.theory.chord import parse_chord
 from src.steps.theory.exceptions import MusicTheoryError
 from src.steps.theory.keys import KeySelection, tonic_options
@@ -37,11 +38,14 @@ class GuidedComposition(BentoViewport):
         self.group = "main"
         self.selected = 0
         self._selected_event: int | None = None
+        self._inspecting_event = False
+        self._suggestion_preview: ChordRecommendation | None = None
         self.choices = ()
         self.project_context = self._project_context()
         self._project_bpm = self.controller.session.bpm
         self._tempo_input = tk.StringVar(self, value=f"{self._project_bpm:g}")
         self._tempo_invalid = False
+        self._restore_scroll_job: str | None = None
         self.controller.add_listener(self._project_changed)
         self.bind("<Destroy>", self._unsubscribe, add="+")
         self._build()
@@ -53,8 +57,11 @@ class GuidedComposition(BentoViewport):
     def _unsubscribe(self, event):
         if event.widget is self:
             self.controller.remove_listener(self._project_changed)
+            if self._restore_scroll_job is not None:
+                self.after_cancel(self._restore_scroll_job)
 
     def _project_changed(self):
+        self._suggestion_preview = None
         previous = self.project_context
         self.project_context = self._project_context()
         if previous != self.project_context:
@@ -72,11 +79,18 @@ class GuidedComposition(BentoViewport):
         """Discard the previous project's explored key, choice and tempo input."""
         self.selected = 0
         self._selected_event = None
+        self._inspecting_event = False
+        self._suggestion_preview = None
         self._reset_tempo_input()
         self._restore_project_key()
 
     @property
     def preview_symbol(self):
+        if self._suggestion_preview is not None:
+            return self._suggestion_preview.candidate_symbol
+        chords = self.controller.session.chords
+        if self._inspecting_event and self._selected_event is not None and self._selected_event < len(chords):
+            return chords[self._selected_event]
         return self.choices[self.selected].symbol if self.choices else None
 
     def _card(self, key, title):
@@ -263,23 +277,27 @@ class GuidedComposition(BentoViewport):
         self._button(destinations, "guided.editor", self._open_detailed_editor)
         self._button(destinations, "midi.export", self.window._on_export_midi)
 
-    def on_show(self):
-        self._refresh_preview()
-        self._refresh_progression()
-
     def set_theme(self, roles):
         scroll = self.canvas.yview()[0]
         super().set_theme(roles)
         self._build()
-        self.after_idle(lambda: self.canvas.yview_moveto(scroll))
+        if self._restore_scroll_job is not None:
+            self.after_cancel(self._restore_scroll_job)
+        self._restore_scroll_job = self.after_idle(self._restore_scroll, scroll)
+
+    def _restore_scroll(self, fraction: float):
+        self._restore_scroll_job = None
+        self.canvas.yview_moveto(fraction)
 
     def _change_context(self, _event):
+        self._clear_inspection()
         self.tonic = self.key_value.get()
         self.minor = self.mode_picker.current() == 1
         self.chord_type = "seventh" if self.type_picker.current() == 1 else "triad"
         self._refresh_choices()
 
     def _change_group(self, index):
+        self._clear_inspection()
         self.group = GROUPS[index]
         self.selected = 0
         self._refresh_choices()
@@ -338,8 +356,13 @@ class GuidedComposition(BentoViewport):
     def _select(self, _event):
         selection = self.options.curselection()
         if selection:
+            self._clear_inspection()
             self.selected = selection[0]
             self._refresh_preview()
+
+    def _clear_inspection(self):
+        self._inspecting_event = False
+        self._suggestion_preview = None
 
     def _refresh_preview(self):
         t = self.window.i18n.translate
@@ -349,8 +372,6 @@ class GuidedComposition(BentoViewport):
         self.target.set_enabled(bool(choice and choice.target and self.controller.session.chords
                                      and self.controller.session.chords[-1] == choice.symbol))
         if choice is None:
-            if self.window.workspace_host.current == "guided":
-                self.window._sync_keyboard(None)
             self.chord_label.configure(text=t("guided.empty_group"))
             self.diagram.set_chord(None, self.controller.session.convention)
         else:
@@ -358,8 +379,10 @@ class GuidedComposition(BentoViewport):
                 choice.symbol, self.controller.session.convention, self.tonic, choice.scale_mode,
             )
             self.chord_label.configure(text=f"{choice.symbol}  ·  {notes}")
-            if self.window.workspace_host.current == "guided":
-                self.window._sync_keyboard(choice.symbol)
+        if self._suggestion_preview is not None:
+            self._render_suggestion_preview(self._suggestion_preview)
+        if self.window.workspace_host.current == "guided":
+            self.window._sync_keyboard(self.preview_symbol)
         self.lesson.configure(text=t(f"guided.lesson.{self.group}"))
         if self._matching_examples():
             self.reviewed_row.pack(fill=tk.X, before=self.progression_actions,
@@ -514,22 +537,30 @@ class GuidedComposition(BentoViewport):
         chords = self.controller.session.chords
         if not 0 <= index < len(chords):
             return "break"
-        self._selected_event = index
-        self._draw_roll()
-        if self.window.workspace_host.current == "guided":
-            self.window._sync_keyboard(chords[index])
+        self.window._inspect_chord_event(index)
         return "break"
 
+    def sync_event_selection(self, index: int | None, *, inspect: bool = False):
+        """Reflect the editor selection in the guided roll."""
+        if inspect:
+            self._inspecting_event = True
+            self._suggestion_preview = None
+        if self._selected_event != index:
+            self._selected_event = index
+            self._draw_roll()
+        if inspect:
+            self._refresh_preview()
+
     def _open_detailed_editor(self):
-        selected = self._selected_event
         self.window._show_workspace("workspace")
-        chords = self.controller.session.chords
-        if selected is not None and 0 <= selected < len(chords):
-            self.window.chord_listbox.selection_clear(0, tk.END)
-            self.window._select_chord_row(selected)
-            self.window._on_chord_selected(None)
 
     def _preview_suggestion(self, recommendation):
+        self._suggestion_preview = recommendation
+        self._render_suggestion_preview(recommendation)
+        if self.window.workspace_host.current == "guided":
+            self.window._sync_keyboard(self.preview_symbol)
+
+    def _render_suggestion_preview(self, recommendation):
         session = self.controller.session
         symbol = recommendation.candidate_symbol
         source = parse_chord(recommendation.source_symbol or session.chords[-1], convention=session.convention)
@@ -550,8 +581,6 @@ class GuidedComposition(BentoViewport):
         scale_mode = "minor" if session.is_minor else "major"
         notes = self.diagram.set_chord(symbol, session.convention, session.key_root, scale_mode)
         self.chord_label.configure(text=f"{symbol}  ·  {notes}")
-        if self.window.workspace_host.current == "guided":
-            self.window._sync_keyboard(symbol)
 
     def _draw_roll(self, _event=None):
         t = self.window.i18n.translate

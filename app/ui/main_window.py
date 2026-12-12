@@ -968,6 +968,8 @@ class StepsMainWindow:
             guide = host.view("guided")
             if guide is not None:
                 guide.reset_project_preview()
+            if host.current != "guided":
+                self._sync_keyboard()
 
     def _on_workspace_switched(self, workspace: str) -> None:
         self._release_keyboard_input()
@@ -983,7 +985,9 @@ class StepsMainWindow:
         if workspace == "harmony":
             symbol = self.controller.musical_preview.selected_symbol
         elif workspace == "guided":
-            symbol = self.workspace_host.view("guided").preview_symbol
+            guide = self.workspace_host.view("guided")
+            guide.sync_event_selection(self._selected_chord_index())
+            symbol = guide.preview_symbol
         self._sync_keyboard(symbol)
 
     def _on_musical_preview(self) -> None:
@@ -1875,13 +1879,18 @@ class StepsMainWindow:
             colors,
             self.theme.font_spec(layout_policy.FONT_SIZES["caption"]),
         )
-        self.timeline_roll.configure(height=174 if desktop else 124)
+        self.timeline_roll.configure(
+            height=174 if desktop else 124, takefocus=True, highlightthickness=2,
+            highlightbackground=colors.bg_surface, highlightcolor=colors.border_focus,
+        )
         if desktop:
             self.timeline_roll.grid(row=0, column=0, sticky="ew")
         else:
             self.timeline_roll.pack(fill=tk.X, pady=(0, sp.xs))
         self.timeline_roll.bind("<Configure>", lambda _event: self._refresh_timeline_roll())
         self.timeline_roll.bind("<Button-1>", self._on_timeline_roll_click)
+        self.timeline_roll.bind("<Left>", lambda _event: self._step_timeline_selection(-1))
+        self.timeline_roll.bind("<Right>", lambda _event: self._step_timeline_selection(1))
 
         progression_body = self.prog_frame.inner
         if desktop:
@@ -2128,6 +2137,9 @@ class StepsMainWindow:
         if hasattr(self, "keyboard_dock"):
             self.keyboard_dock.set_theme()
         self.timeline_roll.set_colors(colors)
+        self.timeline_roll.configure(
+            highlightbackground=colors.bg_surface, highlightcolor=colors.border_focus,
+        )
         self.shell_frame.configure(bg=colors.bg_window)
         self.paned.configure(bg=colors.bg_window)
         if getattr(self, "workspace_host", None) is not None:
@@ -2368,10 +2380,15 @@ class StepsMainWindow:
             self._display_empty_info()
         self._refresh_timeline_roll()
         if getattr(self, "workspace_host", None) is not None:
+            guide = self.workspace_host.view("guided")
+            if guide is not None:
+                guide.sync_event_selection(self._selected_chord_index())
             self._sync_editor_disclosures()
             if self.workspace_host.current == "workspace":
                 self.next_chord_panel.refresh_for_selection()
-        if hasattr(self, "keyboard_dock"):
+        if getattr(self, "workspace_host", None) is not None and self.workspace_host.current == "guided":
+            self._sync_keyboard(self.workspace_host.view("guided").preview_symbol)
+        elif hasattr(self, "keyboard_dock"):
             self.keyboard_dock.sync()
 
     def _render_chord_rows(self, chords: list[str]) -> None:
@@ -2428,11 +2445,24 @@ class StepsMainWindow:
         )
 
     def _on_timeline_roll_click(self, event: tk.Event) -> str:
+        self.timeline_roll.focus_set()
         selected = self.timeline_roll.event_at(event.x, event.y)
         if selected is not None:
-            self._select_chord_row(selected)
-            self._on_chord_selected(event)
+            self._inspect_chord_event(selected)
         return "break"
+
+    def _step_timeline_selection(self, delta: int) -> str:
+        index = self._selected_chord_index()
+        if index is not None:
+            target = index + delta
+            if 0 <= target < len(self.controller.session.chords):
+                self._inspect_chord_event(target)
+        return "break"
+
+    def _inspect_chord_event(self, index: int) -> None:
+        self.chord_listbox.selection_clear(0, tk.END)
+        self._select_chord_row(index)
+        self._on_chord_selected(None)
 
     def _select_chord_row(self, index: int) -> None:
         self.chord_listbox.select_set(index)
@@ -2923,7 +2953,7 @@ class StepsMainWindow:
             )
             return
         self._load_context_controls()
-        self._refresh_all()
+        self._refresh_all(preserve_selection=True)
 
     def _on_chord_selected(self, event) -> None:
         sel = self.chord_listbox.curselection()
@@ -2937,7 +2967,12 @@ class StepsMainWindow:
                 self._display_chord_details(state["chords"][idx], index=idx)
                 host = getattr(self, "workspace_host", None)
                 if host is not None:
-                    self.next_chord_panel.refresh_for_selection()
+                    guide = host.view("guided")
+                    if guide is not None:
+                        guide.sync_event_selection(idx, inspect=True)
+                    if host.current == "workspace":
+                        self.next_chord_panel.refresh_for_selection()
+                self._refresh_timeline_roll()
                 if host is None or host.current == "workspace":
                     self._sync_keyboard()
 

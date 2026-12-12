@@ -52,6 +52,7 @@ class HarmonyWorkspace(BentoViewport):
         self.theme = theme
         self.on_project_change = on_project_change
         self.selected_node: HarmonicMapNode | None = None
+        self._restore_scroll_job: str | None = None
         self._project_listener = self._refresh
         self._preview_listener = self._refresh_preview
         self._build()
@@ -66,6 +67,8 @@ class HarmonyWorkspace(BentoViewport):
         if event.widget is self:
             self.controller.remove_listener(self._project_listener)
             self.controller.remove_preview_listener(self._preview_listener)
+            if self._restore_scroll_job is not None:
+                self.after_cancel(self._restore_scroll_job)
 
     def set_theme(self, roles) -> None:
         scroll = self.canvas.yview()[0]
@@ -96,7 +99,13 @@ class HarmonyWorkspace(BentoViewport):
                     break
         self._refresh_preview()
         self.bind_scrolling()
-        self.after_idle(lambda: self.canvas.yview_moveto(scroll))
+        if self._restore_scroll_job is not None:
+            self.after_cancel(self._restore_scroll_job)
+        self._restore_scroll_job = self.after_idle(self._restore_scroll, scroll)
+
+    def _restore_scroll(self, fraction: float) -> None:
+        self._restore_scroll_job = None
+        self.canvas.yview_moveto(fraction)
 
     def _build(self, relationship="diatonic", origin_mode="aeolian") -> None:
         colors = self.theme.colors
