@@ -1,8 +1,8 @@
-# STEPS adoption of Glide System V1.103
+# STEPS adoption of Glide System V1.131
 
-The source inventory is [Glide System V1.103](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/src/glide/README.md). [INVENTORY.json](INVENTORY.json) indexes its module, feature, candidate, risk and test rows, the original register line numbers, the complete 69-file checkpoint and the relevant upstream delivery and agent directories. [Pinned sources and licensing](upstream/PROVENANCE.json).
+The source inventory is [Glide System V1.131](https://github.com/n05a-design/glide-to-do/blob/28f17bacaf0c59ec8fd7f3728c23fe9b02e2cb23/01_Repository/Glide/src/glide/README.md). [INVENTORY.json](INVENTORY.json) indexes its module, feature, candidate, risk and test rows, the original register line numbers, the complete 69-file checkpoint and the relevant upstream delivery and agent directories. [Pinned sources and licensing](upstream/PROVENANCE.json).
 
-A adopts a pinned portable artifact unchanged. B uses a framework component through STEPS. C adapts the shared standard. D requires a portable upstream contract. E is Glide product behavior. F requires a justified owner decision. An unresolved row indexed as F grants no exception. The 756 indexed rows have a proposed disposition. The working inventory retains repeated source IDs in their original sections and distinguishes mappings inferred from titles from individually verified dispositions. The table below records the findings supported by this increment.
+A adopts a pinned portable artifact unchanged. B uses a framework component through STEPS. C adapts the shared standard. D requires a portable upstream contract. E is Glide product behavior. F requires a justified owner decision. An unresolved row indexed as F grants no exception. The 779 indexed rows have a proposed disposition. The working inventory retains repeated source IDs in their original sections and distinguishes mappings inferred from titles from individually verified dispositions. The table below records the findings supported by this increment.
 
 | Category | Scope and source | STEPS baseline | Target and replacement | Verification / status |
 | --- | --- | --- | --- | --- |

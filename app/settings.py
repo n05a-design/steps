@@ -108,6 +108,8 @@ LANGUAGE_ORDER = ("system", "en", "de")
 
 INTERNAL_CATEGORY = "internal"
 USER_CATEGORIES = ("general", "appearance", "interaction")
+# Informational pages the host fills itself; they hold no setting.
+PAGE_CATEGORIES = ("license", "about", "ecosystem")
 
 
 @dataclass(frozen=True)
@@ -182,7 +184,7 @@ def build_registry(texts: Callable[[str], Mapping[str, str]] | None = None) -> S
     """
     registry = SettingsRegistry()
     if texts is not None:
-        for category in standard_categories(*USER_CATEGORIES):
+        for category in standard_categories(*USER_CATEGORIES, *PAGE_CATEGORIES):
             registry.register_category(category)
         registry.register_category(SettingsCategory(
             INTERNAL_CATEGORY, "Internal", visible_when=lambda _values: False))

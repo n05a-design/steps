@@ -12,10 +12,13 @@ from glide_bento import (
 )
 from glide_bento.charts import BentoTable
 from glide_bento.data import series
+from glide_bento.license_view import LicenseView
 from glide_bento.marketing import CatalogLogoProvider, PortfolioView, ProductAboutView, default_texts
+from glide_bento.settings_view import product_pages
 from glide_bento.showcase import bento_entries
 from glide_shell import action_picker
 from glide_shell.controls import SearchField, ShellButton
+from glide_shell.licensing import Entitlements
 from glide_shell.custom_controls import ThemedAutoScrollbar
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 from glide_shell import software_catalog
@@ -244,7 +247,8 @@ class StartPage(BentoViewport):
         self._actions(library, ("home.library.browse", self.window._on_browse_reviewed_library, "secondary"))
         tools = self._card("tools", "home.tools", weight=1)
         self._actions(tools, ("settings.appearance", self.window._on_open_appearance_dialog, "secondary"),
-                      ("home.more_apps", lambda: show_portfolio(self.window), "secondary"))
+                      ("home.about_app", lambda: show_product_page(self.window, "about"), "secondary"),
+                      ("home.more_projects", lambda: show_product_page(self.window, "ecosystem"), "secondary"))
         self.canvas.yview_moveto(0)
         self.bind_scrolling()
 
@@ -275,24 +279,27 @@ class StartPage(BentoViewport):
         ).pack(fill=tk.X)
 
 
-def show_portfolio(window):
-    """Open the canonical shared ProductAboutView (STEPS Hero, Product Family, Technical Info)."""
-    dialog = ModalDialog(window.root)
-    t = window.i18n.translate
-    dialog.window.title(t("home.more_apps"))
-    dialog.window.geometry("980x780")
-    dialog.window.minsize(560, 480)
-    context = bento_context(window.theme, dialog.window)
-    viewport = BentoViewport(dialog.window, context)
-    viewport.pack(fill=tk.BOTH, expand=True)
+def steps_entitlements(window) -> Entitlements:
+    """The one entitlement decision point of STEPS (G3).
 
-    catalog = ecosystem_catalog()
-    language = window.i18n.language
+    STEPS has no premium feature and no qualified signature verifier, so this
+    stays in the free tier: nothing is locked, nothing is checked online and no
+    licence file is read. A premium feature would be listed in
+    `premium_features` and decided only by this object.
+    """
+    entitlements = getattr(window, "_entitlements", None)
+    if entitlements is None:
+        entitlements = Entitlements("steps")
+        window._entitlements = entitlements
+    return entitlements
+
+
+def _about_options(window, language: str) -> dict:
+    """STEPS content of the shared About page (single source: locale catalogs and ADR-004)."""
+    catalogs = window.i18n.catalogs
+    t = (catalogs.get(language) or catalogs["en"]).get
     texts = default_texts(language)
-    texts["links"].update({
-        "repository": t("about.github"),
-        "website": t("about.website"),
-    })
+    texts["links"].update({"repository": t("about.github"), "website": t("about.website")})
     texts.update({
         "about_prefix": "",
         "license": t("home.license"),
@@ -300,44 +307,69 @@ def show_portfolio(window):
         "value_column": t("home.version"),
         "technical_heading": t("home.technical"),
     })
-    app_info = AppInfo(
-        product_id="steps",
-        name="STEPS",
-        version=__version__,
-        status="development",
-    )
-    about_view = ProductAboutView(
-        viewport.content,
-        context,
-        catalog,
-        current_id="steps",
-        app_info=app_info,
-        language=language,
-        tagline=t("about.tagline"),
-        credits=(t("about.ai_credit"), t("about.design_credit")),
-        extra_links=(
+    return {
+        "tagline": t("about.tagline"),
+        "credits": (t("about.ai_credit"), t("about.design_credit")),
+        "extra_links": (
             (t("about.github_org"), "https://github.com/n05a-design"),
             (t("about.website"), "https://shaye.de/"),
             (t("about.instagram"), "https://www.instagram.com/off.shaye/"),
         ),
-        license_text="MPL-2.0",
-        on_link=webbrowser.open,
-        hero_logo_size=96,
-        card_logo_size=80,
-        texts=texts,
-        include_current_in_family=False,
-    )
-    about_view.pack(
-        fill=tk.BOTH,
-        expand=True,
-        padx=context.tokens.grid_margin,
-        pady=context.tokens.grid_margin,
-    )
-    dialog.about_view = about_view
-    dialog.portfolio = about_view.family_view
-    viewport.bind_scrolling()
-    dialog._show(viewport.canvas)
-    return dialog
+        "license_text": "MPL-2.0",
+        "hero_logo_size": 96,
+        "card_logo_size": 80,
+        "texts": texts,
+    }
+
+
+def _license_page(window, parent, context, language):
+    """Shared licence view (free state) plus the separate rights of software and content.
+
+    Three things stay apart: the open-source licence of the code, the rights to
+    knowledge and music content (ADR-004) and technical product entitlements.
+    """
+    catalogs = window.i18n.catalogs
+    t = (catalogs.get(language) or catalogs["en"]).get
+    page = tk.Frame(parent, bg=context.resolve_color("canvas_bg"), highlightthickness=0, bd=0)
+    LicenseView(page, context, steps_entitlements(window), language=language).pack(fill=tk.X)
+    card = BentoCard(page, context=context, spec=BentoCardSpec("license-rights", title=t("license.rights.title"), span=2))
+    card.pack(fill=tk.X, pady=(context.tokens.gap_default, 0))
+    for key, role in (("license.rights.software", "text_primary"), ("license.rights.knowledge", "text_primary"),
+                      ("license.rights.thirdparty", "text_primary"), ("license.rights.separate", "text_muted")):
+        tk.Label(card.body, text=t(key), anchor="w", justify="left", wraplength=520,
+                 bg=context.resolve_color("card_bg"), fg=context.resolve_color(role)).pack(fill=tk.X, pady=(0, context.tokens.gap_compact))
+    return page
+
+
+def steps_product_pages(window) -> dict:
+    """Informational settings pages: About, More projects (shared catalog) and Licence.
+
+    The pages read host data only; they never touch the settings draft, the
+    saved preferences or the musical session.
+    """
+    catalog = ecosystem_catalog()
+    app_info = AppInfo(product_id="steps", name="STEPS", version=__version__, status="development")
+
+    def about_page(parent, context, language):
+        pages = product_pages(catalog, "steps", app_info, on_link=webbrowser.open,
+                              about=_about_options(window, language))
+        return pages["about"](parent, context, language)
+
+    def ecosystem_page(parent, context, language):
+        options = {"texts": _about_options(window, language)["texts"]}
+        pages = product_pages(catalog, "steps", app_info, on_link=webbrowser.open, ecosystem=options)
+        return pages["ecosystem"](parent, context, language)
+
+    pages = {"about": about_page}
+    if catalog.products():
+        pages["ecosystem"] = ecosystem_page
+    pages["license"] = lambda parent, context, language: _license_page(window, parent, context, language)
+    return pages
+
+
+def show_product_page(window, category: str):
+    """Menu and start-page entry to a product page: the settings workspace, never a second surface."""
+    return window.open_settings(category)
 
 
 def show_component_gallery(window):

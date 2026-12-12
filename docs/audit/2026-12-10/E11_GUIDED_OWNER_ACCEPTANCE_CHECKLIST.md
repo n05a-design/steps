@@ -40,6 +40,24 @@ This checklist extends the [E09-B owner acceptance checklist](../2026-12-02/E09-
 | L1 | Repeat G1–G10 in German with the Dark theme. | All visible text is German, with no clipped or overlapping labels. Note names follow the notation setting, which is independent of the UI language (`H` with DE notation). |
 | L2 | Complete G2, G4, G7 and G9 with the keyboard only. | Every control is reachable, and the focus indicator stays visible. |
 
+## E13 navigation, settings and product pages
+
+Added by E13-B. Use a bundle whose commit contains the E13-A and E13-B changes. Automated and agent-observed checks do not count as `PASS` here; only the owner records results.
+
+| ID | Action | Expected observation |
+|---|---|---|
+| N1 | Cycle the sidebar through Expanded, Compact and Hidden, then restart the app. | The chosen state returns after the restart. Narrowing the window changes only the shown state, never the saved choice. |
+| N2 | Open *Settings* from the menu, the sidebar footer and the keyboard shortcut. | One settings view opens in the work area. It is absent from the sidebar list and from the Ctrl+Tab cycle. |
+| N3 | In *Appearance*, change the theme and the accent colour without saving. | The preview changes; the running app does not. *Discard* restores the saved values. |
+| N4 | Search for a setting in German and in English. | A matching setting is found and focused. A word without a match shows the empty-result text. |
+| N5 | Change a setting, switch to *About this app*, *More projects* and *Licence and Premium*, then back. | The unsaved change is still there. *Save* stores it. Closing with unsaved edits asks once. |
+| P1 | Open *About this app* (menu *Help*, and on macOS the application menu). | Logo, version `0.10.0-dev`, status *in development*, MPL-2.0, both credits and all links are shown. No link opens before you click it. |
+| P2 | Open *More projects*. | Glide and Chess & Chains are listed with logos; STEPS is marked as this app. Source-code links open only after a click. |
+| P3 | Open *Licence and Premium*. | The free state is shown. No purchase, price, account or import action appears. MPL-2.0, CC BY 4.0 and third-party content are listed separately. |
+| P4 | Scroll each page with mouse wheel and trackpad, then reach all controls with Tab. | Every page scrolls once per gesture. Focus is always visible. |
+| P5 | Return to the work area, then export MIDI and save the project. | The progression, tempo, key and undo history are unchanged by the pages. The exported MIDI is identical to an export made before opening them. |
+| P6 | Repeat P1–P3 in German with the Dark theme and in a narrow window. | No clipped or overlapping text; the keyboard dock stays visible at the bottom. |
+
 ## Result record
 
 Record `PASS`, `FAIL` or `NOT_RUN` for each ID. For each `FAIL`, give the window size, language, theme, display scaling and reproduction steps. Technical defects go to GitHub Issues with the `defect` label. The private owner register keeps the acceptance decision.

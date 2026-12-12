@@ -20,7 +20,7 @@
     }
   },
   "standards": {
-    "commit": "9ec8f323709de1fe16f89d05de62b21a32e4115a",
+    "commit": "28f17bacaf0c59ec8fd7f3728c23fe9b02e2cb23",
     "provenance": "docs/governance/glide/upstream/PROVENANCE.json",
     "inventory": "docs/governance/glide/INVENTORY.json",
     "release_source": "https://github.com/n05a-design/glide-to-do/releases/tag/v1.2.1"
@@ -68,7 +68,7 @@
     "catalog": {
       "file": "app/ui/ecosystem.py",
       "names": [
-        "ProductAboutView",
+        "product_pages",
         "AppInfo",
         "ecosystem_catalog"
       ]
@@ -85,6 +85,22 @@
       "names": [
         "SettingsRegistry",
         "Setting"
+      ]
+    },
+    "licensing": {
+      "file": "app/ui/ecosystem.py",
+      "names": [
+        "LicenseView",
+        "Entitlements"
+      ]
+    },
+    "settings_view": {
+      "file": "app/ui/settings_panel.py",
+      "names": [
+        "SettingsView",
+        "SettingsDraft",
+        "steps_product_pages",
+        "build_registry"
       ]
     }
   },

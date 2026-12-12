@@ -1,6 +1,6 @@
 # Glide Bento Box System – Architektur- und UI-Kompositionskonzept
 
-Stand 30.11.2026 · Glide 1.0.3 (Entwicklungskandidat 1.2.1) · Glide Bento 0.5.0 · Glide Shell ≥ 0.12.0 · Glide-System V1.103 · Aufgabenformat 27 · Entscheidungen D100, D106, D110
+Stand 11.12.2026 · Glide 1.3.1 (Entwicklungskandidat in diesem Arbeitsstand; letzter veröffentlichter Prerelease v1.2.1) · Glide Bento 0.8.0 · Glide Shell 0.17.0 (Bento-Mindestversion ≥ 0.12.0) · Glide-System V1.131.0 · Aufgabenformat 27 · Entscheidungen D100, D106, D110, D112
 
 Das **Glide Bento Box System** (Kurzbezeichnung: **Glide Bento**, Paketname: `glide_bento`) ist eine wiederverwendbare, modulare UI-Kompositionsschicht für kartenbasierte Benutzeroberflächen, Bento-Dashboards und adaptive Inhaltsraster in Python/Tkinter. Es bildet die architektonische **Ebene B** im Glide-Gesamtsystem.
 
@@ -58,7 +58,7 @@ Glide Bento schließt die Lücke zwischen generischen Shell-Widgets und konkrete
 
 ```text
 01_Repository/Glide/src/glide/glide_bento/
-├── __init__.py                # Öffentliche API, BENTO_VERSION = "0.5.0", SHELL_MIN_VERSION = "0.12.0"
+├── __init__.py                # Öffentliche API, BENTO_VERSION = "0.5.3", SHELL_MIN_VERSION = "0.12.0"
 ├── tokens.py                  # Semantische Design-Tokens und Skalen
 ├── context.py                 # BentoContext & Host-Provider (Theme, Fonts, Icons)
 ├── specs.py                   # BentoCardSpec, BentoGridSpec, BentoLane, BentoBand, BentoLayoutPlan
@@ -69,6 +69,8 @@ Glide Bento schließt die Lücke zwischen generischen Shell-Widgets und konkrete
 ├── data.py                    # Tk-freie Datenverträge für Visualisierungen (0.4.0)
 ├── charts.py                  # Basisklasse BentoChart + 17 Visualisierungsbausteine (0.4.0)
 ├── marketing.py               # ProductCard, PortfolioView, monogram für „Weitere Programme“ (0.4.0)
+├── settings_view.py           # SettingsView: kategorisierte Einstellungen mit Bento-Karten (0.6.0, D114; Produktseiten 0.7.0)
+├── license_view.py            # LicenseView: Lizenzseite der Einstellungen (0.8.0, D114 G3)
 ├── showcase.py                # Galerie-Einträge (bento_entries: 62 = 7 Kern + 55 Kompositionen)
 ├── gallery.py                 # 55 dokumentierte Bento-Kompositionen (composition_entries, 0.4.0)
 ├── demo.py                    # Eigenständiger Referenzhost (python -m glide_bento.demo)
@@ -85,6 +87,8 @@ Glide Bento schließt die Lücke zwischen generischen Shell-Widgets und konkrete
 - **17 Visualisierungsbausteine (`glide_bento.charts`, Basisklasse `BentoChart`):**
   1. `BarChart` · 2. `LineChart` (mit Zoom/Pan) · 3. `ScatterChart` · 4. `PieChart` (Kreis/Ring) · 5. `Sparkline` · 6. `Heatmap` · 7. `CalendarHeatmap` · 8. `ProgressBar` · 9. `RadialProgress` · 10. `MultiProgress` · 11. `Timeline` · 12. `GraphChart` (Graph/Baum inkl. Zyklusbehandlung) · 13. `RadarChart` · 14. `BentoTable` (sortierbare Tabelle) · 15. `Badge` · 16. `StatusDot` · 17. `MetricTrend`.
   Alle Bausteine nutzen Theme-Farbrollen (hell/dunkel), bündeln Neuzeichnungen (`20 Anforderungen → 1 Neuzeichnen`), unterstützen Hover/Auswahl-Rückrufe sowie Tastaturbedienung und behandeln leere, einzelne, negative, fehlende und ungültige Daten ohne Absturz (T378: 96 geprüfte Darstellungen).
+- **Einstellungen (`glide_bento.settings_view`, 0.6.0, D114):** `SettingsView` rendert Kategorien, Karten und Einstellungen aus `glide_shell.settings_registry`; Entwurf über Kategoriewechsel, Speichern nur über den Host, fester unterer Kategorienblock, Host-Seiten für Über/Weitere Projekte/Lizenz, Lizenzhaken `is_entitled` ohne Sperre im Normalfall. Seit 0.7.0 (G2) liefert `product_pages` die Seiten „Über diese App“ (`ProductAboutView(include_family=False, components=…)`) und „Weitere Projekte“ (`PortfolioView` mit aktueller App) aus dem gemeinsamen Katalog. Vertrag: [Shell-Designrichtlinien §Einstellungen](../../../../glide_shell/DESIGN_RICHTLINIEN.md#einstellungen-shell-0160-bento-060-d114).
+- **Lizenzseite (`glide_bento.license_view`, 0.8.0, D114 G3):** `LicenseView`/`license_pages` zeigen Stufe, Ablehnungsgrund, Lizenznehmer, Laufzeit und Premium-Funktionen aus `glide_shell.licensing.Entitlements`; Import und Entfernen nur über Host-Rückrufe, keine Kauf-, Preis- oder Aktivierungsbehauptung.
 - **Marketing & Portfolio (`glide_bento.marketing`):** `monogram`, `ProductCard`, `PortfolioView` (offline, liest `ECOSYSTEM_CATALOG.json`, blendet das eigene Produkt aus, öffnet Links erst nach Klick).
 - **Kompositionsbibliothek (`glide_bento.gallery` & `showcase`):** `composition_entries()` liefert **55** verifizierte Kompositionen; `bento_entries()` liefert **62** Bento-Galerieeinträge (7 Kerneinträge + 55 Kompositionen), zusammen mit 16 Shell-Einträgen **78 Einträge** in Glides `component_gallery.py`.
 - **Produktive Einsatzorte vs. Galerie/Referenzhost:** Produktiv in Glide im Einsatz sind `render_home` (Startseite), `project_dashboard.py` (Ansicht › Projektübersicht: Fortschritt, Status, Wichtigkeit, 56-Tage-Aktivität, Fristen, Tabelle aus echten Aufgaben), `show_more_programs` (`PortfolioView`) und `component_gallery.py`. Die übrigen der 55 Kompositionen stehen als geprüfte Bausteine in Galerie und Referenzhosts bereit. Leistungsmessungen in Glide (60 Bento-Karten `2961 → 2782 ms` unter Windows) gelten nicht automatisch für Folgeprojekte.
@@ -134,6 +138,23 @@ Die Startseite von Glide (`render_home` in `app.pyw`) wird schrittweise auf Bent
 - Keine Datenformatmigration durch Bento: Aufgabenformat 27 (historisch bei 0.1.0 noch Format 26) und Austauschformat 2 bleiben von der UI-Schicht unabhängig.
 
 ---
+
+### Verbindlicher Startseitenvertrag
+
+Vertragsstand **1** (Inhaberauftrag 30.11.2026). Neue Einbindungen verwenden eine produktive Bento-Startseite als reguläre Navigation der Anwendung. Die bevorzugte Startansicht und die Startseitenbelegung sind getrennte Host-Einstellungen. Der Kopf verwendet Titel, globale Suche und die vorhandenen Shell-Bedienrollen. Seit D112 stellt die Shell dafür die strukturelle `HeaderCard` bereit; sie ist keine Bento-Karte, und Shell/Bento bleiben voneinander unabhängig. Kopf- und Inhaltskarten teilen semantische Flächenrollen und die Flucht zum Hauptinhalt gemäß [Bento-Designvertrag](../../../../glide_bento/BENTO_DESIGN_CONTRACT.md#kopffläche-und-inhaltskarten). Seltene Anpassung bleibt über die bestehende Einstellungen-/Ansichtsstruktur erreichbar. Titel, Suchfeld und Aktionsgruppe folgen derselben Inhaltsflucht wie die anderen Übersichten. Produktnamen, fachliche Begriffe und Daten bleiben beim Host.
+
+- **Komposition und Priorität.** Kernfunktionen stehen in der vorgesehenen Lesereihenfolge und erhalten ausreichend Platz für eine Vorschau und einen tatsächlichen nächsten Schritt. Sekundäre Übersichten sind einspaltig, Zusatzkarten kompakt und optional. Kartentitel, Inhaltsbereich und optionale Aktion folgen dem [Bento-Designvertrag](../../../../glide_bento/BENTO_DESIGN_CONTRACT.md). Eine informative Karte überspringt den Tab-Fokus. Interaktive Steuerelemente brauchen eine klare Rolle, einen sichtbaren Fokus und erreichbare Tastaturaktionen. Bedeutung bleibt ohne Farbe verständlich.
+- **Planung.** Der Host stellt stabile, eindeutige Schlüssel und eine geordnete Auswahl über `BentoCardSpec` bereit. `BentoGridSpec` und `BentoLayoutPlanner` bestimmen Bänder und Spalten aus gemessener Inhaltsbreite. `span` bestimmt die Geometrie, `variant` die visuelle Behandlung, `weight` schätzt die Stapelhöhe. Glides automatische Schwellen sind 616 und 932 px. Zwei Spalten werden unter 932 px zur verfügbaren Rasterbreite, `wide` bleibt die ausdrückliche Vollbreite. Varianten `wide` und `full_width` implizieren im bestehenden Vertrag Vollbreite. Eine Option, die als Größenänderung angeboten wird, muss auch rückgängig zu machen sein.
+- **Daten und Aktionen.** Der Host liefert kurze Projektionen aus kanonischen Fachdaten und löst Aktionen über stabile IDs und bestehende Befehle auf. Leere und unbekannte Werte erhalten unterscheidbare Zustände. Das Framework kennt keine Projekt-, Musik- oder Schachfelder. Die Startseite schreibt über die bereits vorhandenen Host-Transaktionen. Navigation führt direkt zum Original oder zur Fachansicht.
+- **Aktualisierung und Besitz.** Ansichtsbezogene Projektionen enden mit dem Aufbau. Änderungen und Undo/Redo invalidieren den relevanten Datenstand. Unveränderte Ansichten dürfen einen Aufbau überspringen, sichtbare Steuerelemente bleiben bei inhaltsgleichem Abgleich möglichst erhalten. Der Besitzer der Ansicht gibt Timer, Bilder, Hintergrundrückgaben und Bindungen bei Abbau frei.
+- **Persönliche Auswahl.** Einen Standard für neue oder ausdrücklich zurückgesetzte Konfigurationen pflegen. Bestehende eigene Reihenfolge, Breiten und ausgeblendete Schlüssel erhalten. Neue Karten in einer persönlichen Auswahl zunächst ausgeblendet anbieten. Ein Reset benennt den Umfang und verwendet denselben Standard wie der Erststart.
+- **Prüfung.** Produktiven Einstieg, tatsächliche Karte, Breiten an den Schwellen, Überlappungsfreiheit, Tastatur, Hell/Dunkel, DE/EN, leere und umfangreiche Fake-Profile, Datenwechsel, Undo/Redo und wiederholten Abbau prüfen. Protokolliert werden verwendeter Commit, Runtime, Messwerte, Beschränkungen und offene menschliche Abnahme. Geometrie und echte Sichtaufnahme getrennt belegen.
+
+**Integrationsmanifest.** [Glides Manifest](https://github.com/n05a-design/glide-to-do/blob/28f17bacaf0c59ec8fd7f3728c23fe9b02e2cb23/01_Repository/Glide/GLIDE_INTEGRATION_MANIFEST.json) definiert die gemeinsame Struktur. Der Host führt `format`, Schema-`version`, `host`, `provenance` (Checkpoint, Shell, Bento) und `home` (Vertragsstand, produktiver Einstieg, Spezifikationsprovider, Planner, Designquelle, Standard-, Kern- und hervorgehobene Karten, Daten-/Aktionsprovider, Prüfpfade und Ausnahmen). Die Listen enthalten stabile Host-IDs. Hervorgehobene Karten sind Teil der Kernkarten. Eine Ausnahme nennt Geltungsbereich, Grund, geprüfte Alternativen, Folgen und Abnahmestand. Folgeprojekte übernehmen das Schema und deklarieren eigene Pfade und IDs. Framework-Herkunft bleibt über den Checkpoint und die generierten Datei-Manifeste nachweisbar.
+
+**Kanonische Anwendung und Referenzhost.** Glide verwendet `ListApp.set_home_view` und `home_card_specs` im normalen App-Lauf. Der [isolierte Bento-Referenzhost](https://github.com/n05a-design/glide-to-do/blob/28f17bacaf0c59ec8fd7f3728c23fe9b02e2cb23/01_Repository/Glide/tests/fixtures/bento_referenzhost/host.py) zeigt künstliche Kompositionen mit den öffentlichen Komponenten. Glide ordnet Heute und Projekte der Schnellerfassung, Woche und Wissen zu. STEPS ordnet Komposition und Progressionen Keyboard und Harmonik/Lernbibliothek zu. Chess & Chains ordnet Spielen/aktuelle Partie und Analyse Training und Partiearchiv zu. Diese Kompositionen sind Designnachweise. Der Produktivnachweis der Folgeprojekte kommt aus deren eigenen Integrationsläufen.
+
+**Seitengrenze.** Shell-Rollen, Workspace-Navigation, Eingabefokus und Einstellungen sind allgemeine Mechanik. Glides `sidebar_policy.py` bestimmt Dokumentarten, Heimat und Navigationsort, Archiv- und Platzierungsregeln sowie Haupt-/Nebenansicht aus seinen Daten. Diese Regeln gehen weder in Bento noch in den allgemeinen Startseitenvertrag über. Weitere Portierung von Bauminteraktionen braucht einen getrennten nachgewiesenen Bedarf und einen neutralen Host-Vertrag.
 
 ## 7. Qualitätssicherung und Nachweise
 
@@ -345,7 +366,7 @@ flowchart TD
 
 ## 14. Projektübergreifende Übernahmestrategie (STEPS, Chess & Chains)
 
-**Seit Bento 0.3.0 (27.11.2026, D106):** Übernahme nur zusammen mit einer passenden Shell über `shell_uebernehmen.py --mit-bento`; Bento prüft `SHELL_MIN_VERSION` beim Import, `python -m glide_shell.conformance` prüft die Kombination im Projekt. Bestehende Anwendungen folgen der [Migrationsanleitung](../../../../glide_shell/KI_MIGRATION_BESTEHENDE_ANWENDUNG.md). Kompatibilität je Stand: [Systemregister](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/src/glide/README.md#framework-kompatibilität-glide-shell-bento).
+**Seit Bento 0.3.0 (27.11.2026, D106):** Übernahme nur zusammen mit einer passenden Shell über `shell_uebernehmen.py --mit-bento`; Bento prüft `SHELL_MIN_VERSION` beim Import, `python -m glide_shell.conformance` prüft die Kombination im Projekt. Bestehende Anwendungen folgen der [Migrationsanleitung](../../../../glide_shell/KI_MIGRATION_BESTEHENDE_ANWENDUNG.md). Kompatibilität je Stand: [Systemregister](https://github.com/n05a-design/glide-to-do/blob/28f17bacaf0c59ec8fd7f3728c23fe9b02e2cb23/01_Repository/Glide/src/glide/README.md#framework-kompatibilität-glide-shell-bento).
 
 Glide Bento ist so konzipiert, dass es wie die Glide Shell als eigenständiges Unterpaket in Schwesterprojekte übernommen werden kann:
 
@@ -369,3 +390,11 @@ Für die Bereitstellung des Bento-Pakets in Folgeprojekten stehen drei Werkzeugw
   - *Konzept:* Manuelles Kopieren von `src/glide/glide_bento/` mit nachgelagerter Prüfung durch `python -m glide_bento.selftest`.
   - *Vorteile:* Keine zusätzlichen Skripte im Quellbaum.
   - *Nachteile:* Fehleranfällig bei manueller Ausführung; keine automatisierte Snapshot-Historie.
+
+
+## Darstellung in der Produktfamilie (Owner-Vorgabe 03.12.2026)
+
+Der [Owner-Vertrag](ARBEITSRICHTUNG.md#inhabervorgaben-aus-der-phase-iii-abnahme-03122026) ergänzt zwei produktive Einsatzorte:
+
+- **„Weitere Programme“.** `marketing.ProductCard` und `PortfolioView` erhalten ein quadratisches Produktraster mit gleicher Kantenlänge innerhalb einer Breitenstufe. Lange Beschreibung und Metadaten dürfen eine Karte nicht vergrößern. Bei kleinen Fenstern oder großer Schrift stehen zugängliche Produktdetails und fokussierbare Linkaktionen zur Verfügung. Beim Authentizitätscheck lokale Markenbilder in Hell und Dunkel sichtbar prüfen. Ein von Tk ohne Fehler gerendertes Bild kann optisch leer oder schwarz sein. Der offizielle lokale PNG-Fallback muss auch dafür geprüft werden.
+- **Glide-Startseite.** Der Host liefert „Hier starten“, Gismo, die erweiterten Erfassungsaktionen sowie die echten Daten für die vorhandenen Bento-Grafiken. Bento stellt Layout und Rendering bereit. Die Startseite muss für leeren und befüllten Bestand verständlich sein. Ein- bis Dreispaltenraster, vorhandene Layoutpräferenzen und Bedienwege werden am produktiven Host gegengeprüft.
