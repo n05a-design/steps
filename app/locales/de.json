@@ -117,7 +117,6 @@
   "about.github_org": "n05a-design auf GitHub",
   "about.website": "Webseite",
   "about.instagram": "Instagram",
-  "home.more_apps": "Über STEPS und weitere Programme",
   "home.component": "Komponente",
   "home.version": "Version",
   "home.license": "Lizenz",
@@ -796,5 +795,13 @@
   "settings.save.error.message": "Die Einstellungsdatei konnte nicht geschrieben werden. Die bisherigen Einstellungen bleiben unverändert und Ihre Änderungen bleiben geöffnet.",
   "settings.unsaved.title": "Ungespeicherte Einstellungen",
   "settings.unsaved.message": "Geänderte Einstellungen vor dem Verlassen speichern?",
-  "settings.open": "Einstellungen…"
+  "settings.open": "Einstellungen…",
+  "home.about_app": "Über STEPS",
+  "home.more_projects": "Weitere Projekte",
+  "home.license_page": "Lizenz und Berechtigungen",
+  "license.rights.title": "Lizenzen und Rechte",
+  "license.rights.software": "Software: Quellcode und Engine stehen unter MPL-2.0.",
+  "license.rights.knowledge": "Eigene Wissensdaten und Kataloge (eigene Texte, Zusammenfassungen, Kataloge): CC BY 4.0.",
+  "license.rights.thirdparty": "Fremde Inhalte (PDFs, Auszüge, Zitate) behalten ihren Rechtestatus laut Rechteinventar.",
+  "license.rights.separate": "Produktberechtigungen sind davon getrennt: Alle Funktionen von STEPS sind frei nutzbar."
 }

@@ -35,7 +35,7 @@ from app.ui import layout_policy
 from app.ui.custom_widgets import RoundedSurfaceCard
 from app.ui.chord_types_dialog import ChordTypesDialog
 from app.ui.dialog_support import configure_readonly_preview
-from app.ui.ecosystem import BentoViewport, StartPage, bento_context, show_action_picker, show_component_gallery, show_portfolio
+from app.ui.ecosystem import BentoViewport, StartPage, bento_context, show_action_picker, show_component_gallery, show_product_page
 from app.ui.file_feedback import format_project_file_error
 from app.ui.guided_composition import GuidedComposition
 from app.ui.keyboard_dock import ChordKeyboardDiagram, KeyboardDock, voicing_note_labels
@@ -318,7 +318,9 @@ class StepsMainWindow:
             self.view_menu.add_command(label="", command=lambda: self._show_workspace("workspace"))
             self.view_menu.add_command(label="", command=self._on_open_harmony_workspace)
             self.help_menu = tk.Menu(self.menu_bar, tearoff=False)
-            self.help_menu.add_command(label="", command=lambda: show_portfolio(self))
+            self.help_menu.add_command(label="", command=lambda: show_product_page(self, "about"))
+            self.help_menu.add_command(label="", command=lambda: show_product_page(self, "ecosystem"))
+            self.help_menu.add_command(label="", command=lambda: show_product_page(self, "license"))
             self.help_menu.add_command(label="", command=lambda: show_component_gallery(self))
         if not app_host.attach_menubar(self.root, self.menu_bar):
             self.root.configure(menu=self.menu_bar)
@@ -386,8 +388,10 @@ class StepsMainWindow:
             self.view_menu.entryconfigure(3, label=t("guided.editor"))
             self.view_menu.entryconfigure(4, label=t("home.harmony"))
             self.menu_bar.add_cascade(label=t("home.help_menu"), menu=self.help_menu)
-            self.help_menu.entryconfigure(0, label=t("home.more_apps"))
-            self.help_menu.entryconfigure(1, label=t("home.gallery"))
+            self.help_menu.entryconfigure(0, label=t("home.about_app"))
+            self.help_menu.entryconfigure(1, label=t("home.more_projects"))
+            self.help_menu.entryconfigure(2, label=t("home.license_page"))
+            self.help_menu.entryconfigure(3, label=t("home.gallery"))
         if (
             callable(getattr(self.settings_menu, "index", None))
             and self.settings_menu.index(tk.END) is not None

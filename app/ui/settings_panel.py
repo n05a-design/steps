@@ -30,7 +30,7 @@ from glide_shell.settings_registry import SettingsDraft
 from app.settings import EDITABLE_KEYS, INTERNAL_KEYS, build_registry
 from app.ui import layout_policy
 from app.ui.custom_widgets import RoundedButton, RoundedSurfaceCard
-from app.ui.ecosystem import bento_context
+from app.ui.ecosystem import bento_context, steps_product_pages
 from app.ui.theme import FONT_SCALE_MAP, RADIUS_MAP, ThemeColors, ThemeManager, with_accent, with_background
 
 
@@ -149,7 +149,7 @@ class SettingsPanel(tk.Frame):
                           if s.kind == "choice" and len(s.choices) > 4 and s.key not in renderers})
         self.view = SettingsView(
             self, bento_context(self.theme, self), self.registry, self.draft, language=self.i18n.language,
-            renderers=renderers, on_save=window.save_settings_values,
+            pages=steps_product_pages(window), renderers=renderers, on_save=window.save_settings_values,
             on_close=self.request_close, initial=initial)
         self.view.pack(fill=tk.BOTH, expand=True)
         self._retheme_job: str | None = None

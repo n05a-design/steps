@@ -154,7 +154,6 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
 
     def test_dialogs_open_without_initial_content_overflow(self):
         from app.i18n import LocaleManager
-        from app.ui.ecosystem import show_portfolio
         from app.ui.main_window import StepsMainWindow
         from app.ui.session_controller import ProgressionSessionController
         from app.ui.theme import ThemeManager
@@ -176,7 +175,6 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             ("harmonic_map", win._on_open_harmonic_map),
             ("voice_lab", win._on_open_voice_leading_lab),
             ("reviewed_library", win._on_browse_reviewed_library),
-            ("portfolio_about", lambda: show_portfolio(win)),
         ):
             with self.subTest(dialog=name):
                 res = opener()
