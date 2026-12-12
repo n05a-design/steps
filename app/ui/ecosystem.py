@@ -76,6 +76,7 @@ class BentoViewport(tk.Frame):
         self.content.bind("<Configure>", lambda _event: self.canvas.configure(scrollregion=self.canvas.bbox(region)))
         self._wheel_tag = f"StepsViewportWheel:{self}"
         self.bind_class(self._wheel_tag, "<MouseWheel>", self._on_wheel)
+        self.bind_class(self._wheel_tag, "<FocusIn>", self._reveal_focus)
         self._has_precise_scroll = bool(self.tk.call("info", "commands", "tk::PreciseScrollDeltas"))
         if self._has_precise_scroll:
             self.bind_class(self._wheel_tag, "<TouchpadScroll>", self._on_precise_scroll)
@@ -90,6 +91,22 @@ class BentoViewport(tk.Frame):
     def _scroll(self, delta, unit="units"):
         self.canvas.yview_scroll(delta, unit)
         return "break"
+
+    def _reveal_focus(self, event):
+        widget = event.widget
+        if widget is not self.focus_get() or not widget.winfo_ismapped():
+            return
+        inset = self.canvas.winfo_pixels(self.canvas.cget("highlightthickness"))
+        viewport_bottom = self.canvas.winfo_height() - inset
+        top = widget.winfo_rooty() - self.canvas.winfo_rooty()
+        height = widget.winfo_height()
+        bottom = top + height
+        if height > viewport_bottom - inset and bottom > inset and top < viewport_bottom:
+            return  # A tall focused control is already partly visible.
+        if top < inset or top >= viewport_bottom:
+            self.canvas.yview_scroll(top - inset, "units")
+        elif bottom > viewport_bottom:
+            self.canvas.yview_scroll(bottom - viewport_bottom, "units")
 
     @staticmethod
     def _inner_scroll_owns(event, direction):
@@ -143,7 +160,7 @@ class BentoViewport(tk.Frame):
 
     def _unbind_scrolling(self, event):
         if event.widget is self:
-            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>", "<FocusIn>"):
                 self.unbind_class(self._wheel_tag, sequence)
             if self._has_precise_scroll:
                 self.unbind_class(self._wheel_tag, "<TouchpadScroll>")

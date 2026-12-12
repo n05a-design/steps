@@ -91,6 +91,83 @@ class GlideEcosystemDesktop(unittest.TestCase):
             self.assertEqual(main(list(arguments)), 0)
         return hosts[0]
 
+    def test_editor_clears_last_chord_inspection_and_localizes_the_empty_roll(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        window.workspace_host.nav_buttons["workspace"].invoke()
+        self.assertEqual(window.chord_entry.get(), "")
+        window.chord_entry.insert(0, "Cmaj7")
+        window.chord_entry.focus_force()
+        root.update()
+        self.assertIs(root.focus_get(), window.chord_entry)
+        window.chord_entry.event_generate("<Return>")
+        root.update()
+        self.assertTrue(window.chord_entry.selection_present())
+        self.assertIn("Cmaj7", window.editor_preview_title.cget("text"))
+        window._on_remove_chord()
+        root.update()
+        controller = window.controller
+        data = controller.session.state
+        revision = controller.revision
+        self.assertEqual(controller.session.chords, [])
+        self.assertIsNone(window.keyboard_dock.workbench.selected_index)
+        for language in ("de", "en"):
+            window._on_language_change(language)
+            root.update()
+            self.assertEqual(window.editor_preview_title.cget("text"), "")
+            self.assertIn(window.i18n.translate("timeline.empty"), [
+                window.timeline_roll.itemcget(item, "text")
+                for item in window.timeline_roll.find_all()
+                if window.timeline_roll.type(item) == "text"
+            ])
+            self.assertEqual(controller.session.state, data)
+            self.assertEqual(controller.revision, revision)
+            with patch("app.ui.main_window.messagebox.showinfo") as info, patch(
+                "app.ui.main_window.MidiExportOptionsDialog",
+            ) as export_dialog:
+                window.export_btn.invoke()
+            export_dialog.assert_not_called()
+            self.assertEqual(info.call_args.args[1], window.i18n.translate("midi.export.empty"))
+        window._on_undo()
+        self.assertEqual(controller.session.chords, ["Cmaj7"])
+        self.assertIn("Cmaj7", window.editor_preview_title.cget("text"))
+        self.assertEqual(window.keyboard_dock.workbench.selected_index, 0)
+
+    def test_chord_input_feedback_uses_active_language_and_preserves_notation(self):
+        host = self.open("--language", "en")
+        window, root = host.controller, host.root
+        window.workspace_host.nav_buttons["workspace"].invoke()
+        window.chord_entry.insert(0, "B")
+        window._on_add_chord()
+        window.chord_entry.delete(0, tk.END)
+        window.chord_entry.insert(0, "Bb")
+        window._on_add_chord()
+        controller = window.controller
+        midi_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        before = controller.export_midi(midi_dir / "reference.mid").read_bytes()
+        for notation, symbols in (("INT", ["B", "Bb"]), ("DE", ["H", "B"])):
+            controller.set_notation_convention(notation)
+            for language in ("de", "en"):
+                with self.subTest(notation=notation, language=language):
+                    revision = controller.revision
+                    project = controller.session.state
+                    window._on_language_change(language)
+                    root.update()
+                    self.assertEqual(controller.session.chords, symbols)
+                    self.assertTrue(window.editor_preview_title.cget("text").startswith(symbols[1] + " "))
+                    for draft, key in (("", "chord.input.required"), ("Cmaj7Cmaj7", "chord.invalid")):
+                        window.chord_entry.delete(0, tk.END)
+                        window.chord_entry.insert(0, draft)
+                        with patch("app.ui.main_window.messagebox.showerror") as error:
+                            window._on_add_chord()
+                        error.assert_not_called()
+                        self.assertEqual(window.editor_hint.cget("text"), window.i18n.translate(key))
+                        self.assertEqual(window.chord_entry.get(), draft)
+                    self.assertEqual(controller.revision, revision)
+                    self.assertEqual(controller.session.state, project)
+                    actual = controller.export_midi(midi_dir / f"{notation}-{language}.mid").read_bytes()
+                    self.assertEqual(actual, before)
+
     def test_guided_catalogue_filters_and_only_commits_on_add(self):
         host = self.open("--language", "en")
         window, root = host.controller, host.root
@@ -749,6 +826,7 @@ class GlideEcosystemDesktop(unittest.TestCase):
         root.update()
         self.assertTrue(window.tempo_entry.winfo_ismapped())
         window.editor_options_btn.invoke()
+        window.chord_entry.insert(0, "Cmaj7")
         window.add_btn.invoke()
         root.update()
         self.assertEqual(window.controller.session.chords, ["Cmaj7"])
@@ -1034,6 +1112,8 @@ class GlideEcosystemDesktop(unittest.TestCase):
                 window._on_language_change(language)
                 root.update()
                 self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"0 {words[1]} · "))
+                window.chord_entry.delete(0, tk.END)
+                window.chord_entry.insert(0, "Cmaj7")
                 window.add_btn.invoke()
                 self.assertTrue(window.subtitle_lbl.cget("text").startswith(f"1 {words[0]} · "))
                 window.add_btn.invoke()
