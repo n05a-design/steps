@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import tkinter as tk
+from tkinter import font as tkfont
 import unittest
 
 from app.ui import layout_policy
@@ -137,8 +138,19 @@ class SettingsFrameworkFindings(unittest.TestCase):
                 "placeholder": view._search_placeholder.winfo_x() - (title.winfo_x() + title.winfo_width()),
             }
             gap = min(gaps.values())
-            with known_defect(self, f"B: compact header gap ({language})"):
-                self.assertGreaterEqual(gap, 8, language)
+            title_font = tkfont.Font(root=root, font=title.cget("font"))
+            profile = (
+                root.tk.call("tk", "windowingsystem"), root.tk.call("info", "patchlevel"),
+                title_font.actual("family"), title_font.actual("size"), title_font.metrics("linespace"),
+            )
+            # Measured at 480 px on Windows 11 against the pinned checkpoint.
+            if profile == ("win32", "9.0.4", "Arial", 22, 34):
+                if language == "en":
+                    self.assertGreaterEqual(gap, 8, (language, profile, gaps))
+                    continue
+                self.assertGreaterEqual(gap, 0, (language, profile, gaps))
+            with known_defect(self, f"B: compact header gap ({language}, {profile})"):
+                self.assertGreaterEqual(gap, 8, (language, profile, gaps))
 
     def test_header_has_room_at_the_normal_minimum_width(self):
         for language in ("de", "en"):
