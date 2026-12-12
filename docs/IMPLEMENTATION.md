@@ -1,5 +1,7 @@
 # Implementierungsstand von STEPS
 
+**Desktop-Stand am 12.12.2026.** E12 bis E13-C.1 sind über PRs #324–#328 integriert. Der [technische Entwicklungsstand](roadmap/ROADMAP_AND_RESOURCE_PLAN.md#technischer-entwicklungsstand-am-12122026) enthält die Framework-Provenienz sowie CI- und Build-Nachweise. Der [E13-C.2-Kandidat](audit/2026-12-12/E13C2_MUSICAL_WORKFLOW_EVIDENCE.md) verbindet die Akkordinspektion über die Arbeitsbereiche hinweg und schützt Vorschauen beim Wechsel zwischen Arbeitsbereich und Projekt. Persönliche und externe Abnahmen bleiben offen.
+
 **Integrierte E11-Basis am 10.12.2026:** [`f3191b4`](https://github.com/n05a-design/steps/commit/f3191b4eff816f6de715ec924040b45db096e7df), `0.10.0-dev` / `0.10.0.dev0`, Glide Shell `0.13.3`, Bento `0.5.6`. Der Guided-Harmony-Follow-up in diesem Checkout gehört zu E10-E.2.
 Der [MVVE-Auditstand vom 27.–28.11.2026](audit/2026-11-27/MVVE_V2.md) (integriert über PR #272 auf `main` `c00c7aaea3ec72ad908d24b30338d84d39105413`) sowie der [System-Readiness- und KI-Evaluationsstand vom 29.11.2026](audit/2026-11-29/FINAL_SYSTEM_READINESS_REPORT.md) (Draft-PR #273) dokumentieren die fortlaufende Prüf- und Evaluationsinfrastruktur. Bassrolle und Generalbass aus deklarierten und erkannten Akkorden folgen demselben Keyboard-Vertrag. Ungültige Skalen- und Übungsobjekte werden frühzeitig abgewiesen. Technische Verifikation, empirische KI-Bewertung und musikalische Fachfreigabe bleiben strikt getrennt.
 
