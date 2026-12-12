@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import unittest
+import unittest.mock
+import tempfile
 
 from app.ui.keyboard_dock import ChordKeyboardDiagram, voicing_note_labels
 from app.ui.piano_roll import PianoRoll, TickViewport, elapsed_time_label, musical_position_label
@@ -71,6 +73,8 @@ class MusicalTimelineContracts(unittest.TestCase):
 
 class TkInstrumentVisualTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(unittest.mock.patch.dict(
+            os.environ, {"STEPS_DATA_DIR": self.enterContext(tempfile.TemporaryDirectory())}))
         if os.environ.get("STEPS_REQUIRE_DESKTOP_TK") == "1":
             require_tk = True
         else:
@@ -248,13 +252,18 @@ class TkInstrumentVisualTests(unittest.TestCase):
                 self.assertIs(window.keyboard_dock, dock)
                 self.assertTrue(dock.winfo_exists())
 
-        window._on_open_appearance_dialog()
+        window._show_workspace("guided")
+        history_before = list(window.controller.session.chords)
+        window.open_settings("appearance")
         self.root.update()
+        self.assertEqual(window.workspace_host.current, "settings")
+        self.assertIs(window.keyboard_dock, dock)
         self.assertTrue(dock.winfo_exists())
-        self.assertIsNotNone(self.root.grab_current())
-
-        self.root.grab_current().event_generate("<Escape>")
+        self.assertEqual(dock.winfo_width(), self.root.winfo_width())
+        window.close_settings()
         self.root.update()
+        self.assertEqual(window.workspace_host.current, "guided")
+        self.assertEqual(list(window.controller.session.chords), history_before)
         self.root.geometry("860x600")
         self.root.update()
         self.assertEqual(dock.winfo_width(), self.root.winfo_width())
