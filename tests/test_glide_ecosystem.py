@@ -1032,6 +1032,96 @@ class GlideEcosystemDesktop(unittest.TestCase):
 
         self.assertEqual(before_export.read_bytes(), after_export.read_bytes())
 
+    def test_long_project_keeps_events_and_midi_through_workspace_cycles_and_reopen(self):
+        host = self.open("--workspace", "--language", "en", "--theme", "dark")
+        window, root = host.controller, host.root
+        controller, workspaces = window.controller, window.workspace_host
+        session = controller.session
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        path = directory / "long.stepsproj"
+        export = directory / "long.mid"
+        chords = ["Cmaj7", "Am7", "Dm7", "G7"] * 6
+        for chord in chords:
+            controller.add_chord(chord)
+        controller.set_context("C", False, 96, (3, 4))
+        controller.set_chord_event_timing(0, 0, 2100)
+        controller.set_chord_event_timing(12, 12 * 1920 + 120, 721)
+        controller.set_chord_event_timing(23, 23 * 1920, 960)
+        window._refresh_all(selected_index=12)
+        window._on_chord_event_edit("split")
+        window._on_move_chord(1)
+        edited = session.state
+        window._on_undo()
+        window._on_redo()
+        self.assertEqual(session.state, edited)
+        self.assertEqual(session.chords.count("Cmaj7"), 7)
+        self.assertEqual(session.get_chord_event_timing(14), (12 * 1920 + 480, 361))
+
+        with patch("app.ui.main_window.filedialog.asksaveasfilename", return_value=str(path)):
+            self.assertTrue(window._on_save_project())
+        original = json.loads(path.read_text(encoding="utf-8"))
+        original["metadata"].pop("modified_at")
+
+        def midi_outputs():
+            self.assertIn("ROOTLESS", controller.midi_voicing_failures())
+            return {
+                (layout, format_): controller.export_midi(
+                    export, voicing_type=layout, smf_format=format_,
+                ).read_bytes()
+                for layout, format_ in (("CLOSE", 0), ("CLOSE", 1), ("DROP2", 1))
+            }
+
+        def resources():
+            return (
+                len(root.tk.call("image", "names")),
+                len(root.tk.call("after", "info")),
+                tuple(controller._listeners),
+                tuple(controller._preview_listeners),
+            )
+
+        def switch_workspaces():
+            for name in ("guided", "harmony", "workspace"):
+                workspaces.nav_buttons[name].invoke()
+                root.update()
+
+        midi = midi_outputs()
+        revision = controller.revision
+        before_history = (session.can_undo, session.can_redo)
+        dock = window.keyboard_dock
+        switch_workspaces()
+        baseline = resources()
+        for language, theme in (("de", "light"), ("en", "dark")):
+            window._on_language_change(language)
+            window.apply_theme(theme)
+            window.open_settings("about")
+            root.update()
+            window.close_settings()
+            switch_workspaces()
+            self.assertIs(window.keyboard_dock, dock)
+            self.assertEqual(window.chord_listbox.curselection(), (14,))
+            low, high = window.chord_listbox.yview()
+            self.assertLessEqual(low, 14 / len(session.chords))
+            self.assertGreater(high, 14 / len(session.chords))
+            self.assertTrue(window.timeline_roll.find_withtag("event:14"))
+        self.assertEqual(resources(), baseline)
+        self.assertEqual(controller.revision, revision)
+        self.assertEqual(session.state, edited)
+        self.assertFalse(session.is_dirty)
+        self.assertEqual((session.can_undo, session.can_redo), before_history)
+        self.assertEqual(midi_outputs(), midi)
+
+        self.assertTrue(window._on_new_project())
+        self.assertIsNone(dock.preview_symbol)
+        with patch("app.ui.main_window.filedialog.askopenfilename", return_value=str(path)):
+            self.assertTrue(window._on_open_project())
+        self.assertEqual(session.state, edited)
+        self.assertFalse(session.is_dirty)
+        self.assertEqual(midi_outputs(), midi)
+        self.assertTrue(window._on_save_project())
+        reopened = json.loads(path.read_text(encoding="utf-8"))
+        reopened["metadata"].pop("modified_at")
+        self.assertEqual(reopened, original)
+
     def test_default_home_routes_to_composition_and_uses_shared_breakpoints(self):
         host = self.open("--language", "en")
         window = host.controller

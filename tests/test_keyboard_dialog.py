@@ -5,15 +5,18 @@ STEPS_REQUIRE_DESKTOP_TK=1 makes the missing display a failure.
 """
 
 import ast
+from dataclasses import replace
 import os
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from app.i18n import LocaleManager
 from app.ui.keyboard_dialog import describe_workbench
 from app.ui.keyboard_view import readable_text
 from app.ui.session_controller import ProgressionSessionController
 from src.steps.keyboard import KeyboardMode, KeyboardWorkbench, KeyState
+from src.steps.keyboard.state import KeyboardLayers, build_view_model
 from src.steps.progression.session import ProgressionSession
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -303,6 +306,34 @@ class TestKeyboardDialogTk(unittest.TestCase):
             self.root.update()
         self.assertEqual(canvas.layout_count, settled)  # no Configure feedback loop
         self.assertEqual(self.errors, [])
+
+    def test_keyboard_repaints_only_changed_keys_and_repaints_theme_changes(self):
+        dialog = self.make_dialog()
+        canvas = dialog.keyboard
+        self.root.update()
+        model = canvas.model
+        plain = build_view_model(model.viewport, KeyboardLayers(), "INT")
+        note = plain.keys[0].midi
+        pressed = build_view_model(model.viewport, KeyboardLayers(pressed=frozenset({note})), "INT")
+        canvas.set_model(plain)
+        item = canvas.item_ids(note)["rect"]
+        original_fill = canvas.itemcget(item, "fill")
+        with patch.object(canvas, "_paint_key", wraps=canvas._paint_key) as paint_key:
+            updated_title = replace(plain, title="Current context")
+            canvas.set_model(updated_title)
+            self.assertIs(canvas.model, updated_title)
+            paint_key.assert_not_called()
+            canvas.set_model(pressed)
+            paint_key.assert_called_once()
+            self.assertNotEqual(canvas.itemcget(item, "fill"), original_fill)
+            paint_key.reset_mock()
+            canvas.set_colors(replace(canvas._colors, border_focus="#0000ff"))
+            self.assertEqual(canvas.itemcget(item, "fill"), "#0000ff")
+            self.assertEqual(paint_key.call_count, len(pressed.keys))
+            paint_key.reset_mock()
+            canvas.set_model(plain)
+            paint_key.assert_called_once()
+            self.assertEqual(canvas.itemcget(item, "fill"), original_fill)
 
     def test_controller_changes_refresh_open_dialog(self):
         dialog = self.make_dialog()

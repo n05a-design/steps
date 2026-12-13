@@ -151,7 +151,7 @@ class ProductPageTests(unittest.TestCase):
 
     def test_navigation_pages_and_licence_do_not_change_exported_music(self):
         """Reference progression: MIDI bytes are identical; the project is identical as a parsed document, apart from the
-        three metadata fields a save stamps afresh (project_id, created_at, modified_at)."""
+        modification timestamp."""
         import tempfile
         from pathlib import Path
 
@@ -165,14 +165,9 @@ class ProductPageTests(unittest.TestCase):
         def snapshot(name):
             midi = controller.export_midi(out / f"{name}.mid")
             project = controller.save(out / f"{name}.stepsproj")
-            # Structured comparison: only the three metadata fields a save stamps afresh are
-            # set aside (and must be present); every other key and value is compared exactly.
+            # Compare project identity, creation date and all musical data.
             document = json.loads(project.read_text(encoding="utf-8"))
-            volatile = {}
-            volatile["project_id"] = document.pop("project_id")
-            volatile["created_at"] = document["metadata"].pop("created_at")
-            volatile["modified_at"] = document["metadata"].pop("modified_at")
-            self.assertTrue(all(isinstance(value, str) and value for value in volatile.values()), volatile)
+            self.assertTrue(document["metadata"].pop("modified_at"))
             return midi.read_bytes(), document
 
         baseline = snapshot("a")

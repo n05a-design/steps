@@ -20,6 +20,7 @@ User Workflow Tested:
   10. UI Controller observable event listeners triggered on actions
 """
 
+import json
 import shutil
 import tempfile
 import unittest
@@ -43,6 +44,24 @@ class TestVerticalSliceProgression(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_repeated_saves_preserve_new_project_identity_and_recovery(self):
+        session = ProgressionSession(initial_chords=["Cmaj7", "Am7", "Dm7", "G7"])
+        session.save_to_file(self.project_file)
+        first = json.loads(self.project_file.read_text(encoding="utf-8"))
+        session.set_chord(0, "Cmaj7/E")
+        session.save_to_file(self.project_file)
+        second = json.loads(self.project_file.read_text(encoding="utf-8"))
+        self.assertEqual(second["project_id"], first["project_id"])
+        self.assertEqual(second["metadata"]["created_at"], first["metadata"]["created_at"])
+
+        # A readable but musically invalid primary file must accept its own backup.
+        second["tracks"][0]["events"][0]["payload"] = "invalid chord"
+        self.project_file.write_text(json.dumps(second), encoding="utf-8")
+        session.load_from_file(self.project_file)
+        self.assertTrue(session.last_load_recovered_from_backup)
+        self.assertEqual(session.chords, ["Cmaj7", "Am7", "Dm7", "G7"])
+        self.assertFalse(session.is_dirty)
 
     def test_duplicate_copies_written_symbol_and_duration_without_shifting_overlap(self):
         session = ProgressionSession(initial_chords=["Bmaj7", "H"], convention="DE")
