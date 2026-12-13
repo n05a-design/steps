@@ -1,0 +1,16 @@
+{
+  "status": "NOT_RUN",
+  "planning_reference_sha": "df11e5a968b03cccaa2f3fa389f4faedfe21fc02",
+  "audit_baseline_sha": null,
+  "owner_freeze_evidence": null,
+  "release_scope_evidence": null,
+  "tree_sha": null,
+  "product_version": null,
+  "package_versions": {},
+  "open_pr_snapshot": null,
+  "toolchain": [],
+  "platform_matrix": [],
+  "artifact_digests": [],
+  "first_pass_assignments": [],
+  "run_evidence": []
+}

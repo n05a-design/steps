@@ -35,7 +35,7 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 - **Quellen:** [Issue #149](https://github.com/n05a-design/steps/issues/149); [implementation status](../IMPLEMENTATION.md); [roadmap](../roadmap/ROADMAP_AND_RESOURCE_PLAN.md)
 - **Fortschritt 2026-11-21:** The roadmap, implementation status, 1.0 readiness matrix and project overview are synchronized to `3a5db64` (875 tests). A relative Markdown link check now runs in CI. GitHub epics and release labels are tracked under OA-0041.
 - **Fortschritt 2026-12-07:** E11-B2/B4 und TC-00 sind mit [#303](https://github.com/n05a-design/steps/pull/303) auf [`ab0c815`](https://github.com/n05a-design/steps/commit/ab0c81523329409760222449bddf8992a09c7e2a) integriert. Die kanonischen Implementierungs- und Roadmap-Einträge führen die technische Integration und die ausstehende fachliche Abnahme getrennt. Das übrige Epic #149 bleibt offen.
-- **Nächster Nachweis (13.12.2026):** Main `4cd4518` mit [#330](https://github.com/n05a-design/steps/pull/330) ist abgeglichen. Der Owner prüft die Statusflächen im finalen Head von [#331](https://github.com/n05a-design/steps/pull/331) und dokumentiert die versionsgebundene Merge-Entscheidung im PR. Bis dahin bleibt E13-E ein Kandidat.
+- **Nächster Nachweis (13.12.2026):** E13-E ist laut GitHub über [#331](https://github.com/n05a-design/steps/pull/331) in main `df11e5a` integriert. Der Merge belegt die Integration. Die Abnahmekriterien und offenen Owner-Nachweise gelten weiter.
 - **Abnahmekriterien:** Current public claims and linked GitHub status agree with observed evidence; stale issue notes are either corrected or explicitly retained as history; required owner actions remain open until approved.
 
 ### OA-0037: Close knowledge-base provenance and review gaps
@@ -81,3 +81,10 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 - **Beschreibung:** On 2026-12-09 the effective rules endpoint for `main` returned active Copilot code review (ruleset 26983173). No required status checks or code-owner approvals were listed in that response. The repository contract governs agents independently of GitHub enforcement.
 - **Quellen:** `gh api repos/n05a-design/steps/rules/branches/main`; [CODEOWNERS](../../.github/CODEOWNERS); [review matrix](../governance/CONTINUOUS_MAINTENANCE.md#review-and-authorization).
 - **Abnahmekriterien:** The owner records the intended required checks, PR and review settings, including any code-owner requirements. An authorized administrator verifies the effective settings and evidence for the desired PR-only merge path. Check that the selected GitHub configuration supports the intended low-risk route while preserving required human gates. If it imposes a stricter rule on a PR, that rule governs the merge.
+
+### OA-0043: Independent Pre-Release Deep Audit
+- **Kategorie:** Release qualification · **Status:** `OPEN` · **Ursprung:** EXPLICIT
+- **Beschreibung:** Proposed technical quality gate after E13-E and feature freeze, before human acceptance.
+- **Quellen:** [Audit charter](../audit/pre-release/00_AUDIT_CHARTER.md), [scope and cases](../audit/pre-release/02_AUDIT_SCOPE.md), [E13-E merge](https://github.com/n05a-design/steps/pull/331).
+- **Nächster Nachweis (13.12.2026):** Owner confirmation of the gate, release scope and feature freeze. Record the frozen SHA, test matrix and independent reviewers in run evidence. Audit execution is `NOT_RUN`.
+- **Abnahmekriterien:** Two independent first-pass records, traceable evidence for all mandatory domains and cases, zero open P0/P1, documented P2 decisions, independent full candidate retest, and human acceptance handover with pending approvals identified.
