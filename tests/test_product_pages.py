@@ -88,6 +88,31 @@ class ProductPageTests(unittest.TestCase):
         for card in portfolio.cards.values():
             self.assertTrue(card.has_logo)
 
+    def test_product_page_destruction_releases_its_native_logos(self):
+        window, root = self.open()
+
+        def image_names():
+            return set(root.tk.call("image", "names"))
+
+        for _ in range(2):
+            before = image_names()
+            panel = self.page(window, root, "about")
+            about = next(w for w in descendants(panel) if isinstance(w, ProductAboutView))
+            hero = str(about.hero_logo_image)
+            self.assertIn(hero, image_names() - before)
+
+            panel.select("ecosystem")
+            root.update()
+            self.assertNotIn(hero, image_names())
+            portfolio = next(w for w in descendants(panel) if isinstance(w, PortfolioView))
+            logos = {str(card.logo_image) for card in portfolio.cards.values()}
+            self.assertTrue(logos)
+            self.assertLessEqual(logos, image_names() - before)
+
+            panel.request_close()
+            root.update()
+            self.assertEqual(image_names(), before)
+
     def test_licence_page_shows_the_free_state_without_locks_or_actions(self):
         window, root = self.open()
         panel = self.page(window, root, "license")
