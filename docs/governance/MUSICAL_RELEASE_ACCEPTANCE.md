@@ -19,6 +19,8 @@ Each musical release area has an executable gate for its deterministic behavior 
 
 The existing [knowledge benchmark](../../knowledge/benchmark/README.md) retains its case IDs and criteria. Release gates classify every benchmark case. This checks the declared cases for the selected area. Product-wide releases require `all` along with the other repository release gates.
 
+The E13-E baseline report on `4cd4518` returned READY for `theory-core` and `midi-export`. Ten other areas remain blocked by independent review or pending approved knowledge. See the [qualification record](../audit/2026-12-13/E13E_INTEGRATED_QUALIFICATION.md) for the revision and the technical evidence available to reviewers. Generate the canonical templates on the stabilized review candidate.
+
 ## Run and enforce the gate
 
 ```sh
