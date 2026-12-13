@@ -124,13 +124,17 @@ class PianoKeyboardCanvas(tk.Canvas):
         self._paint()
 
     def set_show_badges(self, show: bool) -> None:
-        self._show_badges = show
-        self._paint()
+        if show != self._show_badges:
+            self._show_badges = show
+            self._paint()
 
     def set_model(self, model: KeyboardViewModel) -> None:
+        previous = self._model
         self._model = model
-        self._ensure_layout()
-        self._paint()
+        if self._ensure_layout() or previous is None:
+            self._paint()
+        elif previous.keys != model.keys:
+            self._paint({visual.midi: visual for visual in previous.keys})
 
     def key_at(self, x: int, y: int) -> Optional[int]:
         """Topmost key under the pointer (raised keys are drawn above natural keys)."""
@@ -203,13 +207,13 @@ class PianoKeyboardCanvas(tk.Canvas):
             self._items[key.midi] = {"rect": rect, "ring": ring, "marker": marker, "badge": badge, "label": label}
 
     # -- painting -----------------------------------------------------------------
-    def _paint(self) -> None:
+    def _paint(self, previous: dict[int, KeyVisual] | None = None) -> None:
         if self._model is None:
             return
         colors = self._colors
         for visual in self._model.keys:
             items = self._items.get(visual.midi)
-            if items is None:
+            if items is None or (previous is not None and visual == previous.get(visual.midi)):
                 continue
             self._paint_key(visual, items, colors)
 

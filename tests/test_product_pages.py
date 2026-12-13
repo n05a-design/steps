@@ -88,6 +88,31 @@ class ProductPageTests(unittest.TestCase):
         for card in portfolio.cards.values():
             self.assertTrue(card.has_logo)
 
+    def test_product_page_destruction_releases_its_native_logos(self):
+        window, root = self.open()
+
+        def image_names():
+            return set(root.tk.call("image", "names"))
+
+        for _ in range(2):
+            before = image_names()
+            panel = self.page(window, root, "about")
+            about = next(w for w in descendants(panel) if isinstance(w, ProductAboutView))
+            hero = str(about.hero_logo_image)
+            self.assertIn(hero, image_names() - before)
+
+            panel.select("ecosystem")
+            root.update()
+            self.assertNotIn(hero, image_names())
+            portfolio = next(w for w in descendants(panel) if isinstance(w, PortfolioView))
+            logos = {str(card.logo_image) for card in portfolio.cards.values()}
+            self.assertTrue(logos)
+            self.assertLessEqual(logos, image_names() - before)
+
+            panel.request_close()
+            root.update()
+            self.assertEqual(image_names(), before)
+
     def test_licence_page_shows_the_free_state_without_locks_or_actions(self):
         window, root = self.open()
         panel = self.page(window, root, "license")
@@ -151,7 +176,7 @@ class ProductPageTests(unittest.TestCase):
 
     def test_navigation_pages_and_licence_do_not_change_exported_music(self):
         """Reference progression: MIDI bytes are identical; the project is identical as a parsed document, apart from the
-        three metadata fields a save stamps afresh (project_id, created_at, modified_at)."""
+        modification timestamp."""
         import tempfile
         from pathlib import Path
 
@@ -165,14 +190,9 @@ class ProductPageTests(unittest.TestCase):
         def snapshot(name):
             midi = controller.export_midi(out / f"{name}.mid")
             project = controller.save(out / f"{name}.stepsproj")
-            # Structured comparison: only the three metadata fields a save stamps afresh are
-            # set aside (and must be present); every other key and value is compared exactly.
+            # Compare project identity, creation date and all musical data.
             document = json.loads(project.read_text(encoding="utf-8"))
-            volatile = {}
-            volatile["project_id"] = document.pop("project_id")
-            volatile["created_at"] = document["metadata"].pop("created_at")
-            volatile["modified_at"] = document["metadata"].pop("modified_at")
-            self.assertTrue(all(isinstance(value, str) and value for value in volatile.values()), volatile)
+            self.assertTrue(document["metadata"].pop("modified_at"))
             return midi.read_bytes(), document
 
         baseline = snapshot("a")

@@ -35,6 +35,7 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 - **Quellen:** [Issue #149](https://github.com/n05a-design/steps/issues/149); [implementation status](../IMPLEMENTATION.md); [roadmap](../roadmap/ROADMAP_AND_RESOURCE_PLAN.md)
 - **Fortschritt 2026-11-21:** The roadmap, implementation status, 1.0 readiness matrix and project overview are synchronized to `3a5db64` (875 tests). A relative Markdown link check now runs in CI. GitHub epics and release labels are tracked under OA-0041.
 - **Fortschritt 2026-12-07:** E11-B2/B4 und TC-00 sind mit [#303](https://github.com/n05a-design/steps/pull/303) auf [`ab0c815`](https://github.com/n05a-design/steps/commit/ab0c81523329409760222449bddf8992a09c7e2a) integriert. Die kanonischen Implementierungs- und Roadmap-Einträge führen die technische Integration und die ausstehende fachliche Abnahme getrennt. Das übrige Epic #149 bleibt offen.
+- **Nächster Nachweis (13.12.2026):** Main `4cd4518` mit [#330](https://github.com/n05a-design/steps/pull/330) ist abgeglichen. Der Owner prüft die Statusflächen im finalen Head von [#331](https://github.com/n05a-design/steps/pull/331) und dokumentiert die versionsgebundene Merge-Entscheidung im PR. Bis dahin bleibt E13-E ein Kandidat.
 - **Abnahmekriterien:** Current public claims and linked GitHub status agree with observed evidence; stale issue notes are either corrected or explicitly retained as history; required owner actions remain open until approved.
 
 ### OA-0037: Close knowledge-base provenance and review gaps
@@ -43,6 +44,7 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 - **Fortschritt 2026-12-04:** E10-F records a verified, link-only Hutchinson source and adds `CLAIM-067`–`CLAIM-069` as `REVIEW_REQUIRED`; candidate Dark Harmony Golden Cases remain outside the canonical master. `CLAIM-016` is unchanged. Independent music review, product/owner review, and publication approval remain outstanding.
 - **Fortschritt 2026-12-05:** The E11-B8 review package adds link-only sources `SRC-0053`–`SRC-0058`, `CLAIM-070`–`CLAIM-075` as `REVIEW_REQUIRED`, 14 Golden Case candidates outside the master, and six findings for the music reviewer. `CLAIM-016` and `CLAIM-067`–`CLAIM-069` remain locked.
 - **Quellen:** [Issue #150](https://github.com/n05a-design/steps/issues/150); [open research gaps](../../research/gaps/OPEN_GAPS.md)
+- **Nächster Nachweis (13.12.2026):** Die zuständigen Fachprüfer verwenden je offenem Bereich die [kanonische Review-Vorlage](../governance/MUSICAL_RELEASE_ACCEPTANCE.md#record-independent-musical-evidence) am stabilisierten Kandidaten. Review und Quellenlocator gehören in revisionsgebundene Evidenz. Ausstehende Inhalte und Fachurteile bleiben offen.
 - **Abnahmekriterien:** Each published claim has an allowed source, locator, scope, and recorded review state; pending cases are not promoted to pass without evidence and required human review.
 
 ### OA-0038: Complete desktop MVP acceptance
@@ -50,18 +52,21 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 - **Beschreibung:** Continue the desktop workflow toward owner-approved MVP acceptance. The [native widget workflow](../../tests/native_ui/README.md) now covers the library, recommendations, style preview/application, MIDI options and save/reopen. The local macOS development bundle has a reproducible build recipe. Reproducible DAW fixtures and a manual import protocol exist (PR #240), and the local macOS bundle build is logged (PR #262). The 875-test pass at `main` `3a5db64` and ADR-017 export checks do not replace independent DAW, native accessibility, platform, installer, or user acceptance.
 - **Quellen:** [Issue #151](https://github.com/n05a-design/steps/issues/151); [1.0 readiness contract](../product/V1.0.0_PRODUCT_CONTRACT.md); [handover audit](../handover/MASTER_UEBERGABE_2026-11-19.md)
 - **Fortschritt 2026-12-10:** Die [integrierte E11-Basis und der Folgeumfang E10-E.2](../IMPLEMENTATION.md#e11-abschluss-und-tc-00) führen technische CI, vorhandene Abnahmepakete und offene persönliche sowie unabhängige Prüfungen getrennt. OA-0036, OA-0037 und OA-0039 bleiben für ihre jeweiligen Abnahmen offen.
+- **Nächster Nachweis (13.12.2026):** G8 und G11 aus der [Guided-Checkliste](../audit/2026-12-10/E11_GUIDED_OWNER_ACCEPTANCE_CHECKLIST.md) ausführen. Source-SHA, Paket-SHA-256, Plattform, Skalierung, Sprache, Theme und Beobachtung protokollieren. Die bestehenden [DAW-Fixtures](../quality/MIDI_DAW_MANUAL_PROTOCOL.md) in zwei unabhängigen Anwendungen prüfen. Persönlicher und externer Status bleiben offen.
 - **Abnahmekriterien:** Required human and platform checks are recorded for the approved scope; DAW imports are verified independently; owner decisions and release boundaries remain explicit.
 
 ### OA-0039: Complete independent localization acceptance
 - **Kategorie:** Lokalisierung / Accessibility · **Status:** `OPEN` · **Ursprung:** EXPLICIT
 - **Beschreibung:** Complete independent English/German translation and native accessibility/platform review. The recommendation presentation is covered in all four UI-language and notation combinations. Independent translation and accessibility reviewers still need to assess the visible workflow.
 - **Quellen:** [Issue #154](https://github.com/n05a-design/steps/issues/154); [internationalization contract](../engineering/INTERNATIONALIZATION.md)
+- **Nächster Nachweis (13.12.2026):** Unabhängige Prüfer erfassen EN/DE-Fachtexte, dynamische Statuszeilen, native Dialoge, sichtbaren Tastaturfokus, Screenreader, Skalierung und Kontrast am identifizierten Paket. Projekt- und MIDI-Daten bleiben bei UI-Sprachwechsel stabil. Abweichungen mit Locale, Notation, Theme, OS und Szenario an [#154](https://github.com/n05a-design/steps/issues/154) zuordnen.
 - **Abnahmekriterien:** Translation review and supported-platform/accessibility acceptance are recorded separately from automated test status; UI language remains independent of `INT`/`DE` notation.
 
 ### OA-0040: Verify OneDrive cloud synchronization
 - **Kategorie:** Projektablage / Owner action · **Status:** `OWNER_DECISION_REQUIRED` · **Ursprung:** EXPLICIT
 - **Beschreibung:** Confirm through the OneDrive client or another authoritative sync indicator that the approved project workspace and pushed branch have completed cloud synchronization. A local path under OneDrive is placement evidence only.
 - **Quellen:** [handover audit](../handover/MASTER_UEBERGABE_2026-11-19.md); current project worktree is under the configured OneDrive project tree.
+- **Nächster Nachweis (13.12.2026):** Den E13-E-Ordner anhand des lokalen Inventars und `SHA256SUMS` auf einer unabhängig zugänglichen OneDrive-Kopie bestätigen und Sync-Konflikte dokumentieren. Lokal verifizierte Dateien belegen die Cloud-Kopie erst nach diesem Abgleich.
 - **Abnahmekriterien:** Record the verified sync result and any pending/conflict state without copying or deleting files to force synchronization.
 
 ### OA-0041: Align GitHub labels and epics with the repository state

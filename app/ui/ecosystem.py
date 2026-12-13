@@ -13,7 +13,7 @@ from glide_bento import (
 from glide_bento.charts import BentoTable
 from glide_bento.data import series
 from glide_bento.license_view import LicenseView
-from glide_bento.marketing import CatalogLogoProvider, PortfolioView, ProductAboutView, default_texts
+from glide_bento.marketing import DEFAULT_LOGO_SIZE, CatalogLogoProvider, PortfolioView, ProductAboutView, default_texts
 from glide_bento.settings_view import product_pages
 from glide_bento.showcase import bento_entries
 from glide_shell import action_picker
@@ -407,15 +407,45 @@ def steps_product_pages(window) -> dict:
     catalog = ecosystem_catalog()
     app_info = AppInfo(product_id="steps", name="STEPS", version=__version__, status="development")
 
-    def about_page(parent, context, language):
+    def product_page(parent, context, language, category, options, size):
+        provider = CatalogLogoProvider(parent, catalog=catalog, size=size)
+        images = {}
+
+        def load_logo(product):
+            image = provider(product)
+            if image is not None:
+                images[str(image)] = image
+            return image
+
+        def release_logos():
+            # Destroyed page widgets can retain PhotoImage wrappers until Python GC.
+            if images:
+                parent.tk.call("image", "delete", *images)
+            images.clear()
+            provider.clear()
+
         pages = product_pages(catalog, "steps", app_info, on_link=webbrowser.open,
-                              about=_about_options(window, language))
-        return pages["about"](parent, context, language)
+                              **{category: {**options, "logo_provider": load_logo}})
+        try:
+            page = pages[category](parent, context, language)
+        except Exception:
+            release_logos()
+            raise
+
+        def on_destroy(event):
+            if event.widget is page:
+                release_logos()
+
+        page.bind("<Destroy>", on_destroy, add="+")
+        return page
+
+    def about_page(parent, context, language):
+        options = _about_options(window, language)
+        return product_page(parent, context, language, "about", options, options["hero_logo_size"])
 
     def ecosystem_page(parent, context, language):
         options = {"texts": _about_options(window, language)["texts"]}
-        pages = product_pages(catalog, "steps", app_info, on_link=webbrowser.open, ecosystem=options)
-        return pages["ecosystem"](parent, context, language)
+        return product_page(parent, context, language, "ecosystem", options, DEFAULT_LOGO_SIZE)
 
     pages = {"about": about_page}
     if catalog.products():

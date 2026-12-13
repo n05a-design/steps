@@ -1055,6 +1055,7 @@ class ProgressionSession:
         chord_track["events"] = events
         proj.tracks = tracks
         saved = save_project(proj, file_path)
+        self._project_template = proj
         self._undo_stack.mark_clean()
         return saved
 
