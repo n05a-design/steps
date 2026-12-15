@@ -399,6 +399,7 @@ class TestLocaleManager(unittest.TestCase):
 
             window._localize_widgets()
             self.assertEqual(window.title_lbl.options["text"], "WORKSPACE")
+            self.assertEqual(window.file_menu.entries[1]["label"], "Open")
             window._on_language_change("de")
 
             self.assertEqual(window.title_lbl.options["text"], "ARBEITSBEREICH")
@@ -422,7 +423,7 @@ class TestLocaleManager(unittest.TestCase):
             self.assertEqual(window.undo_btn.options["text"], "Rückgängig")
             self.assertEqual(window.redo_btn.options["text"], "Wiederholen")
             self.assertEqual(window.file_menu.entries[0]["label"], "Neu")
-            self.assertEqual(window.file_menu.entries[1]["label"], "Öffnen…")
+            self.assertEqual(window.file_menu.entries[1]["label"], "Öffnen")
             self.assertEqual(window.chord_menu.entries[0]["label"], "Akkordereignis duplizieren")
             self.assertEqual(window.chord_menu.entries[1]["label"], "Akkordereignis in der Mitte teilen")
             self.assertEqual(

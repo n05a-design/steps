@@ -24,3 +24,13 @@ Bei UI-Arbeit die Skills [Design](.agents/skills/design-richtlinien/SKILL.md),
 [Shell](.agents/skills/glide-shell/SKILL.md) und [Bento](.agents/skills/glide-bento/SKILL.md)
 anwenden. Für Daten- und Skill-Verträge gilt [Glide-Aufbau](.agents/skills/glide-aufbau/SKILL.md).
 Die musikalische Schicht bleibt frei von Tk und den beiden Frameworks.
+
+
+### Owner-Nachtrag 15.12.2026 – sichtbare Aktionstexte
+
+Statische sichtbare Button-, Menü- und Dialogbeschriftungen enden nicht mit `...` oder `…`.
+Aktionen klar benennen, auch wenn sie ein weiteres Fenster öffnen. Das gilt für Deutsch
+und Englisch in Glide, Chess & Chains und STEPS. Ein eigenständiges Mehr-Symbol,
+semantische Auslassungen in Inhalten, Benutzerdaten und tatsächlich notwendige dynamische
+Textkürzung sind keine Aktionssuffixe und werden nicht pauschal ersetzt. Frühere Beispiele
+mit Aktionssuffix sind insoweit durch diese Owner-Klarstellung abgelöst.
