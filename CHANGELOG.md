@@ -260,3 +260,7 @@
 - Historische Wissensbibliothek wird als Legacy-Facharchiv abgegrenzt.
 
 > Dieser Abschnitt dokumentiert die frühere Strukturvorbereitung.
+
+## D104 host-only development slice (2026-12-15)
+
+Host DE/EN action copy and owner clarification; existing main Shell 0.17.0 / Bento 0.8.0 and standards pin retained. Shared D104 Shell 0.19.1 / Bento 0.10.1 and standards migration remain pending qualified upstream checkpoint and owner merge. No native UI, release or cloud-sync acceptance is claimed. AI-assisted; human review required.
