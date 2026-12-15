@@ -1072,12 +1072,16 @@ class GlideEcosystemDesktop(unittest.TestCase):
             }
 
         def resources():
+            names = set(map(str, root.tk.call("image", "names")))
+            # Tk 9 caches native check/radio indicators by size and palette.
+            # Only these toolkit-owned images may be populated on first use.
+            indicators = {name for name in names if name.startswith("::tk::icons::indicator")}
             return (
-                len(root.tk.call("image", "names")),
+                len(names - indicators),
                 len(root.tk.call("after", "info")),
                 tuple(controller._listeners),
                 tuple(controller._preview_listeners),
-            )
+            ), indicators
 
         def switch_workspaces():
             for name in ("guided", "harmony", "workspace"):
@@ -1089,21 +1093,37 @@ class GlideEcosystemDesktop(unittest.TestCase):
         before_history = (session.can_undo, session.can_redo)
         dock = window.keyboard_dock
         switch_workspaces()
-        baseline = resources()
-        for language, theme in (("de", "light"), ("en", "dark")):
-            window._on_language_change(language)
-            window.apply_theme(theme)
-            window.open_settings("about")
-            root.update()
-            window.close_settings()
-            switch_workspaces()
-            self.assertIs(window.keyboard_dock, dock)
-            self.assertEqual(window.chord_listbox.curselection(), (14,))
-            low, high = window.chord_listbox.yview()
-            self.assertLessEqual(low, 14 / len(session.chords))
-            self.assertGreater(high, 14 / len(session.chords))
-            self.assertTrue(window.timeline_roll.find_withtag("event:14"))
-        self.assertEqual(resources(), baseline)
+        baseline, initial_indicators = resources()
+        warmed_indicators = None
+        # The first complete light/dark cycle may populate the native cache.
+        # Two identical cycles must then reuse it without further growth.
+        for cycle in range(3):
+            for language, theme in (("de", "light"), ("en", "dark")):
+                window._on_language_change(language)
+                window.apply_theme(theme)
+                window.open_settings("about")
+                root.update()
+                window.close_settings()
+                switch_workspaces()
+                self.assertIs(window.keyboard_dock, dock)
+                self.assertEqual(window.chord_listbox.curselection(), (14,))
+                low, high = window.chord_listbox.yview()
+                self.assertLessEqual(low, 14 / len(session.chords))
+                self.assertGreater(high, 14 / len(session.chords))
+                self.assertTrue(window.timeline_roll.find_withtag("event:14"))
+            current, indicators = resources()
+            self.assertEqual(current, baseline, f"Application resources after cycle {cycle + 1}")
+            if warmed_indicators is None:
+                warmed_indicators = indicators
+                print("TK_INDICATOR_CACHE_WARMUP", sorted(indicators - initial_indicators))
+            else:
+                self.assertEqual(indicators, warmed_indicators,
+                                 f"Native indicator cache changed after cycle {cycle + 1}")
+            self.assertEqual(controller.revision, revision)
+            self.assertEqual(session.state, edited)
+            self.assertFalse(session.is_dirty)
+            self.assertEqual((session.can_undo, session.can_redo), before_history)
+            self.assertEqual(midi_outputs(), midi)
         self.assertEqual(controller.revision, revision)
         self.assertEqual(session.state, edited)
         self.assertFalse(session.is_dirty)
