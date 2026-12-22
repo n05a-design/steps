@@ -17,9 +17,9 @@ music21==10.5.2
 numpy==2.5.5
 packaging==26.4
 pillow==13.0.0
-pyparsing==3.3.3
+pyparsing==3.3.4
 python-dateutil==4.0.0
 requests==2.34.2
 tzdata==2026.6
-urllib3==2.8.0
+urllib3==2.8.1
 webcolors==25.10.0
