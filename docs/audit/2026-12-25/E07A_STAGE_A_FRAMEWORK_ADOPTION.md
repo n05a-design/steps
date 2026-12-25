@@ -44,6 +44,7 @@ In a preliminary Linux measurement, opening the settings took 69 to 77 ms instea
 - GitHub checks: see the pull request.
 - Native visual and interaction acceptance on Windows (100 to 200 %) and macOS, second monitor, screen reader.
 - Visual acceptance of the framework changes: left-aligned navigation, rounded sidebar, settings as Bento cards, inset focus ring. With the keyboard dock visible, a 1100×760 window leaves about 260 px of scroll height in the settings. The owner decides whether that is enough or the dock should hide there.
+- Settings action row at the 480 px compact minimum: *Close* is hidden in German (as before the adoption) and now clipped in English. Reported to Glide as finding F in the [upstream requests](../../governance/glide/UPSTREAM_REQUESTS.md); not worked around in STEPS.
 - Native packages with catalogue, logos and licence.
 
 ## Rollback
