@@ -28,7 +28,7 @@ from glide_shell.window_lifetime import scope_for
 from app.ui.dialog_support import ModalDialog
 from app.ui.keyboard_dock import voicing_note_labels
 from app.ui.piano_roll import PianoRoll, TickViewport
-from app.ui.theme import ecosystem_catalog, theme_roles
+from app.ui.theme import ecosystem_catalog, place_dialog, theme_roles
 from src.steps import __version__
 
 
@@ -464,7 +464,7 @@ def show_component_gallery(window):
     dialog = ModalDialog(window.root)
     t = window.i18n.translate
     dialog.window.title(t("home.gallery"))
-    dialog.window.geometry("900x690")
+    place_dialog(dialog.window, window.root, 900, 690)
     context = bento_context(window.theme, dialog.window)
     roles = theme_roles(window.theme)
     registry = ShowcaseRegistry((*shell_entries(), *bento_entries()))
@@ -514,7 +514,7 @@ def show_action_picker(window):
     t = window.i18n.translate
     title = t("home.action_picker")
     dialog.window.title(title)
-    dialog.window.geometry("575x460")
+    place_dialog(dialog.window, window.root, 575, 460)
     roles = theme_roles(window.theme)
     tokens = bento_context(window.theme, dialog.window).tokens
     content = tk.Frame(dialog.window, bg=roles["bg"])
