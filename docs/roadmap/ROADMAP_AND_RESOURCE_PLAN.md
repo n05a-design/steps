@@ -38,6 +38,7 @@
 | E13-C.2 | [#329](https://github.com/n05a-design/steps/pull/329) auf Main `8142983` integriert. Gemeinsame Akkordauswahl und Vorschauen, Tastaturbedienung der Editor-Piano-Roll und Projektwechsel aus den Einstellungen. [Workflow-Nachweis](../audit/2026-12-12/E13C2_MUSICAL_WORKFLOW_EVIDENCE.md) · [Main-CI](https://github.com/n05a-design/steps/actions/runs/48967724628) |
 | E13-D | [#330](https://github.com/n05a-design/steps/pull/330) auf Main `4cd4518` integriert. Betrifft [#151](https://github.com/n05a-design/steps/issues/151) und [#154](https://github.com/n05a-design/steps/issues/154). Sichtbarer Tastaturfokus im scrollbaren Arbeitsbereich, leere und ungültige Editor-Zustände sowie präzisere Qualifikation der kompakten Settings-Kopfzeile. [Desktop-Nachweis](../audit/2026-12-12/E13D_DESKTOP_QUALIFICATION.md) |
 | E13-E (13.12.) | [Gemergter PR #331](https://github.com/n05a-design/steps/pull/331). Stabile Projektidentität, Wiederherstellung, gezielte Tastatur-Renderupdates und kombinierter 25-Ereignis-Workflow. [Qualifikationsnachweis](../audit/2026-12-13/E13E_INTEGRATED_QUALIFICATION.md) |
+| E07-A Etappe A (25.12.) | Vom Inhaber freigegeben, im Branch umgesetzt, Merge und native Abnahme offen. Shell 0.23.2 und Bento 0.11.0 aus Checkpoint `c4f322ae`, Runtime `effa859a`. [Nachweis](../audit/2026-12-25/E07A_STAGE_A_FRAMEWORK_ADOPTION.md) |
 
 ### Vorgeschlagenes Quality Gate vor der menschlichen Abnahme
 

@@ -305,6 +305,36 @@ def apply_window_geometry(
     return clamped_w, clamped_h
 
 
+# Title bar share of the shell's SCREEN_RESERVE at 96 dpi; the rest is the taskbar.
+TITLE_BAR = 32
+
+
+def place_dialog(window: "tk.Misc", owner: "tk.Misc", width: int, height: int) -> None:
+    """Centre a dialog over its owner and keep it, title bar included, above the taskbar.
+
+    Tk reports the whole screen on Windows and X11, so the shell's reserve is
+    scaled with the display. An owner whose centre lies off the primary screen
+    keeps Tk's own limits, because Tk does not report the size of other
+    monitors. A usable area in ``window_geometry`` is requested from Glide and
+    replaces the calculation here.
+    """
+    owner.update_idletasks()
+    owner_rect = (owner.winfo_rootx(), owner.winfo_rooty(), owner.winfo_width(), owner.winfo_height())
+    screen_w, screen_h = owner.winfo_screenwidth(), owner.winfo_screenheight()
+    max_w, max_h = window.maxsize()
+    centre_x, centre_y = owner_rect[0] + owner_rect[2] // 2, owner_rect[1] + owner_rect[3] // 2
+    title = 0
+    if 0 <= centre_x < screen_w and 0 <= centre_y < screen_h:
+        scale = max(1.0, owner.winfo_fpixels("1i") / 96)
+        title = round(TITLE_BAR * scale)
+        max_h = min(max_h, max(1, screen_h - round(window_geometry.SCREEN_RESERVE * scale))) + title
+    area = (owner.winfo_vrootx(), owner.winfo_vrooty(), max_w, max_h)
+    width, height = min(width, max_w), min(height, max_h - title)
+    centred = (owner_rect[0] + (owner_rect[2] - width) // 2, owner_rect[1] + (owner_rect[3] - height) // 2)
+    width, height, x, y = window_geometry.place_over(width, height, owner_rect, area, title, centred)
+    window.geometry(window_geometry.format_geometry(width, height, x, y))
+
+
 def fit_text(text: str, max_chars: int) -> str:
     """Shorten secondary text ergonomically via glide_shell.text_fit (B11)."""
     return text_fit.clip(text, max_chars)

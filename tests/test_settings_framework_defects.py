@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import contextlib
 import tkinter as tk
-from tkinter import font as tkfont
 import unittest
 
 from app.ui import layout_policy
@@ -64,7 +63,7 @@ class SettingsFrameworkFindings(unittest.TestCase):
         self.assertEqual(root.bind_all("<Button-4>"), "")
 
     def test_foreign_global_wheel_binding_survives_leaving_the_scroll_area(self):
-        """Defect A (SettingsView `bind_all`/`unbind_all`), see UPSTREAM_REQUESTS.md."""
+        """Former defect A, fixed upstream with the ScrollRouter-based SettingsView."""
         window, root = self.open()
         root.bind_all("<MouseWheel>", lambda _event: None)
         before = root.bind_all("<MouseWheel>")
@@ -73,8 +72,7 @@ class SettingsFrameworkFindings(unittest.TestCase):
         view.canvas.event_generate("<Enter>")
         view.canvas.event_generate("<Leave>")
         root.update()
-        with known_defect(self, "A: bind_all wheel scope"):
-            self.assertEqual(root.bind_all("<MouseWheel>"), before)
+        self.assertEqual(root.bind_all("<MouseWheel>"), before)
 
     # -- P6-B: localised choice labels ------------------------------------------
     def test_every_multi_option_choice_shows_localised_unique_names_and_stores_ids(self):
@@ -119,8 +117,21 @@ class SettingsFrameworkFindings(unittest.TestCase):
         self.assertEqual(menu.cget("text"), _choice_names(setting, "de")[setting.default])
 
     # -- P6-C: header at the narrowest window --------------------------------------
+    def assert_header_is_stacked(self, view, language):
+        """Title above, search row below; label and entry of that row do not overlap or clip."""
+        title, label, entry = view.title_label, view._search_placeholder, view.search_entry
+        for widget in (title, label, entry):
+            self.assertGreater(widget.winfo_width(), 1, "precondition: header laid out")
+        row_top = min(label.winfo_rooty(), entry.winfo_rooty())
+        self.assertGreaterEqual(row_top, title.winfo_rooty() + title.winfo_height(), language)
+        self.assertGreaterEqual(entry.winfo_rootx() - (label.winfo_rootx() + label.winfo_width()), 8, language)
+        self.assertLessEqual(title.winfo_reqwidth(), title.winfo_width(), language)
+        self.assertLessEqual(label.winfo_reqwidth(), label.winfo_width(), language)
+        right = view.header.winfo_rootx() + view.header.winfo_width()
+        self.assertLessEqual(entry.winfo_rootx() + entry.winfo_width(), right, language)
+
     def test_header_title_and_search_keep_a_gap_at_the_compact_minimum_width(self):
-        """Defect B: at the 480 px compact minimum the title and search entry touch."""
+        """Former defect B, fixed upstream: the search row sits below the title."""
         for language in ("de", "en"):
             window, root = self.open(language=language, geometry="1000x700")
             window.toggle_compact_mode()
@@ -129,36 +140,15 @@ class SettingsFrameworkFindings(unittest.TestCase):
             view = window.open_settings("general").view
             root.update()
             root.update()
-            title, entry = view.title_label, view.search_entry
             self.assertEqual(root.winfo_width(), layout_policy.COMPACT_MIN[0], "precondition: compact minimum applied")
-            self.assertGreater(title.winfo_width(), 1, "precondition: title laid out")
-            self.assertGreater(entry.winfo_width(), 1, "precondition: search entry laid out")
-            gaps = {
-                "entry": entry.winfo_x() - (title.winfo_x() + title.winfo_width()),
-                "placeholder": view._search_placeholder.winfo_x() - (title.winfo_x() + title.winfo_width()),
-            }
-            gap = min(gaps.values())
-            title_font = tkfont.Font(root=root, font=title.cget("font"))
-            profile = (
-                root.tk.call("tk", "windowingsystem"), root.tk.call("info", "patchlevel"),
-                title_font.actual("family"), title_font.actual("size"), title_font.metrics("linespace"),
-            )
-            # Measured at 480 px on Windows 11 against the pinned checkpoint.
-            if profile == ("win32", "9.0.4", "Arial", 22, 34):
-                if language == "en":
-                    self.assertGreaterEqual(gap, 8, (language, profile, gaps))
-                    continue
-                self.assertGreaterEqual(gap, 0, (language, profile, gaps))
-            with known_defect(self, f"B: compact header gap ({language}, {profile})"):
-                self.assertGreaterEqual(gap, 8, (language, profile, gaps))
+            self.assert_header_is_stacked(view, language)
 
     def test_header_has_room_at_the_normal_minimum_width(self):
         for language in ("de", "en"):
             window, root = self.open(language=language, geometry=f"{layout_policy.NORMAL_MIN[0]}x700")
             view = window.open_settings("general").view
             root.update()
-            title, placeholder = view.title_label, view._search_placeholder
-            self.assertGreaterEqual(placeholder.winfo_x() - (title.winfo_x() + title.winfo_width()), 16, language)
+            self.assert_header_is_stacked(view, language)
 
     # -- E13-C: licence view wrap -------------------------------------------------
     def test_glide_licence_view_text_is_clipped_at_the_compact_minimum(self):

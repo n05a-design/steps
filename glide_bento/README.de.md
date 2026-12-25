@@ -1,5 +1,9 @@
 # Glide Bento Box System – Anleitung für Folgeprojekte
 
+Bento 0.11.0 benötigt Glide Shell `0.19.1`.
+
+Bento 0.10.2 korrigiert die interne Bereinigung der Einstellungs-Scrollbereiche beim Destroy-Ereignis. Die öffentliche Schnittstelle, der Entwurf und die Speicherung über den Host bleiben unverändert. Übernahme nur aus qualifiziertem, freigegebenem Checkpoint.
+
 **Wiederverwendbare UI-Kompositionsschicht (Ebene B) für Python/Tkinter**
 
 Seit Bento 0.6.0 (D114) ist `glide_bento.settings_view.SettingsView` die gemeinsame kategorisierte Einstellungsoberfläche aller Hosts: Kopfzeile mit lokaler Suche, Kategorienavigation mit festem unterem Block (Lizenz, Über, Weitere Projekte), ein Inhaltsbereich, der sich beim Kategoriewechsel allein ändert, eine Bento-Karte je registrierter Gruppe und Speichern/Verwerfen/Standard wiederherstellen. Sie zeigt, was der Host in `glide_shell.settings_registry` registriert hat, und speichert nur über `on_save` des Hosts; Änderungen bleiben im `SettingsDraft` über Kategoriewechsel erhalten. Explizit importieren.
@@ -10,7 +14,7 @@ Seit Bento 0.8.0 (D114, G3) liefert `license_view.license_pages(entitlements, on
 
 Seit Bento 0.5.6 stellt `glide_bento.marketing.ProductAboutView` die gemeinsame, portierbare Über- und Produktfamilienansicht (Hauptprodukt-Hero-Karte, weitere Programme ohne Doppelung und technische Informationen als Tabelle) samt dynamischem Themewechsel (`update_theme`) bereit. Seit Bento 0.5.4 bleibt ein nachträglich gesetzter oder ersetzter Kartenkopf über Body und Footer. Die Aktionsknöpfe wechseln Farbe und Schrift mit dem Theme.
 
-Stand 11.12.2026 · Glide 1.3.1 · Bento 0.8.0 · Glide Shell ≥ 0.12.0 · Glide-System V1.131.0 · Ebene B (D100)
+Stand 24.12.2026 · Glide 1.4.1 · Bento 0.11.0 · Glide Shell ≥ 0.19.1 · Glide-System V1.141.21 · Ebene B (D100)
 
 **Seit 0.5.1 (Python-3.11-Kompatibilität für Glide, STEPS und Chess & Chains):** `layout.py` importiert `BentoCardSpec`/`BentoTokens` wieder vor `effective_span`, und `card.py` (`BentoCard.set_theme`) nutzt `str | None` statt unimportiertem `Optional[str]`, damit das Paket auch unter Python 3.11 (sofortige Auswertung von Typannotationen vor PEP 649) fehlerfrei importiert.
 
@@ -22,9 +26,14 @@ Stand 11.12.2026 · Glide 1.3.1 · Bento 0.8.0 · Glide Shell ≥ 0.12.0 · Glid
 
 **Seit 0.4.0 (Ecosystem E03/E04):** `glide_bento.data` (Tk-freie Datenverträge: Punkte, Reihen, Knoten, Kanten, Spannen; fehlende Werte bleiben fehlend und werden nie als null gezeichnet), `glide_bento.charts` (Basisklasse `BentoChart` + 17 Bausteine: Balken, Linien mit Zoom/Pan, Punkte, Kreis/Ring, Sparkline, Heatmap, Kalender-Heatmap, Fortschritt linear/segmentiert/radial, Zeitachse, Graph/Baum, Radar, Tabelle, Badge, Status, Trendkennzahl – alle mit Theme-Rollen, gebündeltem Neuzeichnen, Hover, Auswahl-Rückruf und Tastatur), `glide_bento.marketing` (Produktkarten und Portfolio aus dem Softwarekatalog der Shell) und `glide_bento.gallery` (55 dokumentierte Kompositionen). Explizit importieren wie `glide_bento.showcase`. Verlangt Shell ≥ 0.11.0. `BentoCard` überspringt unveränderte Größen und zeichnet seine Fläche einmal je Leerlauf.
 
+**Seit 0.11.0 (D115, M3.2):** `glide_bento.design_projection.contract_values()` projiziert den Shell-Gestaltungsvertrag (`glide_shell.design_contract`, Shell ≥ 0.22.1) auf die Bento-Tokennamen. Die Projektion entspricht `DEFAULT_TOKENS`; sie ändert weder Bento-Standardwerte noch Host-Overrides.
+
 **Versionsprüfung & Übernahme (seit 0.3.0, aktualisiert 0.5.0):** Bento prüft beim Import `SHELL_MIN_VERSION` (`0.12.0`; in 0.4.0 `0.11.0`, in 0.3.0 noch `0.7.0`) gegen die installierte Shell und bricht mit `ShellVersionError` ab, wenn sie zu alt oder inkompatibel ist. Übernahme zusammen mit der Shell: `shell_uebernehmen.py --mit-bento` (schreibt `BENTO_MANIFEST.json`). `glide_bento.showcase.bento_entries()` liefert alle 62 Bento-Galerieeinträge (7 Kernkomponenten + 55 Kompositionen) für einen `glide_shell.showcase.ShowcaseRegistry`; Glide zeigt sie unter Hilfe › „Komponenten-Galerie …“.
 
 ---
+
+
+D115 gilt für Texte und semantische Abstände in Karten, Aktionen und SettingsView. [Bento-Designvertrag](BENTO_DESIGN_CONTRACT.md#d115--alignment-and-semantic-spacing).
 
 ## 1. Übersicht (15 Module)
 
