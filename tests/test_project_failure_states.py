@@ -31,7 +31,39 @@ class ProjectFailureStateTests(unittest.TestCase):
         broken = {
             "corrupt": "{not json",
             "future": json.dumps({"schema_version": 999, "chords": ["C"]}),
+            "future-semver": json.dumps({
+                "schema_version": "99.0.0",
+                "app_version": "0.10.0-dev",
+                "project_id": "future-test",
+                "title": "Future",
+                "time_settings": {
+                    "ppq": 480,
+                    "time_signature": {"numerator": 4, "denominator": 4},
+                    "tempo_bpm": 120.0,
+                },
+                "tracks": [],
+            }),
             "unknown-chord": json.dumps({"schema_version": 1, "chords": ["Zzz9"]}),
+            "unknown-chord-semver": json.dumps({
+                "schema_version": "1.0.0",
+                "app_version": "0.10.0-dev",
+                "project_id": "unknown-chord-test",
+                "title": "Bad Chord",
+                "time_settings": {
+                    "ppq": 480,
+                    "time_signature": {"numerator": 4, "denominator": 4},
+                    "tempo_bpm": 120.0,
+                },
+                "tracks": [
+                    {
+                        "track_id": "trk_chords",
+                        "track_type": "CHORDS",
+                        "name": "Chords Track",
+                        "channel": 0,
+                        "events": [{"start_tick": 0, "duration_ticks": 480, "payload": {"symbol": "Zzz9"}}],
+                    }
+                ],
+            }),
             "empty": "",
         }
         for name, text in broken.items():

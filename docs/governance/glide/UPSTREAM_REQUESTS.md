@@ -9,6 +9,15 @@ Windows, Python 3.14.7, Tk 9.1.0, artificial data. Three focus cases failed befo
 
 Finding F stays open on the pin. At 480 px the German Close action initially received 40 of 93 requested pixels. English fitted on this Windows machine. In an isolated import trial of Glide 00980f87 (Shell 0.24.1, Bento 0.12.0), all four actions fitted without overlap at 480, 960 and 480 px in both languages. The German Close action occupied 93 px on a separate row at 480. Repeat on the approved checkpoint before adoption. Keep the existing provider and dock behavior.
 
+### Isolated qualification on Glide `5ff854e6` · 2026-12-27
+
+Re-verified on Windows 11 (Python 3.14.7, Tk 9.0.4) against official checkpoint `9ee8482e9dc6c52c` from Glide `main` `5ff854e6` (Shell `0.24.1`, Bento `0.12.0`; `glide_shell`/`glide_bento` bytes unchanged from `00980f87`). See [GLIDE_0241_0120_QUALIFICATION.md](../../audit/2026-12-27/GLIDE_0241_0120_QUALIFICATION.md):
+
+- **Finding F:** Reproduced on pinned `0.23.2`/`0.11.0` (`DE` 480 px overlap); confirmed fixed on `0.24.1`/`0.12.0` (`DE` wraps onto 2 rows cleanly at 480 px).
+- **Finding E (`LicenseView`):** Reproduced on pinned `0.11.0` (3 clipped labels in `DE` and `EN` at 480 px); confirmed fixed on `0.12.0` (0 fixed-`520` labels, 0 clipped labels).
+- **Unlisted workspaces & >4 choice labels:** `Workspace(..., listed=False)` and built-in `choice_labels` rendering for >4 options are now present in `0.24.1` / `0.12.0`.
+- **Pin status:** Productive STEPS pin stays at Shell `0.23.2` / Bento `0.11.0` (`c4f322ae…`) pending explicit owner adoption approval.
+
 ## Earlier requests
 
 These items are prepared for Glide review. Source snapshot `75ec9e4f27811ea072702c1a6ab42e32e9a7034efb8abd27092593723a1f4c27`.

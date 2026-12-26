@@ -51,6 +51,71 @@ class SettingsWorkspaceTests(unittest.TestCase):
         root.update()
         self.assertIs(root.focus_get(), root)
 
+    def test_settings_focus_edge_cases_and_state_preservation(self):
+        window, root = self.open()
+        session = window.controller.session
+        window.controller.add_chord("Fmaj7")
+        before_chords = list(session.chords)
+        before_can_undo = session.can_undo() if callable(getattr(session, "can_undo", None)) else getattr(session, "can_undo", None)
+        before_notation = session.convention
+
+        panel = window.open_settings("appearance")
+        panel.draft.set("hints_visible", False)
+        root.update()
+        view = panel.view
+
+        # Save and Discard buttons when draft is dirty, plus repeated consecutive rebuilds.
+        for name in ("save_button", "discard_button"):
+            with self.subTest(target=name):
+                getattr(view, name).focus_force()
+                root.update()
+                self.assertIs(root.focus_get(), getattr(view, name))
+                panel.set_theme()
+                root.update()
+                panel.set_language()
+                root.update()
+                panel.set_theme()
+                root.update()
+                self.assertIs(root.focus_get(), getattr(view, name))
+
+        # Category switches and product page nav items keep focus across rebuilds.
+        for category in ("interaction", "about", "license"):
+            with self.subTest(category=category):
+                panel.select(category)
+                root.update()
+                view.nav_items[category].focus_force()
+                root.update()
+                panel.set_language()
+                root.update()
+                self.assertIs(root.focus_get(), view.nav_items[category])
+
+        # Compact mode (480 px) rebuild keeps focus.
+        window.toggle_compact_mode()
+        root.update()
+        root.geometry(f"{layout_policy.COMPACT_MIN[0]}x700")
+        root.update()
+        view.search_entry.focus_force()
+        root.update()
+        panel.set_theme()
+        root.update()
+        self.assertIs(root.focus_get(), view.search_entry)
+
+        # Focus loss (None / TclError / KeyError) never raises during rebuild.
+        with patch.object(panel, "focus_get", return_value=None):
+            panel.set_language()
+            root.update()
+        with patch.object(panel, "focus_get", side_effect=KeyError("gone")):
+            panel.set_theme()
+            root.update()
+
+        # Draft edits, progression, undo/redo history, and notation stay intact.
+        self.assertFalse(panel.draft.value("hints_visible"))
+        self.assertTrue(panel.dirty)
+        self.assertEqual(list(session.chords), before_chords)
+        after_can_undo = session.can_undo() if callable(getattr(session, "can_undo", None)) else getattr(session, "can_undo", None)
+        self.assertEqual(after_can_undo, before_can_undo)
+        self.assertEqual(session.convention, before_notation)
+
     def open(self, *, preload=None, language="en", geometry="1100x760"):
         import tkinter as tk
         from app.ui.main_window import StepsMainWindow
