@@ -22,6 +22,35 @@ class SettingsWorkspaceTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"STEPS_DATA_DIR": str(self.directory)}))
         self.settings_file = self.directory / "settings.json"
 
+    def test_settings_keeps_keyboard_focus_after_theme_and_language_rebuild(self):
+        window, root = self.open()
+        panel = window.open_settings("appearance")
+        root.update()
+        view = panel.view
+        for name, rebuild in (("search_entry", panel.set_theme),
+                              ("defaults_button", panel.set_language),
+                              ("close_button", panel.set_theme)):
+            with self.subTest(target=name):
+                old = getattr(view, name)
+                old.focus_force()
+                root.update()
+                self.assertIs(root.focus_get(), old)
+                rebuild()
+                root.update()
+                self.assertIsNot(old, getattr(view, name))
+                self.assertIs(root.focus_get(), getattr(view, name))
+
+        view.nav_items["appearance"].focus_force()
+        root.update()
+        panel.set_language()
+        root.update()
+        self.assertIs(root.focus_get(), view.nav_items["appearance"])
+        root.focus_force()
+        root.update()
+        panel.set_theme()
+        root.update()
+        self.assertIs(root.focus_get(), root)
+
     def open(self, *, preload=None, language="en", geometry="1100x760"):
         import tkinter as tk
         from app.ui.main_window import StepsMainWindow

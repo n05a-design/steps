@@ -214,11 +214,27 @@ class SettingsPanel(tk.Frame):
         self._retheme_job = None
         if self.winfo_exists():
             self.configure(bg=self.theme.colors.bg_window)
-            self.view.update_theme(bento_context(self.theme, self))
+            self._rebuild_view(lambda: self.view.update_theme(bento_context(self.theme, self)))
 
     def set_language(self) -> None:
         if self.winfo_exists():
-            self.view.set_language(self.i18n.language)
+            self._rebuild_view(lambda: self.view.set_language(self.i18n.language))
+
+    def _rebuild_view(self, rebuild: Callable[[], None]) -> None:
+        """Follow the focused settings widget across a rebuild without claiming external focus."""
+        view = self.view
+        try:
+            focus = self.focus_get()
+        except (KeyError, tk.TclError):
+            focus = None
+        targets = ("search_entry", "save_button", "discard_button", "defaults_button", "close_button")
+        name = next((key for key in targets if focus is getattr(view, key)), None)
+        category = next((key for key, item in view.nav_items.items() if focus is item), None)
+        rebuild()
+        if name is not None:
+            getattr(view, name).focus_set()
+        elif category in view.nav_items:
+            view.nav_items[category].focus_set()
 
     def on_close(self) -> None:
         """Workspace teardown: pending edits are dropped, nothing was applied or stored."""
