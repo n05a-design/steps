@@ -1,5 +1,16 @@
 # Glide upstream requirements from STEPS
 
+## Settings keyboard focus and compact actions · 2026-12-26
+
+Stage A was integrated in #338 at 2affc41d. Shell 0.23.2 and Bento 0.11.0 remain pinned.
+Rebuilding SettingsView destroys its focused widget. STEPS now restores the corresponding search field, navigation item or action in its existing panel adapter. Focus outside the view stays outside. No changes to stored settings, notation or session state. Revert the adapter and its regression test together to roll back.
+
+Windows, Python 3.14.7, Tk 9.1.0, artificial data. Three focus cases failed before the change. After the change, `python -B -m unittest -v tests.test_settings_workspace` passed 15 tests, including category and external focus. `python -B scripts/check_glide_integration.py` passed. Personal acceptance remains open.
+
+Finding F stays open on the pin. At 480 px the German Close action initially received 40 of 93 requested pixels. English fitted on this Windows machine. In an isolated import trial of Glide 00980f87 (Shell 0.24.1, Bento 0.12.0), all four actions fitted without overlap at 480, 960 and 480 px in both languages. The German Close action occupied 93 px on a separate row at 480. Repeat on the approved checkpoint before adoption. Keep the existing provider and dock behavior.
+
+## Earlier requests
+
 These items are prepared for Glide review. Source snapshot `75ec9e4f27811ea072702c1a6ab42e32e9a7034efb8abd27092593723a1f4c27`.
 
 | Request | STEPS use case and existing API | Portable contract and acceptance |
