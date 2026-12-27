@@ -28,16 +28,34 @@ class ProjectFailureStateTests(unittest.TestCase):
             self.assertTrue(window._on_save_project())
         window.controller.add_chord("Em7")
         before = self.snapshot(window)
+        from src.steps.progression.session import ProgressionSession
+        from src.steps.storage.exceptions import CorruptedProjectError, UnsupportedSchemaVersionError
+        from src.steps.storage.project_io import load_project_with_status
+
+        canonical = json.loads(good.read_text(encoding="utf-8"))
+        future_semver = json.loads(json.dumps(canonical))
+        future_semver["schema_version"] = "99.0.0"
+        unknown_chord_semver = json.loads(json.dumps(canonical))
+        unknown_chord_semver["tracks"][0]["events"][0]["payload"] = "Zzz9"
+
         broken = {
             "corrupt": "{not json",
             "future": json.dumps({"schema_version": 999, "chords": ["C"]}),
+            "future-semver": json.dumps(future_semver),
             "unknown-chord": json.dumps({"schema_version": 1, "chords": ["Zzz9"]}),
+            "unknown-chord-semver": json.dumps(unknown_chord_semver),
             "empty": "",
         }
         for name, text in broken.items():
             with self.subTest(name):
                 path = folder / f"{name}.stepsproj"
                 path.write_text(text, encoding="utf-8")
+                if name == "future-semver":
+                    with self.assertRaises(UnsupportedSchemaVersionError):
+                        load_project_with_status(path, auto_recover_from_backup=False)
+                elif name == "unknown-chord-semver":
+                    with self.assertRaisesRegex(CorruptedProjectError, "Invalid chord symbol"):
+                        ProgressionSession().load_from_file(path)
                 with patch("tkinter.filedialog.askopenfilename", return_value=str(path)), \
                         patch("tkinter.messagebox.askyesnocancel", return_value=False), \
                         patch("tkinter.messagebox.showerror") as error, \

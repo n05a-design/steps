@@ -51,6 +51,116 @@ class SettingsWorkspaceTests(unittest.TestCase):
         root.update()
         self.assertIs(root.focus_get(), root)
 
+    def test_settings_focus_edge_cases_and_state_preservation(self):
+        import tkinter as tk
+
+        window, root = self.open()
+        session = window.controller.session
+        window.controller.add_chord("Fmaj7")
+        before_chords = list(session.chords)
+        before_notation = session.convention
+
+        panel = window.open_settings("appearance")
+        panel.draft.set("hints_visible", False)
+        root.update()
+        view = panel.view
+
+        # Save and Discard buttons when draft is dirty, plus repeated consecutive rebuilds.
+        for name in ("save_button", "discard_button"):
+            with self.subTest(target=name):
+                old = getattr(view, name)
+                old.focus_force()
+                root.update()
+                self.assertIs(root.focus_get(), old)
+                panel.set_theme()
+                root.update()
+                after_theme = getattr(view, name)
+                self.assertIsNot(old, after_theme)
+                self.assertIs(root.focus_get(), after_theme)
+                panel.set_language()
+                root.update()
+                after_lang = getattr(view, name)
+                self.assertIsNot(after_theme, after_lang)
+                self.assertIs(root.focus_get(), after_lang)
+                panel.set_theme()
+                root.update()
+                after_theme2 = getattr(view, name)
+                self.assertIsNot(after_lang, after_theme2)
+                self.assertIs(root.focus_get(), after_theme2)
+
+        # Category switches and product page nav items keep focus across rebuilds.
+        for category in ("interaction", "about", "license"):
+            with self.subTest(category=category):
+                panel.select(category)
+                root.update()
+                old_nav = view.nav_items[category]
+                old_nav.focus_force()
+                root.update()
+                panel.set_language()
+                root.update()
+                new_nav = view.nav_items[category]
+                self.assertIsNot(old_nav, new_nav)
+                self.assertIs(root.focus_get(), new_nav)
+
+        # Compact mode (480 px) rebuild keeps focus.
+        window.toggle_compact_mode()
+        root.update()
+        root.geometry(f"{layout_policy.COMPACT_MIN[0]}x700")
+        root.update()
+        old_search = view.search_entry
+        old_search.focus_force()
+        root.update()
+        panel.set_theme()
+        root.update()
+        self.assertIsNot(old_search, view.search_entry)
+        self.assertIs(root.focus_get(), view.search_entry)
+
+        # Modal dialog keeps focus across settings rebuilds.
+        modal = tk.Toplevel(root)
+        modal.transient(root)
+        modal_entry = tk.Entry(modal)
+        modal_entry.pack()
+        modal.update()
+        modal.grab_set()
+        modal_entry.focus_force()
+        root.update()
+        self.assertIs(root.focus_get(), modal_entry)
+        old_save = view.save_button
+        panel.set_theme()
+        root.update()
+        self.assertIsNot(old_save, view.save_button)
+        self.assertIs(root.focus_get(), modal_entry)
+        old_save2 = view.save_button
+        panel.set_language()
+        root.update()
+        self.assertIsNot(old_save2, view.save_button)
+        self.assertIs(root.focus_get(), modal_entry)
+        modal.grab_release()
+        modal.destroy()
+        root.update()
+
+        # Focus loss (None / KeyError / TclError) never raises during rebuild, and rebuild still runs.
+        for focus_mock in (
+            patch.object(panel, "focus_get", return_value=None),
+            patch.object(panel, "focus_get", side_effect=KeyError("gone")),
+            patch.object(panel, "focus_get", side_effect=tk.TclError("bad window path name")),
+        ):
+            before_btn = view.close_button
+            with focus_mock:
+                panel.set_theme()
+                root.update()
+            self.assertIsNot(before_btn, view.close_button)
+
+        # Draft edits, progression, undo/redo behavior, and notation stay intact.
+        self.assertFalse(panel.draft.value("hints_visible"))
+        self.assertTrue(panel.dirty)
+        self.assertEqual(list(session.chords), before_chords)
+        self.assertEqual(session.convention, before_notation)
+        window.controller.undo()
+        self.assertNotIn("Fmaj7", session.chords)
+        window.controller.redo()
+        self.assertEqual(list(session.chords), before_chords)
+
     def open(self, *, preload=None, language="en", geometry="1100x760"):
         import tkinter as tk
         from app.ui.main_window import StepsMainWindow
