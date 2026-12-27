@@ -43,7 +43,7 @@
 - `check_glide_integration.py`: PASS (0 errors)
 - `glide_shell.selftest`: 16/16 PASS (`0.24.1`, isolated process)
 - `glide_bento.selftest`: 16/16 PASS (`0.12.0`, isolated process)
-- Full `unittest` suite (`tests/test_*.py`): 0 FAIL, 0 ERROR (thresholds: 100% non-skipped tests pass; skips strictly platform/dependency-bound)
+- Full `unittest` suite (`tests/test_*.py`): **1,344 tests** (`1,339 PASS`, `5 SKIP`, `0 FAIL`, `0 ERROR` on Windows 11 / Python 3.14.7 / Tk 9.0.4; 0 FAIL, 0 ERROR; skips strictly platform/dependency-bound)
 - `verify_musical_release.py --report-only`: `theory-core` & `midi-export` `READY` (10 domains `BLOCKED` pending human/external review)
 - `audit_knowledge_coverage.py --check`: PASS (92 PASS, 0 FAIL, 27 PENDING)
 - `check_documentation_consistency.py --check`, `check_markdown_links.py --check`, `validate_register.py`: PASS (0 errors)
@@ -52,7 +52,7 @@
 ## 8. Platform & Artifact Matrix
 - **Local verified platform:** Windows 11 (`win32`, x86_64), Python 3.14.7, Tk 9.0.4 (`PyYAML==6.0.5` in isolated venv)
 - **CI verified platforms:** `ubuntu-latest` (Xvfb), `windows-latest`, `macos-latest` (Python 3.11–3.14, Wheel artifact, Native Development Builds)
-- **I5 Wheel artifact:** Built & smoke-tested in isolated venv (`steps-0.10.0.dev0-py3-none-any.whl`; SHA-256 recorded in I5 qualification log & OneDrive handover)
+- **I5 Wheel artifact:** Built & smoke-tested in isolated venv (`steps_music-0.10.0.dev0-py3-none-any.whl`, `829,359` bytes, SHA-256 `8a10a47227160aa49fb94146ae85ab047b0d95f32506af306ba2be55b4867ec7`)
 
 ## 9. Known Findings & Accepted Constraints
 - **Compact Settings Scroll Height (`OWNER-05`):** With permanent `KeyboardDock` at `480x700`, Settings scroll viewport is ~232–318 px; accepted for current qualification, final ergonomic product acceptance remains open.
