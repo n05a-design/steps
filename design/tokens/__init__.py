@@ -1,1 +1,0 @@
-"""Packaged STEPS design tokens."""
