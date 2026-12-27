@@ -73,16 +73,18 @@ These native Windows 11 / Tk 9.0.4 measurements are reported separately from the
 ## 4. Packaging & Verification Summary (D)
 
 - **Wheel Build & Isolated Venv Smoke:** `steps_music-0.10.0.dev0-py3-none-any.whl` (`822,788` bytes, SHA-256 `c9034b3342d9f8ac1b3608dd2557e8a5cf787abb5aeded56f438a98f2f51c883`) built cleanly, installed with `--no-deps` into an isolated virtual environment outside the repository, imported `src.steps` (`0.10.0.dev0`) and `parse_chord('Cmaj7')`, and executed `steps.exe --help`.
-- **Windows Portable Bundle (`build_windows_dev_portable.py`):** `NOT_RUN` locally (`PyInstaller` not installed in local Python 3.14.7; covered by GitHub CI).
-- **`audit_knowledge_coverage.py --check`:** `BLOCKED` locally (`knowledge/benchmark/requirements.txt` not installed).
+- **Windows Portable Bundle (`build_windows_dev_portable.py`):** `NOT_RUN` locally (`PyInstaller` not installed in local Python 3.14.7; verified in GitHub CI run [`52026105665`](https://github.com/n05a-design/steps/actions/runs/52026105665) across Windows x64, Ubuntu 24.04 x86_64, and macOS).
+- **Isolated Test Venv (`PyYAML==6.0.5` from existing `knowledge/benchmark/requirements.txt`):** `audit_knowledge_coverage.py --check` (`EXIT=0`) and all 3 YAML-dependent test modules (`12/12 PASS`) succeeded cleanly without modifying global Python.
+- **Draft PR #340 CI Analysis (`b67fd46c`):** Run [`52026105643`](https://github.com/n05a-design/steps/actions/runs/52026105643) Attempt 1 had `Desktop UI smoke (macos-latest)` cancelled (`runner_name` unassigned, infrastructure allocation); Attempt 2 passed **17/17** jobs (`Unit Tests 3.11–3.14`, `Desktop UI smoke` on Ubuntu/Windows/macOS, `Python wheel artifact` on all 3 OSes, `Continuous music validation`, `External music validation`, `Knowledge coverage inventory`, `Pilot publication gate`, `Windows AutoCRLF`).
 
 ---
 
-## 5. OA-0043 Deep Audit Readiness Dossier (G)
+## 5. OA-0043 Deep Audit Readiness & OA-0042 Branch-Protection Recommendation (G / H7 / H8)
 
-- **Proposed Audit Candidate:** Feature-freeze candidate on branch `product_stabilization_release_qualification` (post-merge `HEAD` after Draft PR review and owner freeze confirmation).
+- **Proposed Audit Candidate:** Feature-freeze candidate on branch `product_stabilization_release_qualification` (post-merge `HEAD` after Draft PR #340 review and owner freeze confirmation).
 - **Version Axes:** `VERSION` = `0.10.0-dev`, `pyproject.toml` / `src.steps.__version__` = `0.10.0.dev0`, `CURRENT_SCHEMA_VERSION` = `"1.0.0"`, published release = `v0.1.0`, Glide Shell `0.23.2`, Glide Bento `0.11.0`, Glide System `V1.141.21`.
 - **Reviewer Independence Rule:** Per [`00_AUDIT_CHARTER.md`](../pre-release/00_AUDIT_CHARTER.md), neither Codex nor Claude nor Antigravity may act as an independent first-pass reviewer for code/changes it authored itself. Both independent first-pass reviewers must start from the identical frozen SHA, seal their initial reports with timestamps and digests before cross-reading, and run independent retests on the final candidate SHA and artifact hashes.
+- **OA-0042 Concrete Branch-Protection Recommendation (for Owner/Admin):** Require Pull Requests on `main`, require at least 1 approval (`CODEOWNERS` for high-risk paths), and require status checks: `Unit Tests (Python 3.11)`–`3.14`, `Desktop UI smoke (Ubuntu/Xvfb)`, `Desktop UI smoke (windows-latest)`, `Desktop UI smoke (macos-latest)`, `Windows AutoCRLF shell and wheel integrity`, `structure`, `validate`, and `scan-secrets`.
 - **Open Technical / Governance Prerequisites Before Freeze:**
   1. Owner decision on ADR-006 (`schema_version` string `"1.0.0"` vs integer `1`).
   2. Owner decision on Glide `0.24.1` / `0.12.0` adoption (resolves Findings E & F).

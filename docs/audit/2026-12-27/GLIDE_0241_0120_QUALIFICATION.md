@@ -33,6 +33,26 @@ Executed on an isolated staging copy outside the STEPS repository using Glide's 
 
 ---
 
-## 3. Skill Comparison Note
+## 3. H2/H3/H5/H6 Follow-Up Qualification (Full Checkout, Failure Rollback, Adapter Parity, A/B Perf, 4-Project Invariance)
+
+### H2 Failure-State Rollback & Upstream Root Cause (`shell_uebernehmen.py`)
+
+- **Case A (Partial Bento write with `--sicherung`):** After `OSError` on the 2nd `glide_bento` write (17 files differed from baseline), running `shell_uebernehmen.py --zurueck <backup>` **from the damaged state** returned `0`, restored all 73 baseline files byte-for-byte, and allowed a subsequent clean `--mit-bento --sicherung` adoption (`rc=0`).
+- **Case B (New file written before manifest update):** `_pakete_wiederherstellen()` (`shell_uebernehmen.py` lines 1295–1317) only unlinks files listed in the *on-disk* manifest, so a newly created upstream file written before manifest update is left behind on `--zurueck`.
+- **Case C (Without `--sicherung`):** `main()` (`shell_uebernehmen.py` lines 1398–1423) has no `try/except` around `uebernehmen()`/`bento_uebernehmen()`, so `finally: auto_tempdir.cleanup()` discards the internal backup on exception and leaves a mixed host state.
+- **Safe Interim Adoption Strategy:** Always pass an external `--sicherung <dir>` outside the repository and run only against a clean Git working tree (or staging copy) until upstream `shell_uebernehmen.py` adds exception-safe rollback and full pre-write staging.
+
+### H3 Full-Checkout Staging, Adapter Parity & H6 4-Project Invariance
+
+- **Full-Checkout Staging (`steps-full-staging`):** Cloned full STEPS tree (including `STEPS.pyw`), adopted `0.24.1`/`0.12.0`, updated hardcoded version assertions (`0.24.1` / `1.141.39` / `5ff854e6`), replaced Finding E `known_defect` with a positive wrap test, and added a positive Finding F test with `KeyboardDock` mounted.
+- **H3.4 Adapter Parity:** Tested removing `_SettingsUnlistedRegistry` and `labeled_choice` (>4 options) in staging. Both remain **required** on `0.24.1`/`0.12.0`: `Workspace(..., listed=False)` did not exclude `"settings"` from `WorkspaceRegistry.ordered()`/`ids()`, and Bento `0.12.0`'s built-in >4-option control wraps a `tk.Menubutton` inside a `tk.Frame` (breaking `controls["background_color"]["menu"]` widget expectations). Keeping both adapters in STEPS yielded **0 FAIL / 0 ERROR** across all 41 tests in the 4 settings/integration modules plus `16/16` in both `glide_shell.selftest` and `glide_bento.selftest`.
+- **H5 Controlled A/B Performance (Windows 11, Python 3.14.7, Tk 9.0.4, 1 warm-up + 7 repeats, 32 chords):**
+  - `0.24.1`/`0.12.0` showed **zero regressions** vs `0.23.2`/`0.11.0` (`workspace_start_ms`: `1294.9 -> 851.0 ms`, `open_settings_ms`: `613.1 -> 583.4 ms`, `settings_language_switch_ms`: `698.9 -> 402.9 ms`).
+  - Remaining `SettingsView` scroll height with `KeyboardDock` mounted: `318 px` (`1100x760`), `270 px` (`860x700`), `232 px` (`480x700`, `-42 px` due to the 2-row German action wrap).
+- **H6 4-Project Invariance:** `pop_int_close`, `jazz_int_drop2_c13` (`PERCENT_95`), `german_de_h_b_minor` (`Hm7-E7-A-B-Fis7`), and `slash_bass_3_4_close` (`SMF0`) all produced **100% identical** MIDI SHA-256 hashes and canonical project structures between `0.23.2`/`0.11.0` and `0.24.1`/`0.12.0`.
+
+---
+
+## 4. Skill Comparison Note
 
 Compared `.agents/skills/{design-richtlinien,glide-shell,glide-bento,glide-aufbau}/SKILL.md` in STEPS against Glide `5ff854e6`: STEPS's skills are thin host-bound wrappers pointing to the pinned STEPS manifests and contracts. They remain unchanged until an authorized checkpoint adoption is approved.

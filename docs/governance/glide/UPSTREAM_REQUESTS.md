@@ -16,6 +16,8 @@ Re-verified on Windows 11 (Python 3.14.7, Tk 9.0.4) against official checkpoint 
 - **Finding F:** Reproduced on pinned `0.23.2`/`0.11.0` (`DE` 480 px overlap); confirmed fixed on `0.24.1`/`0.12.0` (`DE` wraps onto 2 rows cleanly at 480 px).
 - **Finding E (`LicenseView`):** Reproduced on pinned `0.11.0` (3 clipped labels in `DE` and `EN` at 480 px); confirmed fixed on `0.12.0` (0 fixed-`520` labels, 0 clipped labels).
 - **Unlisted workspaces & >4 choice labels:** `Workspace(..., listed=False)` and built-in `choice_labels` rendering for >4 options are now present in `0.24.1` / `0.12.0`.
+- **H3.4 adapter parity note:** Removing `_SettingsUnlistedRegistry` and `labeled_choice` (>4 options) in an isolated full-checkout test showed both host adapters remain required on `0.24.1`/`0.12.0`: `Workspace(..., listed=False)` did not exclude `"settings"` from `WorkspaceRegistry.ordered()`/`ids()`, and Bento `0.12.0`'s built-in >4-option control wraps a `tk.Menubutton` inside a `tk.Frame` (incompatible with direct `controls["background_color"]["menu"]` access).
+- **H2 `shell_uebernehmen.py` rollback finding:** Running `--zurueck` from a partial Bento write failure (with `--sicherung`) restored all 73 baseline files byte-for-byte, but `main()` lacks `try/except` around `uebernehmen()`/`bento_uebernehmen()` (so without `--sicherung`, `auto_tempdir` is discarded on exception), and `_pakete_wiederherstellen()` only unlinks files listed in the on-disk manifest (leaving newly created files behind). Safe interim strategy: always pass external `--sicherung` on a clean Git tree.
 - **Pin status:** Productive STEPS pin stays at Shell `0.23.2` / Bento `0.11.0` (`c4f322ae…`) pending explicit owner adoption approval.
 
 ## Earlier requests

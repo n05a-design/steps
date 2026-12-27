@@ -49,3 +49,16 @@ Changing `.stepsproj` from `"1.0.0"` to integer `1` would break backward compati
   - **Impact:** Breaks forward compatibility with existing `v0.1.0` / `0.10.0-dev` binaries (which reject integer `schema_version` as `CorruptedProjectError`) and requires updating `PROJECT_SCHEMA_MIGRATION.md` and storage tests.
 
 **Pending Action:** Owner decision between Option A and Option B. Until decided, no format or schema version change is made.
+
+---
+
+## 5. Ready-to-Apply Option A Amendment Draft (`PENDING_OWNER_APPROVAL`)
+
+If the Owner approves **Option A**, the following bounded documentation/decision updates are ready to apply without changing `.stepsproj` bytes or existing project files:
+
+1. **Amendment to [`decisions/ADR-006-json-mit-schema-version.md`](../../../decisions/ADR-006-json-mit-schema-version.md) (or superseding ADR):**
+   - Clarify that `.stepsproj` project files use a three-part semantic version string (`CURRENT_SCHEMA_VERSION: str = "1.0.0"`, validated by `schemas/project.schema.json` pattern `^[0-9]+\\.[0-9]+\\.[0-9]+$`) as shipped since `v0.1.0`.
+   - Retain integer `schema_version` (`1`, `2`, ...) exclusively for internal repository manifests, audit logs, and knowledge/benchmark registers (`reviewed_progressions.json`, `mutation_cohort_v21.json`, etc.).
+   - Preserve atomic writes, `MIG-001`–`MIG-007`, and `UnsupportedSchemaVersionError` for higher major versions.
+2. **Update to [`decisions/DECISION_REGISTER.md`](../../../decisions/DECISION_REGISTER.md):**
+   - Update the ADR-006 summary row to reference the Option A amendment (`"1.0.0"` semver for `.stepsproj`, integer `schema_version` for internal manifests) with the Owner approval date.
