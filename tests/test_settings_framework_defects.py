@@ -150,25 +150,72 @@ class SettingsFrameworkFindings(unittest.TestCase):
             root.update()
             self.assert_header_is_stacked(view, language)
 
-    # -- E13-C: licence view wrap -------------------------------------------------
-    def test_glide_licence_view_text_is_clipped_at_the_compact_minimum(self):
-        """Defect E: glide_bento.license_view wraps at a fixed 520 px and is clipped in compact windows."""
+    # -- E13-C / Finding E: licence view adaptive wrap --------------------------
+    def test_glide_licence_view_wraps_adaptively_at_compact_and_normal_widths(self):
+        """Former defect E, fixed upstream in Bento 0.12.0: LicenseView wraps within available width."""
         from glide_bento.license_view import LicenseView
         for language in ("de", "en"):
-            window, root = self.open(language=language, geometry="1000x700")
-            window.toggle_compact_mode()
-            root.update()
-            root.geometry(f"{layout_policy.COMPACT_MIN[0]}x700")
-            panel = window.open_settings("license")
-            root.update()
-            root.update()
-            self.assertEqual(root.winfo_width(), layout_policy.COMPACT_MIN[0], "precondition: compact minimum applied")
-            view = next(w for w in descendants(panel) if isinstance(w, LicenseView))
-            labels = [w for w in descendants(view) if isinstance(w, tk.Label) and int(str(w.cget("wraplength"))) == 520]
-            self.assertTrue(labels, "precondition: fixed-wrap labels present")
-            self.assertTrue(all(w.winfo_width() > 1 for w in labels), "precondition: laid out")
-            with known_defect(self, f"E: licence view fixed wrap ({language})"):
-                self.assertTrue(all(w.winfo_reqwidth() <= w.winfo_width() for w in labels), language)
+            for width in (layout_policy.COMPACT_MIN[0], layout_policy.NORMAL_MIN[0], 1100):
+                with self.subTest(language=language, width=width):
+                    window, root = self.open(language=language, geometry="1000x700")
+                    if width == layout_policy.COMPACT_MIN[0]:
+                        window.toggle_compact_mode()
+                    root.update()
+                    root.geometry(f"{width}x700")
+                    panel = window.open_settings("license")
+                    root.update()
+                    root.update()
+                    self.assertEqual(root.winfo_width(), width)
+                    view = next(w for w in descendants(panel) if isinstance(w, LicenseView))
+                    labels = [w for w in descendants(view) if isinstance(w, tk.Label) and int(str(w.cget("wraplength"))) > 0]
+                    self.assertTrue(labels, "precondition: wrapped labels present")
+                    self.assertTrue(all(w.winfo_width() > 1 for w in labels), "precondition: laid out")
+                    self.assertTrue(all(w.winfo_reqwidth() <= w.winfo_width() for w in labels), (language, width))
+
+    # -- Finding F: settings actions visibility, keyboard focus & resize ----------
+    def test_settings_actions_wrap_cleanly_with_dock_and_preserve_focus_across_resizes(self):
+        """Former defect F, fixed upstream in Bento 0.12.0: actions remain unclipped with permanent dock."""
+        for language in ("de", "en"):
+            with self.subTest(language=language):
+                window, root = self.open(language=language, geometry="960x700")
+                window.toggle_compact_mode()
+                root.update()
+                root.geometry(f"{layout_policy.COMPACT_MIN[0]}x700")
+                panel = window.open_settings("general")
+                root.update()
+                root.update()
+                self.assertEqual(root.winfo_width(), layout_policy.COMPACT_MIN[0])
+                # Permanent Instrument Dock stays visible per OWNER-05
+                self.assertTrue(window.keyboard_dock.winfo_ismapped())
+                view = panel.view
+                buttons = [view.save_button, view.discard_button, view.defaults_button, view.close_button]
+                actions_right = view.action_buttons.winfo_rootx() + view.action_buttons.winfo_width()
+                for btn in buttons:
+                    self.assertTrue(btn.winfo_ismapped(), (language, btn.text))
+                    self.assertGreaterEqual(btn.winfo_width(), btn.winfo_reqwidth(), (language, btn.text))
+                    self.assertLessEqual(btn.winfo_rootx() + btn.winfo_width(), actions_right, (language, btn.text))
+                # No pairwise bounding-box overlap among action buttons
+                boxes = [
+                    (b.winfo_rootx(), b.winfo_rooty(), b.winfo_rootx() + b.winfo_width(), b.winfo_rooty() + b.winfo_height())
+                    for b in buttons
+                ]
+                for i, (ax1, ay1, ax2, ay2) in enumerate(boxes):
+                    for bx1, by1, bx2, by2 in boxes[i + 1:]:
+                        overlaps = ax1 < bx2 and ax2 > bx1 and ay1 < by2 and ay2 > by1
+                        self.assertFalse(overlaps, f"overlapping action buttons in {language}: {boxes}")
+                if language == "de":
+                    self.assertGreaterEqual(len({b.winfo_rooty() for b in buttons}), 2, "DE actions wrap onto 2 rows at 480px")
+                # Focus Close action and resize 480 -> 960 -> 480 without losing focus
+                target_btn = view.close_button
+                target_btn.focus_force()
+                root.update()
+                self.assertEqual(root.focus_get(), target_btn)
+                for w in (960, layout_policy.COMPACT_MIN[0]):
+                    root.geometry(f"{w}x700")
+                    root.update()
+                    root.update()
+                self.assertIsNotNone(root.focus_get())
+                self.assertTrue(window.keyboard_dock.winfo_ismapped())
 
     # -- P6-D: unlisted workspace --------------------------------------------------
     def test_settings_stay_out_of_the_navigation_list_and_the_tab_cycle(self):
