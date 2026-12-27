@@ -1,6 +1,6 @@
 # ADR-006 vs. Project `schema_version` Conflict Investigation (2026-12-27)
 
-**Status:** Documented for Owner Decision (no format change or migration executed).  
+**Status:** Resolved via `OWNER-02` (Option A) – Integrated on `main` `0dd763d9` via PR [#341](https://github.com/n05a-design/steps/pull/341) (no project format change or migration executed).  
 **Affected Artifacts:** [`decisions/ADR-006-json-mit-schema-version.md`](../../../decisions/ADR-006-json-mit-schema-version.md), [`src/steps/storage/project_io.py`](../../../src/steps/storage/project_io.py), [`schemas/project.schema.json`](../../../schemas/project.schema.json), [`docs/architecture/PROJECT_SCHEMA_MIGRATION.md`](../../architecture/PROJECT_SCHEMA_MIGRATION.md), [`tests/test_project_failure_states.py`](../../../tests/test_project_failure_states.py).
 
 ---
