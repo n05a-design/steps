@@ -2,7 +2,7 @@
 
 **Status:** Implemented compatibility contract for project loading.
 
-Project files use `schema_version` separately from the STEPS application and package versions. The loader is intentionally conservative:
+Project files use `schema_version` separately from the STEPS application and package versions. Per [ADR-006](../../decisions/ADR-006-json-mit-schema-version.md) (Owner decision `OWNER-02`, Option A, 2026-12-27), `.stepsproj` project files use a three-part Semver string (`CURRENT_SCHEMA_VERSION = "1.0.0"` since `v0.1.0`), whereas internal manifests and registers keep their own defined integer `schema_version` contracts. The loader is intentionally conservative:
 
 - A malformed schema version is rejected.
 - A higher major version is rejected as unsupported.

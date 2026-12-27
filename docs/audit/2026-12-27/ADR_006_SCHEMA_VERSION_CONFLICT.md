@@ -62,3 +62,13 @@ If the Owner approves **Option A**, the following bounded documentation/decision
    - Preserve atomic writes, `MIG-001`–`MIG-007`, and `UnsupportedSchemaVersionError` for higher major versions.
 2. **Update to [`decisions/DECISION_REGISTER.md`](../../../decisions/DECISION_REGISTER.md):**
    - Update the ADR-006 summary row to reference the Option A amendment (`"1.0.0"` semver for `.stepsproj`, integer `schema_version` for internal manifests) with the Owner approval date.
+
+---
+
+## Resolution Addendum (2026-12-27 – OWNER-02)
+
+- **Decision:** `ACCEPTED_OPTION_A` (`OWNER-02`, 2026-12-27).
+- **Applied Updates:**
+  - Added dated amendment to [`ADR-006-json-mit-schema-version.md`](../../../decisions/ADR-006-json-mit-schema-version.md) preserving the 2026-11-17 decision text.
+  - Updated [`DECISION_REGISTER.md`](../../../decisions/DECISION_REGISTER.md) and [`PROJECT_SCHEMA_MIGRATION.md`](../../architecture/PROJECT_SCHEMA_MIGRATION.md).
+- **Invariants Preserved:** `CURRENT_SCHEMA_VERSION = "1.0.0"`, `schemas/project.schema.json`, atomic writes, `MIG-001`–`MIG-007`, recovery contracts, and all existing `.stepsproj` files remain untouched.
