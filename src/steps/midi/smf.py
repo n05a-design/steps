@@ -73,7 +73,11 @@ class MidiTrack:
 
     def add_time_signature(self, start_tick: int, numerator: int = 4, denominator: int = 4) -> None:
         """Adds meta event 0x58 Time Signature."""
-        denom_pow2 = int(math.log2(denominator)) if denominator in (1, 2, 4, 8, 16, 32) else 2
+        if type(numerator) is not int or not 1 <= numerator <= 255:
+            raise ValueError("Invalid MIDI time signature numerator.")
+        if type(denominator) is not int or denominator not in (1, 2, 4, 8, 16, 32):
+            raise ValueError("Invalid MIDI time signature denominator.")
+        denom_pow2 = denominator.bit_length() - 1
         # payload: numerator, denom_pow2, clocks_per_click (24), 32nd_notes_per_quarter (8)
         payload = b"\xFF\x58\x04" + struct.pack("BBBB", numerator, denom_pow2, 24, 8)
         self._raw_events.append(RawMidiEvent(abs_tick=start_tick, msg_bytes=payload))

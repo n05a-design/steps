@@ -99,6 +99,16 @@ class SessionState:
         self.bpm = float(points[0].bpm)
 
 
+def _validate_context(key_root, is_minor, bpm, convention):
+    if not isinstance(is_minor, bool):
+        raise ValueError("Minor-mode selection must be a boolean.")
+    parse_spelling(key_root, convention=convention)
+    if isinstance(bpm, bool) or not isinstance(bpm, (int, float)):
+        raise ValueError("Tempo must be a number between 20 and 400 BPM.")
+    if not 20 <= bpm <= 400:
+        raise ValueError("Tempo must be between 20 and 400 BPM.")
+
+
 class ProgressionSession:
     """
     Stateful editor for chord progressions with full undo/redo, transposition,
@@ -116,6 +126,7 @@ class ProgressionSession:
         title: Optional[str] = None,
     ):
         chords = initial_chords if initial_chords is not None else ["C", "G", "Am", "F"]
+        _validate_context(key_root, is_minor, bpm, convention)
         # Verify initial chords can be parsed
         for sym in chords:
             parse_chord(sym, convention=convention)
@@ -480,13 +491,7 @@ class ProgressionSession:
             normalized_title = title.strip()
         else:
             normalized_title = self.state.title
-        if not isinstance(is_minor, bool):
-            raise ValueError("Minor-mode selection must be a boolean.")
-        parse_spelling(key_root, convention=self.convention)
-        if isinstance(bpm, bool) or not isinstance(bpm, (int, float)):
-            raise ValueError("Tempo must be a number between 20 and 400 BPM.")
-        if not 20 <= bpm <= 400:
-            raise ValueError("Tempo must be between 20 and 400 BPM.")
+        _validate_context(key_root, is_minor, bpm, self.convention)
         meter = self.state.time_signature if time_signature is None else time_signature
         if (
             not isinstance(meter, tuple)
