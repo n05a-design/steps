@@ -12,6 +12,19 @@ from scripts import audit_randomized_music as audit
 
 
 class MusicAuditHarnessTest(unittest.TestCase):
+    def test_external_python_oracles_match_the_isolated_environment(self):
+        from scripts import music_audit_oracles as oracles
+
+        requirements = Path(oracles.__file__).with_name("music-audit-external-requirements.txt")
+        lines = requirements.read_text(encoding="utf-8").splitlines()
+        for name, expected in (("music21", oracles.MUSIC21_VERSION), ("mido", oracles.MIDO_VERSION)):
+            with self.subTest(package=name):
+                pins = [line for line in lines if line.startswith(name + "==")]
+                self.assertEqual(pins, [f"{name}=={expected}"])
+                with patch.object(oracles, "version", return_value="0.0.0"):
+                    with self.assertRaises(ValueError):
+                        oracles.require_version(name, expected)
+
     def test_reference_profiles_exercise_the_product(self):
         report = audit.run(1, 1, ("pitch", "chord-reference", "scale-reference", "harmonization"),
                            profile="smoke")
