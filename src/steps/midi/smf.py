@@ -30,6 +30,10 @@ class RawMidiEvent:
     # Sort order key: abs_tick first, then note_off before note_on at same tick
     is_note_off: bool = False
 
+    def __post_init__(self):
+        if type(self.abs_tick) is not int or self.abs_tick < 0:
+            raise ValueError("MIDI tick must be a non-negative integer.")
+
     def __lt__(self, other: RawMidiEvent) -> bool:
         if self.abs_tick != other.abs_tick:
             return self.abs_tick < other.abs_tick
@@ -73,7 +77,11 @@ class MidiTrack:
 
     def add_time_signature(self, start_tick: int, numerator: int = 4, denominator: int = 4) -> None:
         """Adds meta event 0x58 Time Signature."""
-        denom_pow2 = int(math.log2(denominator)) if denominator in (1, 2, 4, 8, 16, 32) else 2
+        if type(numerator) is not int or not 1 <= numerator <= 255:
+            raise ValueError("Invalid MIDI time signature numerator.")
+        if type(denominator) is not int or denominator not in (1, 2, 4, 8, 16, 32):
+            raise ValueError("Invalid MIDI time signature denominator.")
+        denom_pow2 = denominator.bit_length() - 1
         # payload: numerator, denom_pow2, clocks_per_click (24), 32nd_notes_per_quarter (8)
         payload = b"\xFF\x58\x04" + struct.pack("BBBB", numerator, denom_pow2, 24, 8)
         self._raw_events.append(RawMidiEvent(abs_tick=start_tick, msg_bytes=payload))
@@ -103,7 +111,7 @@ class MidiTrack:
             raise ValueError(f"MIDI velocity must be in 0..127, got {velocity}")
         if not (0 <= channel <= 15):
             raise ValueError(f"MIDI channel must be in 0..15, got {channel}")
-        if duration_ticks <= 0:
+        if type(duration_ticks) is not int or duration_ticks <= 0:
             raise ValueError(f"duration_ticks must be > 0, got {duration_ticks}")
 
         status_on = 0x90 | (channel & 0x0F)
@@ -232,6 +240,8 @@ class MidiFile:
         if division & 0x8000:
             raise ValueError("SMPTE division not supported in pure SMF parser")
 
+        if num_tracks == 0:
+            raise ValueError("SMF requires at least one track.")
         if smf_format == 0 and num_tracks != 1:
             raise ValueError("SMF Format 0 must declare exactly one track.")
         midi = cls(smf_format=smf_format, division=division)
@@ -347,6 +357,8 @@ def _parse_track_events(track: MidiTrack, data: bytes) -> None:
                 track._raw_events.append(RawMidiEvent(abs_tick=current_tick, msg_bytes=msg_bytes))
             else:
                 raise ValueError(f"Unsupported MIDI status byte 0x{status:02X}.")
+    else:
+        raise ValueError("Missing End of Track.")
 
 
 def _validate_set_tempo(data: bytes) -> None:

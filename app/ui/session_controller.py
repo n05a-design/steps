@@ -336,7 +336,7 @@ class ProgressionSessionController:
     ) -> None:
         previous = self._session.state
         self._session.set_context(key_root, is_minor, bpm, time_signature, title)
-        if self._session.state is previous:
+        if self._session.state == previous:
             # An unchanged context is no project mutation: keep previews, history and revision.
             return
         self._mutate_project(lambda: None)
@@ -411,9 +411,10 @@ class ProgressionSessionController:
         return symbol
 
     def set_chord_event_timing(self, index: int, start_tick: int, duration_ticks: int) -> None:
-        self._mutate_project(
-            lambda: self._session.set_chord_event_timing(index, start_tick, duration_ticks)
-        )
+        previous = self._session.state.chord_event_timings
+        self._session.set_chord_event_timing(index, start_tick, duration_ticks)
+        if previous != self._session.state.chord_event_timings:
+            self._mutate_project(lambda: None)
 
     def transpose(self, semitones: int) -> None:
         self._mutate_project(lambda: self._session.transpose(semitones))

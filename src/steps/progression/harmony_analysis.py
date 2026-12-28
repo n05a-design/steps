@@ -27,7 +27,7 @@ def has_dominant_quality(chord: ChordDefinition) -> bool:
 def _degree_label(chord: ChordDefinition, key: NoteSpelling, minor: bool) -> str:
     degree, semitones = written_root_interval(chord.root, key)
     reference = (_MINOR if minor else _MAJOR)[degree]
-    if minor and degree == 6 and semitones == 11 and chord.quality in {"dim", "dim7", "m7b5"}:
+    if minor and degree == 6 and chord.quality in {"dim", "dim7", "m7b5"}:
         reference = 11  # Conventional leading-tone numeral in minor.
     alteration = semitones - reference
     accidental = "#" * max(0, alteration) + "b" * max(0, -alteration)

@@ -445,7 +445,7 @@ class MidiExportService:
 
         conductor.add_time_signature(0, time_signature[0], time_signature[1])
         tempo_map = TempoMap(
-            list(tempo_points) if tempo_points is not None else [TempoPoint(0, bpm)],
+            list(tempo_points) if tempo_points else [TempoPoint(0, bpm)],
             ppq=ppq,
         )
         for point in tempo_map.points:
