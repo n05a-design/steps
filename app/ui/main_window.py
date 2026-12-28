@@ -1172,7 +1172,7 @@ class StepsMainWindow:
 
     def _shell_inset(self) -> int:
         """Horizontal space between window edge and shell host (both sides)."""
-        return 2 * self.theme.spacing.sm
+        return 0 if self.workspace_host is not None else 2 * self.theme.spacing.sm
 
     def shown_sidebar_state(self, width: Optional[int] = None) -> str:
         """Sidebar state the window shows now: the user's choice narrowed by width and compact mode."""
@@ -1270,7 +1270,7 @@ class StepsMainWindow:
             return "break"
         self._compact_state = {"normal_geometry": normal}
         sp = self.theme.spacing
-        self.shell_frame.pack_configure(padx=sp.xs, pady=sp.xs)
+        self.shell_frame.pack_configure(padx=0 if self.workspace_host is not None else sp.xs, pady=sp.xs)
         self._apply_sidebar_visibility()
         self.sync_header_logo()
         self.root.minsize(*layout_policy.COMPACT_MIN)
@@ -1291,7 +1291,7 @@ class StepsMainWindow:
             pass
         self._compact_state = None
         sp = self.theme.spacing
-        self.shell_frame.pack_configure(padx=sp.sm, pady=sp.sm)
+        self.shell_frame.pack_configure(padx=0 if self.workspace_host is not None else sp.sm, pady=sp.sm)
         self.root.minsize(*layout_policy.NORMAL_MIN)
         try:
             self.root.geometry(
@@ -1418,7 +1418,9 @@ class StepsMainWindow:
             self.controller.add_preview_listener(self._on_musical_preview)
             self.keyboard_dock.bind("<Destroy>", lambda event: self.controller.remove_preview_listener(
                 self._on_musical_preview) if event.widget is self.keyboard_dock else None, add="+")
-        self.shell_frame.pack(fill=tk.BOTH, expand=True, padx=sp.sm, pady=sp.sm)
+        # Desktop pages already own the left and right grid margins.
+        self.shell_frame.pack(fill=tk.BOTH, expand=True,
+                              padx=0 if self.workspace_host is not None else sp.sm, pady=sp.sm)
 
         # The desktop viewport scrolls the complete editor. Embedded legacy
         # callers retain their resizable workspace/theory split.
