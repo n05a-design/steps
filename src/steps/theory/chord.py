@@ -10,6 +10,8 @@ Adheres to:
 
 from __future__ import annotations
 import re
+from types import MappingProxyType
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Dict, Literal, Optional
@@ -23,7 +25,7 @@ from .pitch import NoteSpelling, PitchClass, _parse_note_name, _UNICODE_TO_ASCII
 #   theoretical_intervals: complete set of scale degrees in semitones from root
 #   default_voiced_intervals: standard performance voicing intervals (e.g. omitting 5th in #11)
 #   category: 'TRIAD' | 'SEVENTH' | 'EXTENDED' | 'SUSPENDED' | 'ADD'
-CHORD_TEMPLATES: Dict[str, Dict[str, Any]] = {
+_templates = {
     # Triads
     '': {
         'aliases': ['', 'maj', 'M'],
@@ -218,6 +220,12 @@ CHORD_TEMPLATES: Dict[str, Dict[str, Any]] = {
 }
 
 
+CHORD_TEMPLATES = MappingProxyType({
+    quality: MappingProxyType({**template, "aliases": tuple(template["aliases"])})
+    for quality, template in _templates.items()
+})
+del _templates
+
 ALIAS_MAP = {
     alias: quality
     for quality, template in CHORD_TEMPLATES.items()
@@ -312,7 +320,7 @@ class ChordDefinition:
         object.__setattr__(self, 'quality', norm_q)
 
     @property
-    def template(self) -> Dict[str, Any]:
+    def template(self) -> Mapping[str, Any]:
         return CHORD_TEMPLATES[self.quality]
 
     @property
