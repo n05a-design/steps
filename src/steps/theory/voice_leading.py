@@ -461,14 +461,15 @@ def evaluate_voice_leading_transition(
                         ))
 
     # Voice crossing check
-    if detect_voice_crossing(chord_b):
+    for low, high in ((i, j) for i in range(n) for j in range(i + 1, n)
+                      if chord_b[i] > chord_b[j]):
         violations.append(VoiceLeadingViolation(
             rule_name="VOICE_CROSSING",
-            voice_indices=(0, n - 1),
+            voice_indices=(low, high),
             motion_type="CROSSING",
-            pitch_interval=0,
-            from_pitches=(chord_a[0], chord_a[-1]),
-            to_pitches=(chord_b[0], chord_b[-1]),
+            pitch_interval=chord_b[low] - chord_b[high],
+            from_pitches=(chord_a[low], chord_a[high]),
+            to_pitches=(chord_b[low], chord_b[high]),
             severity="ERROR" if resolved_style.is_strict_counterpoint else "WARNING",
             explanation="Stimmkreuzung im Zielakkord: Höhere Stimme liegt unterhalb einer tieferen Stimme.",
             stylistic_context=resolved_style.reference_framework

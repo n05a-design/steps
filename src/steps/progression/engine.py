@@ -991,7 +991,7 @@ def resolve_roman_degree(
     minor_scale = is_minor_key and not applied
     leading_tone = numeral == "vii" and suffix in {"o", "o7", "dim", "dim7", "ø", "ø7", "m7b5", "b5", "7b5"}
     if accidental:
-        scale = _MINOR_DEGREES if minor_scale and minor_accidentals == "natural_minor" else _MAJOR_DEGREES
+        scale = _MINOR_DEGREES if minor_scale and not leading_tone and minor_accidentals == "natural_minor" else _MAJOR_DEGREES
         semitones = scale[index] + (len(accidental) if accidental[0] == "#" else -len(accidental))
     else:
         semitones = (_MINOR_DEGREES if minor_scale and not leading_tone else _MAJOR_DEGREES)[index]
