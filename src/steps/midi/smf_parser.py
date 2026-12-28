@@ -150,6 +150,8 @@ class SMFParser:
         if division & 0x8000:
             raise MidiParseError("SMPTE division format is not supported.")
 
+        if num_tracks == 0:
+            raise MidiParseError("SMF requires at least one track.")
         if smf_format == 0 and num_tracks != 1:
             raise MidiParseError(f"SMF Format 0 must specify exactly 1 track, header specifies {num_tracks}")
 
@@ -342,6 +344,9 @@ class SMFParser:
                     ))
                 else:
                     raise MidiParseError(f"Unsupported MIDI status byte 0x{status:02X} at offset {pos}")
+
+        else:
+            raise MidiParseError("Missing End of Track.")
 
         # Close any lingering open notes at track end
         for (ch, pitch), notes_list in open_notes.items():
