@@ -10,6 +10,7 @@ Adheres to:
 
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
@@ -47,9 +48,9 @@ class TempoPoint:
     bpm: float
 
     def __post_init__(self):
-        if not isinstance(self.start_tick, int) or self.start_tick < 0:
+        if type(self.start_tick) is not int or self.start_tick < 0:
             raise ValueError(f"start_tick must be non-negative integer, got {self.start_tick}")
-        if not isinstance(self.bpm, (int, float)) or self.bpm <= 0.0:
+        if type(self.bpm) not in (int, float) or not math.isfinite(self.bpm) or self.bpm <= 0.0:
             raise ValueError(f"bpm must be positive float, got {self.bpm}")
 
     @property
@@ -159,7 +160,7 @@ class TimelineEvent:
     source_id: Optional[str] = None
 
     def __post_init__(self):
-        if not isinstance(self.start_tick, int) or self.start_tick < 0:
+        if type(self.start_tick) is not int or self.start_tick < 0:
             raise ValueError(f"start_tick must be >= 0 integer, got {self.start_tick}")
         if not isinstance(self.duration_ticks, int) or self.duration_ticks <= 0:
             raise ValueError(f"duration_ticks must be > 0 integer, got {self.duration_ticks}")
