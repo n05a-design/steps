@@ -34,6 +34,10 @@ class UndoStack(Generic[T]):
         """Returns the current active state."""
         return copy.deepcopy(self._history[self._current_index])
 
+    def _copy_field(self, name: str):
+        """Read a detached field without copying unrelated snapshot collections."""
+        return copy.deepcopy(getattr(self._history[self._current_index], name))
+
     @property
     def can_undo(self) -> bool:
         """Returns True if there is a previous state to revert to."""
