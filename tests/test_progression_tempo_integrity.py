@@ -223,7 +223,8 @@ class ProgressionTempoIntegrityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "20–400 BPM"):
             session.set_context("D", True, 200.0)
 
-        self.assertIs(session.state, before)
+        self.assertEqual(session.state, before)
+        self.assertIsNot(session.state, before)
         self.assertEqual(session.bpm, 120.0)
         self.assertEqual(
             [(point.start_tick, point.bpm) for point in session.state.tempo_points],

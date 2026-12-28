@@ -95,6 +95,8 @@ class Exercise:
     @property
     def reference_notes(self) -> tuple[int, ...]:
         """A concrete solution for display hints (exact pitches, else pitch classes near C4)."""
+        if self.policy is EvaluationPolicy.ORDERED_PITCH_CLASSES:
+            return tuple(60 + pc for pc in self.expected_pitch_classes)
         if self.expected_pitches:
             return self.expected_pitches
         notes = [60 + pc for pc in self.expected_pitch_classes]

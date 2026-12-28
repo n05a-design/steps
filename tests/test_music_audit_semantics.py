@@ -7,6 +7,7 @@ import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from scripts import audit_randomized_music as audit
 from scripts import verify_musical_release as release
@@ -61,6 +62,15 @@ class MusicAuditSemanticWitnesses(unittest.TestCase):
         self.assertEqual((result.root_pc, result.figured_bass, result.is_seventh_chord), (0, "7", True))
 
     def test_recognition_best_supported_keeps_exact_first_and_actual_bass(self):
+        # No current built-in pairs share both ranks for the same pitch set.
+        # Exercise the documented ordering with a test-only alternate voicing.
+        from src.steps.keyboard import recognition
+
+        vocabulary = dict(recognition.CHORD_TEMPLATES)
+        vocabulary["m7"] = dict(vocabulary["m7"], voiced=(0, 3, 7))
+        with patch.object(recognition, "CHORD_TEMPLATES", vocabulary):
+            ranks = [c.kind.value for c in recognize_chord([60, 64, 69]).candidates]
+            self.assertLess(ranks.index("STANDARD_VOICING"), ranks.index("INCOMPLETE"))
         result = recognize_chord([48, 52, 54, 58])
         self.assertEqual(result.best_supported.chord.symbol, "C7b5")
         self.assertEqual([candidate.kind.value for candidate in result.candidates],
@@ -113,6 +123,11 @@ class MusicAuditSemanticWitnesses(unittest.TestCase):
 
 
     def test_audit_checkout_and_generated_musical_domains(self):
+        # Use real workers and a deterministic parent clock for millisecond precision.
+        with patch.object(audit, "monotonic", side_effect=[10.0, 11.2346]):
+            combined = audit.run(7, 2, ("pitch", "chords"), profile="smoke", workers=2)
+        self.assertEqual(combined["elapsed_seconds"], 1.235)
+        self.assertEqual(set(combined["areas"]), {"pitch", "chords"})
         self.assertTrue((audit.ROOT / "pyproject.toml").is_file())
         project = tomllib.loads((audit.ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(project["project"]["name"], "steps-music")
