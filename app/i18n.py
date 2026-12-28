@@ -39,6 +39,10 @@ def preference_path(
     return root / "steps" / "preferences.json"
 
 
+def _language_code(value: str) -> str:
+    return value.strip().split(".", 1)[0].split("@", 1)[0].replace("-", "_").split("_", 1)[0].lower()
+
+
 def detect_system_locale(environ: dict[str, str] | None = None) -> str:
     """Resolve the OS locale from standard environment overrides, then Python locale."""
     env = os.environ if environ is None else environ
@@ -52,7 +56,7 @@ def detect_system_locale(environ: dict[str, str] | None = None) -> str:
                 (
                     candidate
                     for candidate in candidates
-                    if candidate.split("_", 1)[0].split("-", 1)[0].lower() in {"en", "de"}
+                    if _language_code(candidate) in {"en", "de"}
                 ),
                 candidates[0],
             )
@@ -100,7 +104,7 @@ class LocaleManager:
             data = json.loads(self.settings_file.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return "system"
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             logger.warning("Cannot read STEPS language preference at %s: %s", self.settings_file, exc)
             return "system"
         if not isinstance(data, dict):
@@ -125,7 +129,7 @@ class LocaleManager:
         candidate = system_locale
         if candidate is None:
             candidate = locale.getlocale()[0] or ""
-        normalized = candidate.replace("-", "_").split("_", 1)[0].lower()
+        normalized = _language_code(candidate)
         return "de" if normalized == "de" else "en"
 
     def set_preference(self, preference: str, *, persist: bool = True) -> Literal["en", "de"]:

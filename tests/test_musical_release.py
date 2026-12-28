@@ -54,6 +54,20 @@ class MusicalReleaseTest(unittest.TestCase):
         return gate.verified_submission(self.url, self.revision, fetch_comment=lambda ident: comment,
                                         fetch_pr=lambda number: pull)
 
+    def test_inventory(self):
+        for area, required in gate.REQUIRED_CASES.items():
+            rows = [c for c in self.cases if gate.case_area(c) == area]
+            self.assertFalse(gate.inventory_errors(area, rows, rows))
+            for ident in required:
+                case = next(c for c in rows if c["id"] == ident)
+                others = [c for c in rows if c is not case]
+                for invalid in (others, rows + [case], others + [dict(case, mandatory=False)]):
+                    self.assertTrue(gate.inventory_errors(area, invalid, rows))
+                if case["method"] in ("manual", "coach"):
+                    self.assertTrue(gate.inventory_errors(area, others + [dict(case, expected=[])], rows))
+                else:
+                    self.assertTrue(gate.inventory_errors(area, rows, others))
+
     def test_all_benchmark_cases_have_an_area(self):
         self.assertTrue(all(gate.case_area(case) in gate.AREAS for case in self.cases))
         self.assertEqual(sum(bool(gate.requirements("harmony-coach", [case])) for case in self.cases
@@ -61,7 +75,9 @@ class MusicalReleaseTest(unittest.TestCase):
 
     def test_pending_manual_case_blocks_only_its_area(self):
         cases = [case for case in self.cases if gate.case_area(case) == "desktop-voicing"]
-        self.assertEqual("READY", self.check("theory-core")["status"])
+        theory = [c for c in self.cases if gate.case_area(c) == "theory-core"]
+        results = [dict(c, status="PASS") for c in theory]
+        self.assertEqual("READY", self.check("theory-core", theory, results)["status"])
         result = self.check("desktop-voicing", cases)
         self.assertEqual("BLOCKED", result["status"])
         self.assertTrue(any("KB-M12-PLAYABILITY" in blocker for blocker in result["blockers"]))
