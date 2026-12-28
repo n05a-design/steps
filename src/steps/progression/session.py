@@ -199,37 +199,38 @@ class ProgressionSession:
 
     @property
     def chords(self) -> List[str]:
-        return list(self.state.chords)
+        return self._undo_stack._copy_field("chords")
 
     @property
     def key_root(self) -> str:
-        return self.state.key_root
+        return self._undo_stack._copy_field("key_root")
 
     @property
     def is_minor(self) -> bool:
-        return self.state.is_minor
+        return self._undo_stack._copy_field("is_minor")
 
     @property
     def convention(self) -> Literal["INT", "DE"]:
-        return self.state.convention
+        return self._undo_stack._copy_field("convention")
 
     @property
     def bpm(self) -> float:
-        return self.state.bpm
+        return self._undo_stack._copy_field("bpm")
 
     @property
     def time_signature(self) -> Tuple[int, int]:
-        return self.state.time_signature
+        return self._undo_stack._copy_field("time_signature")
 
     @property
     def tempo_map(self) -> TempoMap:
         """Return the session's tempo map in the project's PPQ timebase."""
-        return TempoMap(list(self.state.tempo_points), ppq=self.state.ppq)
+        return TempoMap(list(self._undo_stack._copy_field("tempo_points")), ppq=self._undo_stack._copy_field("ppq"))
 
     def get_chord_event_timing(self, index: int) -> Tuple[int, int]:
-        if not 0 <= index < len(self.state.chord_event_timings):
+        timings = self._undo_stack._copy_field("chord_event_timings")
+        if not 0 <= index < len(timings):
             raise IndexError(f"Chord index {index} out of range")
-        return self.state.chord_event_timings[index]
+        return timings[index]
 
     @property
     def voice_leading_style(self) -> VoiceLeadingStyle:

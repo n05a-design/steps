@@ -32,7 +32,11 @@ class UndoStack(Generic[T]):
     @property
     def current_state(self) -> T:
         """Returns the current active state."""
-        return self._history[self._current_index]
+        return copy.deepcopy(self._history[self._current_index])
+
+    def _copy_field(self, name: str):
+        """Read a detached field without copying unrelated snapshot collections."""
+        return copy.deepcopy(getattr(self._history[self._current_index], name))
 
     @property
     def can_undo(self) -> bool:
@@ -55,6 +59,7 @@ class UndoStack(Generic[T]):
         Discards any forward redo history past current index.
         Truncates oldest entries if exceeding max_depth.
         """
+        snapshot = copy.deepcopy(new_state)
         # Truncate forward history
         self._history = self._history[:self._current_index + 1]
         
@@ -62,7 +67,7 @@ class UndoStack(Generic[T]):
         if self._clean_index is not None and self._clean_index > self._current_index:
             self._clean_index = None
 
-        self._history.append(copy.deepcopy(new_state))
+        self._history.append(snapshot)
         self._current_index += 1
 
         # Enforce max depth
@@ -79,15 +84,17 @@ class UndoStack(Generic[T]):
         """Reverts to the previous state. Raises UndoRedoError if at bottom of stack."""
         if not self.can_undo:
             raise UndoRedoError("Cannot undo: already at the earliest state.")
+        snapshot = copy.deepcopy(self._history[self._current_index - 1])
         self._current_index -= 1
-        return self.current_state
+        return snapshot
 
     def redo(self) -> T:
         """Advances to the next forward state. Raises UndoRedoError if at top of stack."""
         if not self.can_redo:
             raise UndoRedoError("Cannot redo: already at the latest state.")
+        snapshot = copy.deepcopy(self._history[self._current_index + 1])
         self._current_index += 1
-        return self.current_state
+        return snapshot
 
     def mark_clean(self) -> None:
         """Marks the current state as the saved/clean state."""

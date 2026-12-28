@@ -336,7 +336,7 @@ class ProgressionSessionController:
     ) -> None:
         previous = self._session.state
         self._session.set_context(key_root, is_minor, bpm, time_signature, title)
-        if self._session.state is previous:
+        if self._session.state == previous:
             # An unchanged context is no project mutation: keep previews, history and revision.
             return
         self._mutate_project(lambda: None)
