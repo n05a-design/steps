@@ -90,7 +90,7 @@ class MusicalAuditRegressions(unittest.TestCase):
     def test_smf_rejects_truncation_even_without_declared_tracks(self):
         # The header declares extra header bytes beyond the end of the file.
         truncated = bytes.fromhex("4d546864 0000000a 0001 0000 01e0")
-        with self.assertRaises(MidiParseError):
+        with self.assertRaisesRegex(MidiParseError, "Truncated MThd chunk"):
             SMFParser.parse(truncated)
 
     def test_synthetic_smf_preserves_tempo_meter_and_overlapping_notes(self):

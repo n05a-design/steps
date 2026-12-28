@@ -23,6 +23,11 @@ from src.steps.theory.exceptions import ChordConstructionError, VoiceLeadingErro
 
 
 class TestTriadInversion(unittest.TestCase):
+    def test_suspended_second_preserves_the_first_matching_root(self):
+        # C-D-G is also Gsus4. In the absence of a hint the root search
+        # must still recognize the first matching suspended-second shape.
+        self.assertEqual(detect_chord_inversion([60, 62, 67]).root_pc, 0)
+
     """Verifies inversion detection for major, minor, diminished, and augmented triads."""
 
     def test_ref_0031_a_minor_root_position(self):
