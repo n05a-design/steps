@@ -72,7 +72,11 @@ class BentoViewport(tk.Frame):
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.content = tk.Frame(self.canvas, bg=bg)
         region = self.canvas.create_window((0, 0), window=self.content, anchor=tk.NW)
-        self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(region, width=event.width))
+        def fit_content(event):
+            inset = int(self.canvas.cget("highlightthickness")) + int(self.canvas.cget("borderwidth"))
+            self.canvas.itemconfigure(region, width=max(1, event.width - 2 * inset))
+
+        self.canvas.bind("<Configure>", fit_content)
         self.content.bind("<Configure>", lambda _event: self.canvas.configure(scrollregion=self.canvas.bbox(region)))
         self._wheel_tag = f"StepsViewportWheel:{self}"
         self.bind_class(self._wheel_tag, "<MouseWheel>", self._on_wheel)

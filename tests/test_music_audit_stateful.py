@@ -184,7 +184,8 @@ def framed_track(payload):
 class SMFTrackAudit(unittest.TestCase):
     def test_framed_invalid_events_have_the_parser_error_type(self):
         for raw in ("00", "80", "00 ff 01 80", "00 f0 80", "00 c0 80",
-                    "00 90 3c 90", "00 90 3c 40 00 3c 80"):
+                    "00 90 3c 90", "00 90 3c 40 00 3c 80",
+                    "00 90 3c 90 00 ff 2f 00", "00 90 90 40 00 ff 2f 00"):
             with self.subTest(track=raw), self.assertRaises(MidiParseError):
                 SMFParser.parse(framed_track(bytes.fromhex(raw)))
 

@@ -102,6 +102,14 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             view = win.workspace_host.view(ws)
             origin = getattr(view, "content", view)
             vx, vy = origin.winfo_rootx(), origin.winfo_rooty()
+            self.assertEqual(win.shell_frame.winfo_width(), self.root.winfo_width())
+            if hasattr(view, "canvas") and origin.master is view.canvas:
+                inset = int(view.canvas.cget("highlightthickness")) + int(view.canvas.cget("borderwidth"))
+                self.assertEqual(origin.winfo_width(), view.canvas.winfo_width() - 2 * inset)
+            row = view.grid_view if ws == "home" else origin
+            mapped = [child for child in row.winfo_children() if child.winfo_ismapped()]
+            right = max(child.winfo_rootx() + child.winfo_width() for child in mapped)
+            self.assertEqual(vx + origin.winfo_width() - right, DEFAULT_TOKENS.grid_margin)
             if ws == "home":
                 cards = [c for c in view.grid_view.winfo_children() if c.winfo_ismapped()]
                 self.assertTrue(cards)

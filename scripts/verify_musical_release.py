@@ -123,7 +123,7 @@ def requirements(area, cases):
     result = {"AREA": area_criteria} if area_criteria else {}
     for case in cases:
         if case["mandatory"] and case["method"] in {"manual", "coach"}:
-            result[case["id"]] = tuple(case["expected"])
+            result[case["id"]] = tuple(case["expected"]) if isinstance(case.get("expected"), list) else ()
     return result
 
 
@@ -232,9 +232,148 @@ def suites(modules):
     return ["Technical regression suite failed"] if result.returncode else []
 
 
+# Reviewed separately from the mutable benchmark data.
+REQUIRED_CASES = {'desktop-voicing': {'KB-M12-PLAYABILITY': 'manual'},
+ 'harmony-coach': {'COACH-01': 'coach',
+                   'COACH-02': 'coach',
+                   'COACH-03': 'coach',
+                   'COACH-04': 'coach',
+                   'COACH-05': 'coach',
+                   'COACH-06': 'coach',
+                   'COACH-07': 'coach',
+                   'COACH-08': 'coach',
+                   'COACH-09': 'coach',
+                   'COACH-10': 'coach',
+                   'COACH-11': 'coach',
+                   'COACH-12': 'coach'},
+ 'learning-pilot': {'KB-M09-LOOP-HEAR': 'manual',
+                    'KB-PUB-FALSE-LESSON': 'publication_test',
+                    'KB-PUB-UNKNOWN-SOURCE': 'publication_test',
+                    'KB-PUB-VALID': 'publication_test',
+                    'PILOT-NOTATION-001': 'notation',
+                    'PROG-001-HARMONY': 'harmony',
+                    'PROG-001-TONAL-CENTER': 'relative_minor',
+                    'PROG-003-HARMONY': 'harmony',
+                    'PROG-003-VOICE-II-V': 'voice',
+                    'PROG-003-VOICE-V-I': 'voice',
+                    'PROG-009-HARMONY': 'harmony',
+                    'PROG-009-VOICE-LEADING': 'voice'},
+ 'research-library': {'KB-CLAIM-032-MINOR': 'guide_tone_paths',
+                      'KB-CONTROL-BLUES': 'degree_controls',
+                      'KB-CONTROL-P12': 'piano_control',
+                      'KB-CONTROL-P19': 'piano_control',
+                      'KB-GRAPH-CDR-001': 'graph_sample',
+                      'KB-GRAPH-CDR-002': 'graph_sample',
+                      'KB-GRAPH-CDR-003': 'graph_sample',
+                      'KB-GRAPH-CDR-004': 'graph_sample',
+                      'KB-GRAPH-CDR-005': 'graph_sample',
+                      'KB-GRAPH-CDR-006': 'graph_sample',
+                      'KB-GRAPH-CDR-007': 'graph_sample',
+                      'KB-GRAPH-CDR-008': 'graph_sample',
+                      'KB-GRAPH-CDR-009': 'graph_sample',
+                      'KB-GRAPH-CDR-010-COUNTEREXAMPLE': 'graph_sample',
+                      'KB-GRAPH-CDR-010-RESOLUTION': 'graph_sample',
+                      'KB-GRAPH-CDR-011': 'graph_sample',
+                      'KB-GRAPH-CDR-013': 'graph_sample',
+                      'KB-GRAPH-CDR-015': 'graph_sample',
+                      'KB-GRAPH-CDR-016': 'graph_sample',
+                      'KB-GRAPH-CDR-018': 'graph_sample',
+                      'KB-GRAPH-NODES': 'manual',
+                      'KB-GRAPH-ONTOLOGY-RECOVERY': 'historical_ontology',
+                      'KB-HISTORY-F00412': 'manual',
+                      'KB-HISTORY-F00571': 'manual',
+                      'KB-HISTORY-F00704': 'manual',
+                      'KB-HISTORY-F00768': 'manual',
+                      'KB-HISTORY-F00937': 'manual',
+                      'KB-HISTORY-F01002': 'manual',
+                      'KB-HISTORY-PPR-MIDI-01': 'manual',
+                      'KB-HISTORY-PPR-MIDI-02': 'manual',
+                      'KB-HISTORY-PPR-MIDI-03': 'manual',
+                      'KB-HISTORY-PPR-MIDI-04': 'manual',
+                      'KB-M07-CLAVE': 'claim_sample',
+                      'KB-M07-SWING-SOURCE': 'claim_sample',
+                      'KB-M08-METER': 'manual',
+                      'KB-M11-ALTER': 'claim_sample',
+                      'KB-NIGHT-BASS_AMBIGUITY': 'night_graph_probe',
+                      'KB-NIGHT-BORROWED': 'night_graph_probe',
+                      'KB-NIGHT-CADENCE': 'night_graph_probe',
+                      'KB-NIGHT-DE_H_B': 'night_graph_probe',
+                      'KB-NIGHT-DIATONIC': 'night_graph_probe',
+                      'KB-NIGHT-ENHARMONIC': 'night_graph_probe',
+                      'KB-NIGHT-FREQUENCY': 'night_graph_probe',
+                      'KB-NIGHT-INVERSION': 'night_graph_probe',
+                      'KB-NIGHT-L1': 'night_graph_probe',
+                      'KB-NIGHT-METRIC_DUALITY': 'night_graph_probe',
+                      'KB-NIGHT-MINOR_DOMINANT': 'night_graph_probe',
+                      'KB-NIGHT-MOD12': 'night_graph_probe',
+                      'KB-NIGHT-NEW_PIANO_DRAFT': 'night_graph_probe',
+                      'KB-NIGHT-PARALLELS': 'night_graph_probe',
+                      'KB-NIGHT-POLYRHYTHM': 'night_graph_probe',
+                      'KB-NIGHT-RELATIVE_COLLECTION': 'night_graph_probe',
+                      'KB-NIGHT-SAME_ROOT_SHIFT': 'night_graph_probe',
+                      'KB-NIGHT-SEVENTHS': 'night_graph_probe',
+                      'KB-NIGHT-SWING64': 'night_graph_probe',
+                      'KB-NIGHT-TRIADS': 'night_graph_probe',
+                      'KB-NIGHT-TRITONE': 'night_graph_probe',
+                      'KB-NIGHT-WHITE_KEYS': 'night_graph_probe',
+                      'KB-NIGHT-XML': 'night_graph_probe',
+                      'KB-P05-NOTEN': 'piano_exercise',
+                      'KB-P06-NOTEN': 'piano_exercise',
+                      'KB-P08-NOTEN': 'piano_exercise',
+                      'KB-P12': 'piano',
+                      'KB-P16': 'piano_upper_structure',
+                      'KB-P18-VOICINGS': 'piano_backdoor',
+                      'KB-P19': 'piano',
+                      'KB-PAT-026-TICKS': 'drum_ticks',
+                      'KB-PAT-027-RASTER': 'latin_timing',
+                      'KB-PAT-028-RASTER': 'latin_timing',
+                      'KB-PAT-029-RASTER': 'latin_timing',
+                      'KB-PAT-031-RASTER': 'compound_meter',
+                      'KB-PROG-008-01': 'catalog_position',
+                      'KB-PROG-008-02': 'catalog_position',
+                      'KB-PROG-008-03': 'catalog_position',
+                      'KB-PROG-008-05': 'catalog_position',
+                      'KB-PROG-008-06': 'catalog_position',
+                      'KB-PROG-016-01': 'catalog_position',
+                      'KB-PROG-016-03': 'catalog_position',
+                      'KB-PROG-016-05': 'catalog_position',
+                      'KB-PROG-020-02': 'catalog_position',
+                      'KB-PROG-027-05': 'catalog_position',
+                      'KB-SRC-033-PROVENANCE': 'manual'},
+ 'theory-core': {'KB-API-OPEN-ROTATION': 'api_test',
+                 'KB-API-PARENTHESES': 'api_test',
+                 'KB-API-SUS-NOTATION': 'api_test',
+                 'KB-M01-A4': 'frequency',
+                 'KB-M02-ENHARMONIC': 'enharmonic',
+                 'KB-M03-HARMONIC-MINOR': 'distance',
+                 'KB-M04-MAJOR-MINOR': 'intervals',
+                 'KB-M05-APPLIED': 'degree'}}
+
+
+def inventory_errors(area, cases, automatic):
+    errors = []
+    for ident, method in REQUIRED_CASES.get(area, {}).items():
+        rows = [c for c in cases if c.get("id") == ident]
+        if len(rows) != 1 or rows[0].get("mandatory") is not True or rows[0].get("method") != method:
+            errors.append(f"{ident}: expected exactly one mandatory {method} case")
+            continue
+        if method in {"manual", "coach"}:
+            rubric = rows[0].get("expected")
+            if (not isinstance(rubric, list) or not rubric or
+                    not all(isinstance(item, str) and item.strip() for item in rubric) or
+                    len(set(rubric)) != len(rubric)):
+                errors.append(f"{ident}: incomplete rubric")
+        else:
+            outcomes = [r for r in automatic if r.get("id") == ident]
+            if len(outcomes) != 1 or outcomes[0].get("mandatory") is not True:
+                errors.append(f"{ident}: mandatory result missing or duplicated")
+    return errors
+
+
 def check_area(area, cases, automatic, acceptance, *, run_suites=suites, probes=AUTO_PROBES,
                verify_pilot=pilot.verify_catalog):
     blockers = list(run_suites(AREAS[area][0]))
+    blockers.extend(inventory_errors(area, cases, automatic))
     if area in probes:
         try:
             blockers.extend(probes[area]())
