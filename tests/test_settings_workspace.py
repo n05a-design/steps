@@ -22,6 +22,59 @@ class SettingsWorkspaceTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"STEPS_DATA_DIR": str(self.directory)}))
         self.settings_file = self.directory / "settings.json"
 
+    def test_settings_combined_rebuild_transaction(self):
+        window, root = self.open()
+        panel = window.open_settings("appearance")
+        root.update()
+        view = panel.view
+        session = window.controller.session
+        before = (session.state, session.convention)
+        panel.draft.set("hints_visible", False)
+        view.search_var.set("theme")
+        root.update()
+        controls = ("search_entry", "defaults_button", "save_button", "discard_button", "close_button")
+        for reverse in (False, True):
+            for name in (*controls, "appearance", "interaction", "about", "license"):
+                with self.subTest(target=name, reverse=reverse):
+                    def target():
+                        return getattr(view, name) if name in controls else view.nav_items[name]
+                    old = target()
+                    old.focus_force()
+                    root.update()
+                    self.assertIs(root.focus_get(), old)
+                    if reverse:
+                        panel.set_language()
+                        panel.set_theme()
+                    else:
+                        panel.set_theme()
+                        panel.set_language()
+                    panel.set_theme()
+                    panel.set_language()
+                    self.assertIsNot(old, target())
+                    root.update()
+                    self.assertIs(root.focus_get(), target())
+                    self.assertEqual(view.search_var.get(), "theme")
+                    self.assertEqual(view.active, "appearance")
+        view.search_entry.focus_force()
+        root.update()
+        window._on_language_change("de")
+        self.assertEqual(view.language, "de")
+        root.update()
+        self.assertIs(root.focus_get(), view.search_entry)
+        self.assertFalse(panel.draft.value("hints_visible"))
+        self.assertEqual((session.state, session.convention), before)
+        panel.set_theme()
+        panel.set_language()
+        root.focus_force()
+        root.update()
+        self.assertIs(root.focus_get(), root)
+        panel.set_theme()
+        panel.set_language()
+        panel.destroy()
+        root.update()
+        self.assertIsNone(panel._focus_job)
+        self.assertIsNone(panel._retheme_job)
+
     def test_settings_keeps_keyboard_focus_after_theme_and_language_rebuild(self):
         window, root = self.open()
         panel = window.open_settings("appearance")

@@ -153,12 +153,20 @@ class SettingsPanel(tk.Frame):
             on_close=self.request_close, initial=initial)
         self.view.pack(fill=tk.BOTH, expand=True)
         self._retheme_job: str | None = None
+        self._focus_job: str | None = None
+        self._focus_target = None
+        self._applied_language = None
+        self._rebuilding = False
         self.bind("<Destroy>", self._cancel_retheme, add="+")
 
-    def _cancel_retheme(self, event: tk.Event) -> None:
-        if event.widget is self and self._retheme_job is not None:
-            self.after_cancel(self._retheme_job)
-            self._retheme_job = None
+    def _cancel_retheme(self, event=None) -> None:
+        if event is not None and event.widget is not self:
+            return
+        for job in (self._retheme_job, self._focus_job):
+            if job is not None:
+                self.after_cancel(job)
+        self._retheme_job = self._focus_job = None
+        self._focus_target = self._applied_language = None
 
     # -- renderers -------------------------------------------------------
     def _theme_renderer(self, parent: tk.Misc, setting, draft: SettingsDraft, view: SettingsView) -> tk.Frame:
@@ -217,25 +225,57 @@ class SettingsPanel(tk.Frame):
             self._rebuild_view(lambda: self.view.update_theme(bento_context(self.theme, self)))
 
     def set_language(self) -> None:
-        if self.winfo_exists():
-            self._rebuild_view(lambda: self.view.set_language(self.i18n.language))
+        """Apply translations synchronously, including when a theme change is queued."""
+        if not self.winfo_exists():
+            return
+        language = self.i18n.language
+        if self._applied_language == language:
+            return
+        self._applied_language = language
+        if not self._rebuilding:
+            self._rebuild_view(lambda: self.view.set_language(language))
+
+    def _owner(self):
+        try:
+            return self.focus_get()
+        except (KeyError, tk.TclError):
+            return None
 
     def _rebuild_view(self, rebuild: Callable[[], None]) -> None:
-        """Follow the focused settings widget across a rebuild without claiming external focus."""
+        # Keep focus on a stable parent while Bento replaces its children.
         view = self.view
+        owner = self._owner()
+        if owner is not self:
+            names = ("search_entry", "save_button", "discard_button", "defaults_button", "close_button")
+            name = next((key for key in names if owner is getattr(view, key)), None)
+            category = next((key for key, item in view.nav_items.items() if owner is item), None)
+            self._focus_target = (name, category) if name or category else None
+            if self._focus_target:
+                self.focus_set()
+        self._rebuilding = True
         try:
-            focus = self.focus_get()
-        except (KeyError, tk.TclError):
-            focus = None
-        targets = ("search_entry", "save_button", "discard_button", "defaults_button", "close_button")
-        name = next((key for key in targets if focus is getattr(view, key)), None)
-        category = next((key for key, item in view.nav_items.items() if focus is item), None)
-        rebuild()
-        if name is not None:
-            getattr(view, name).focus_set()
-        elif category in view.nav_items:
-            view.nav_items[category].focus_set()
+            rebuild()
+            if self.winfo_exists() and self._applied_language is not None:
+                if view.language != self._applied_language:
+                    view.set_language(self._applied_language)
+        finally:
+            self._rebuilding = False
+            if self.winfo_exists() and self._focus_job is None:
+                self._focus_job = self.after_idle(self._restore_focus)
+
+    def _restore_focus(self) -> None:
+        self._focus_job = None
+        if self._retheme_job is not None:
+            return  # The queued rebuild schedules the final restoration.
+        target = self._focus_target
+        self._focus_target = self._applied_language = None
+        if target and self._owner() is self:
+            name, category = target
+            widget = getattr(self.view, name) if name else self.view.nav_items.get(category)
+            if widget is not None and widget.winfo_exists():
+                widget.focus_set()
 
     def on_close(self) -> None:
         """Workspace teardown: pending edits are dropped, nothing was applied or stored."""
+        self._cancel_retheme()
         self.draft.revert()
