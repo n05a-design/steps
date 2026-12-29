@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from scripts.music_audit_references import ROOTS
 
 MIDO_VERSION = "1.3.3"
-MUSIC21_VERSION = "10.5.2"
+MUSIC21_VERSION = "10.5.3"
 TONAL_VERSION = "6.16.0"
 # Explicit support mapping for the shared basic chord vocabulary.
 QUALITIES = {
