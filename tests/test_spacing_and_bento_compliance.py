@@ -120,14 +120,14 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 self.assertTrue(cards)
                 self.assertEqual(cards[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
                 self.assertEqual(
-                    cards[0].winfo_rooty() - ay,
+                    cards[0].winfo_rooty() - (origin.winfo_rooty() - inset),
                     DEFAULT_TOKENS.grid_margin + view.grid_view._header_frame.winfo_height(),
                 )
             elif ws == "guided":
                 cards = [c for c in view.content.winfo_children() if c.winfo_ismapped()]
                 self.assertGreaterEqual(len(cards), 3)
                 self.assertEqual(cards[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(cards[0].winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(cards[0].winfo_rooty() - (origin.winfo_rooty() - inset), DEFAULT_TOKENS.grid_margin)
                 self.assertEqual(
                     cards[1].winfo_rooty() - (cards[0].winfo_rooty() + cards[0].winfo_height()),
                     DEFAULT_TOKENS.gap_default,
@@ -137,7 +137,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             elif ws == "workspace":
                 tb, pf = win.toolbar_card, win.prog_frame
                 self.assertEqual(tb.winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(tb.winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(tb.winfo_rooty() - (origin.winfo_rooty() - inset), DEFAULT_TOKENS.grid_margin)
                 self.assertEqual(tb.winfo_rootx(), pf.winfo_rootx())
                 self.assertEqual(tb.winfo_rootx() + tb.winfo_width(), pf.winfo_rootx() + pf.winfo_width())
                 self.assertEqual(
@@ -152,7 +152,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 children = [c for c in view.content.winfo_children() if c.winfo_ismapped()]
                 self.assertGreaterEqual(len(children), 2)
                 self.assertEqual(children[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(children[0].winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(children[0].winfo_rooty() - (origin.winfo_rooty() - inset), DEFAULT_TOKENS.grid_margin)
                 self.assertEqual(children[0].winfo_rootx(), children[1].winfo_rootx())
                 self.assertEqual(
                     children[1].winfo_rooty() - (children[0].winfo_rooty() + children[0].winfo_height()),
@@ -349,6 +349,32 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.assertTrue({1, 2, 3}.issubset(seen_cols), f"Expected 1-, 2-, and 3-column grids, saw {seen_cols}")
 
     def test_scrollbar_gutter_interaction_focus_and_no_layout_jump(self):
+        from app.ui.ecosystem import BentoViewport, bento_context
+
+        # 1. Deterministic False -> True scrollability flip (OS font/screen independent)
+        flip_host = self.tk.Frame(self.root, width=600, height=300)
+        flip_host.pack()
+        flip_host.pack_propagate(False)
+        flip_vp = BentoViewport(flip_host, bento_context(self._make_theme("dark"), flip_host), gutter=True)
+        flip_vp.pack(fill=self.tk.BOTH, expand=True)
+        short = self.tk.Frame(flip_vp.content, height=100, bg="#222222")
+        short.pack(fill=self.tk.X, padx=flip_vp.edge_margin)
+        self.root.update()
+        self.root.update()
+        self.assertFalse(flip_vp.scrollbar.is_scrollable(), "precondition: short content fits")
+        flip_cv_before = flip_vp.canvas.winfo_width()
+        flip_r_before = short.winfo_rootx() + short.winfo_width()
+        tall = self.tk.Frame(flip_vp.content, height=900, bg="#222222")
+        tall.pack(fill=self.tk.X, padx=flip_vp.edge_margin)
+        self.root.update()
+        self.root.update()
+        self.assertTrue(flip_vp.scrollbar.is_scrollable(), "precondition: tall content scrolls")
+        self.assertEqual(flip_vp.canvas.winfo_width(), flip_cv_before, "canvas width jumped when scrollability flipped")
+        self.assertEqual(short.winfo_rootx() + short.winfo_width(), flip_r_before,
+                         "card right edge jumped when scrollability flipped")
+        flip_host.destroy()
+
+        # 2. Real editor viewport: scrollbar hit area, dragging, focus ring & stability
         win = self._make_window(["Cmaj7", "Am7", "Dm7", "G7"])
         self.root.geometry("1280x820+40+40")
         win._show_workspace("workspace")
@@ -357,22 +383,23 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         vp = win.editor_viewport
         card_right_before = win.toolbar_card.winfo_rootx() + win.toolbar_card.winfo_width()
         canvas_w_before = vp.canvas.winfo_width()
-        self.assertFalse(vp.scrollbar.is_scrollable(), "precondition: editor fits at 1280x820")
 
-        # Add tall content to force scrolling; outer card edge and canvas width must not jump.
+        # Add tall content so scrolling is guaranteed on every platform.
         filler = self.tk.Frame(vp.content, height=1200, bg=win.theme.colors.bg_window)
         filler.pack(fill=self.tk.X)
         self.root.update()
         self.root.update()
         self.assertTrue(vp.scrollbar.is_scrollable(), "precondition: viewport now scrollable")
-        self.assertEqual(vp.canvas.winfo_width(), canvas_w_before, "canvas width jumped when scrollability flipped")
+        self.assertEqual(vp.canvas.winfo_width(), canvas_w_before, "canvas width jumped when content grew")
         self.assertEqual(win.toolbar_card.winfo_rootx() + win.toolbar_card.winfo_width(), card_right_before,
-                         "card right edge jumped when scrollability flipped")
+                         "card right edge jumped when content grew")
 
         # Scrollbar hit area & thumb width stay usable and drag moves the viewport.
         self.assertGreaterEqual(vp.scrollbar.winfo_width(), 12)
         tx1, ty1, tx2, ty2, thumb_y1, thumb_y2 = vp.scrollbar._metrics()
         self.assertGreaterEqual(tx2 - tx1, 6)
+        vp.canvas.yview_moveto(0.0)
+        self.root.update()
         start = vp.canvas.yview()[0]
         vp.scrollbar._moveto_from_thumb_y(ty1 + (ty2 - ty1) * 0.4, ty1, ty2, thumb_y2 - thumb_y1)
         self.root.update()
@@ -384,6 +411,12 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.root.update()
         self.assertIs(self.root.focus_get(), vp.canvas)
         self.assertEqual(vp.canvas.cget("highlightcolor"), win.theme.colors.border_focus)
+
+    @staticmethod
+    def _make_theme(mode="dark"):
+        from app.ui.theme import ThemeManager
+
+        return ThemeManager(mode)
 
     def test_gallery_dialog_keeps_non_gutter_scrollbar_separate(self):
         from app.ui.ecosystem import show_component_gallery
