@@ -274,6 +274,7 @@ jobs:
             tests.test_desktop_app_entrypoint.TestDesktopAppEntrypoint.test_main_window_instantiation_and_wiring \
             tests.test_desktop_app_entrypoint.TestDesktopAppEntrypoint.test_native_dialog_workflow \
             tests.test_glide_ecosystem.GlideEcosystemDesktop \
+            tests.test_spacing_and_bento_compliance \
             tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_shell_selftest_passes_all_16_checks \
             tests.test_glide_shell_integration.TestGlideShellIntegration.test_glide_bento_selftest_passes_all_16_checks \
             -v
@@ -360,6 +361,15 @@ jobs:
         run: >-
           python -B -m unittest
           tests.test_glide_ecosystem.GlideEcosystemDesktop.test_modal_text_focus_and_new_project_clear_temporary_input
+          -v
+
+      - name: Verify outer workspace alignment and Bento compliance in a fresh process
+        env:
+          STEPS_REQUIRE_DESKTOP_TK: "1"
+          PYTHONFAULTHANDLER: "1"
+        run: >-
+          python -B -m unittest
+          tests.test_spacing_and_bento_compliance
           -v
 
   test:

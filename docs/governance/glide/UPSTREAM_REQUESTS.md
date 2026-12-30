@@ -1,5 +1,17 @@
 # Glide upstream requirements from STEPS
 
+## Global workspace alignment & portable Bento `0.12.0` findings · 2026-12-30
+
+Full measured handover for Antigravity in Glide: [GLIDE_HANDOVER_WORKSPACE_ALIGNMENT_2026-12-30.md](GLIDE_HANDOVER_WORKSPACE_ALIGNMENT_2026-12-30.md) (Aqua Tk `9.1.0`, Python `3.16.0a3`, baseline `c699fc0e`, checkpoint `93c5cccf`, Shell `0.24.1` / Bento `0.12.0`).
+
+- **STEPS host fix (Class B, implemented locally):** `BentoViewport` (`app/ui/ecosystem.py`) now keeps `canvas` at 100% width with `ThemedAutoScrollbar` (`bar_width = min(tokens.gap_default, max(0, tokens.grid_margin - inset))`, 12 px / 6 px thumb with canonical tokens) placed in the free right `grid_margin` lane strictly clear of cards and the 2 px focus ring; callers use `edge_margin`. All four main workspaces (`home`, `guided`, `workspace`, `harmony`) now measure **16 / 16 px** outer margins (`0 px` asymmetry, previously `18 / 32 px`). `show_component_gallery` keeps `gutter=False`.
+- **G1 (`glide_bento/settings_view.py` `0.12.0`, Class D):** `holder` packs `ThemedAutoScrollbar` (14 px) `side="right"` beside `canvas`, leaving a constant **14 px** right gap between `header_card`/`actions_card` and `category_card`/`BentoGrid`/custom `pages` even when not scrollable. Pinned with `known_defect` (`BENTO-0.12.0-SETTINGS-SCROLLBAR-GAP (G1)`) in `tests/test_spacing_and_bento_compliance.py` (removal condition: replace with direct `0 px` check once adopted).
+- **G2 (`glide_bento/grid.py` `0.12.0`, Class D):** Empty `_header_frame` measures **1 px** high on Aqua Tk `9.0.3`/`9.1.0` (matches Chess & Chains Windows report). Pinned with `known_defect` (`BENTO-0.12.0-EMPTY-HEADER (G2)`).
+- **G3 (`glide_shell/custom_controls.py` `0.24.1`, Class C/D):** `ThemedAutoScrollbar._metrics()` computes `track_pad_x = max(3, int(quer * 0.28))`, yielding only a **2 px** visible thumb at `width=8` (vs. **6 px** at `width=12`).
+- **G4 (`glide_bento/settings_view.py` `0.12.0`, Class D, OA-0043 R18):** `_on_destroy()` (lines 950–953) does not call `search_var.trace_remove("write", self._search_trace)` (registered at line 381, removed only in `_rebuild()` at line 940). No causal link to F029 claimed.
+- **G5 (diagnostic observation, `glide_bento/settings_view.py:690–693`, Class D):** `<= 4` `GlideRadiobutton` choices are packed horizontally (`side="left"`) without wrap; in `Appearance` → `Form` (`1280x820`, `bodyW=284` vs `req=500`), option 3 (`Dezent (6 px)`) clips to `27/123 px` and option 4 (`Scharf (0 px)`) to `1/120 px`. Verified on Aqua Tk `9.0.3`.
+- **Glide `main` `ef49ed26` (M5) status:** 0 changes to `settings_view.py`, `grid.py`, `custom_controls.py`, or `workspaces.py`; G1–G5 remain open upstream.
+
 ## Settings keyboard focus and compact actions · 2026-12-26
 
 Stage A was integrated in #338 at 2affc41d. Shell 0.23.2 and Bento 0.11.0 remain pinned.
