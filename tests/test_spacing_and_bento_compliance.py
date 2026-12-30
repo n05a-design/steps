@@ -115,19 +115,56 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             right = max(child.winfo_rootx() + child.winfo_width() for child in mapped)
             self.assertEqual(left - ax, DEFAULT_TOKENS.grid_margin, ws)
             self.assertEqual(ar - right, DEFAULT_TOKENS.grid_margin, ws)
+            # Distinguish logical content origin, viewport outer edge (ay), scroll
+            # position (yview), and visible card position: first assert internal
+            # margin regardless of focus auto-scroll, then reset scroll to 0.0 and
+            # assert zero vertical shift against the real workspace outer edge.
+            expected_top = (
+                DEFAULT_TOKENS.grid_margin + view.grid_view._header_frame.winfo_height()
+                if ws == "home" else DEFAULT_TOKENS.grid_margin
+            )
+            if ws == "home":
+                top_widget = next(c for _s, c in view.grid_view._cards if c.winfo_ismapped())
+            elif ws == "guided":
+                top_widget = [c for c in view.content.winfo_children() if c.winfo_ismapped()][0]
+            elif ws == "workspace":
+                top_widget = win.toolbar_card
+            else:
+                top_widget = [c for c in view.content.winfo_children() if c.winfo_ismapped()][0]
+            self._assert_vertical_alignment(
+                self,
+                area_y=ay,
+                canvas_y=vp.canvas.winfo_rooty(),
+                origin_y=origin.winfo_rooty(),
+                canvas_inset=inset,
+                card_top=top_widget.winfo_rooty(),
+                expected_top=expected_top,
+                yview_top=vp.canvas.yview()[0],
+                label=f"{ws}/pre-reset",
+            )
+            vp.canvas.yview_moveto(0.0)
+            self.root.update()
+            self._assert_vertical_alignment(
+                self,
+                area_y=ay,
+                canvas_y=vp.canvas.winfo_rooty(),
+                origin_y=origin.winfo_rooty(),
+                canvas_inset=inset,
+                card_top=top_widget.winfo_rooty(),
+                expected_top=expected_top,
+                yview_top=vp.canvas.yview()[0],
+                label=f"{ws}/at-top",
+            )
             if ws == "home":
                 cards = [c for _s, c in view.grid_view._cards if c.winfo_ismapped()]
                 self.assertTrue(cards)
                 self.assertEqual(cards[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(
-                    cards[0].winfo_rooty() - ay,
-                    DEFAULT_TOKENS.grid_margin + view.grid_view._header_frame.winfo_height(),
-                )
+                self.assertEqual(cards[0].winfo_rooty() - ay, expected_top)
             elif ws == "guided":
                 cards = [c for c in view.content.winfo_children() if c.winfo_ismapped()]
                 self.assertGreaterEqual(len(cards), 3)
                 self.assertEqual(cards[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(cards[0].winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(cards[0].winfo_rooty() - ay, expected_top)
                 self.assertEqual(
                     cards[1].winfo_rooty() - (cards[0].winfo_rooty() + cards[0].winfo_height()),
                     DEFAULT_TOKENS.gap_default,
@@ -137,7 +174,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             elif ws == "workspace":
                 tb, pf = win.toolbar_card, win.prog_frame
                 self.assertEqual(tb.winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(tb.winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(tb.winfo_rooty() - ay, expected_top)
                 self.assertEqual(tb.winfo_rootx(), pf.winfo_rootx())
                 self.assertEqual(tb.winfo_rootx() + tb.winfo_width(), pf.winfo_rootx() + pf.winfo_width())
                 self.assertEqual(
@@ -152,7 +189,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 children = [c for c in view.content.winfo_children() if c.winfo_ismapped()]
                 self.assertGreaterEqual(len(children), 2)
                 self.assertEqual(children[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(children[0].winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(children[0].winfo_rooty() - ay, expected_top)
                 self.assertEqual(children[0].winfo_rootx(), children[1].winfo_rootx())
                 self.assertEqual(
                     children[1].winfo_rooty() - (children[0].winfo_rooty() + children[0].winfo_height()),
@@ -201,6 +238,27 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 self.assertLessEqual(top.winfo_reqheight(), top.winfo_height() + 4)
                 top.destroy()
                 self.root.update()
+
+    @staticmethod
+    def _assert_vertical_alignment(
+        case: unittest.TestCase,
+        *,
+        area_y: int,
+        canvas_y: int,
+        origin_y: int,
+        canvas_inset: int,
+        card_top: int,
+        expected_top: int,
+        yview_top: float,
+        label: str = "",
+    ) -> None:
+        """Separate viewport outer edge, logical content origin, scroll offset, and card top."""
+        logical_origin_y = origin_y - canvas_inset
+        case.assertEqual(canvas_y, area_y, f"{label}: viewport outer top edge shifted")
+        case.assertEqual(card_top - logical_origin_y, expected_top, f"{label}: inner top margin misaligned")
+        if yview_top == 0.0:
+            case.assertEqual(logical_origin_y, area_y, f"{label}: logical content origin shifted at yview=0")
+            case.assertEqual(card_top - area_y, expected_top, f"{label}: visible card top edge misaligned at yview=0")
 
     @staticmethod
     def _assert_outer_alignment(
@@ -349,6 +407,32 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.assertTrue({1, 2, 3}.issubset(seen_cols), f"Expected 1-, 2-, and 3-column grids, saw {seen_cols}")
 
     def test_scrollbar_gutter_interaction_focus_and_no_layout_jump(self):
+        from app.ui.ecosystem import BentoViewport, bento_context
+
+        # 1. Deterministic False -> True scrollability flip (OS font/screen independent)
+        flip_host = self.tk.Frame(self.root, width=600, height=300)
+        flip_host.pack()
+        flip_host.pack_propagate(False)
+        flip_vp = BentoViewport(flip_host, bento_context(self._make_theme("dark"), flip_host), gutter=True)
+        flip_vp.pack(fill=self.tk.BOTH, expand=True)
+        short = self.tk.Frame(flip_vp.content, height=100, bg="#222222")
+        short.pack(fill=self.tk.X, padx=flip_vp.edge_margin)
+        self.root.update()
+        self.root.update()
+        self.assertFalse(flip_vp.scrollbar.is_scrollable(), "precondition: short content fits")
+        flip_cv_before = flip_vp.canvas.winfo_width()
+        flip_r_before = short.winfo_rootx() + short.winfo_width()
+        tall = self.tk.Frame(flip_vp.content, height=900, bg="#222222")
+        tall.pack(fill=self.tk.X, padx=flip_vp.edge_margin)
+        self.root.update()
+        self.root.update()
+        self.assertTrue(flip_vp.scrollbar.is_scrollable(), "precondition: tall content scrolls")
+        self.assertEqual(flip_vp.canvas.winfo_width(), flip_cv_before, "canvas width jumped when scrollability flipped")
+        self.assertEqual(short.winfo_rootx() + short.winfo_width(), flip_r_before,
+                         "card right edge jumped when scrollability flipped")
+        flip_host.destroy()
+
+        # 2. Real editor viewport: scrollbar hit area, dragging, focus ring & stability
         win = self._make_window(["Cmaj7", "Am7", "Dm7", "G7"])
         self.root.geometry("1280x820+40+40")
         win._show_workspace("workspace")
@@ -357,22 +441,23 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         vp = win.editor_viewport
         card_right_before = win.toolbar_card.winfo_rootx() + win.toolbar_card.winfo_width()
         canvas_w_before = vp.canvas.winfo_width()
-        self.assertFalse(vp.scrollbar.is_scrollable(), "precondition: editor fits at 1280x820")
 
-        # Add tall content to force scrolling; outer card edge and canvas width must not jump.
+        # Add tall content so scrolling is guaranteed on every platform.
         filler = self.tk.Frame(vp.content, height=1200, bg=win.theme.colors.bg_window)
         filler.pack(fill=self.tk.X)
         self.root.update()
         self.root.update()
         self.assertTrue(vp.scrollbar.is_scrollable(), "precondition: viewport now scrollable")
-        self.assertEqual(vp.canvas.winfo_width(), canvas_w_before, "canvas width jumped when scrollability flipped")
+        self.assertEqual(vp.canvas.winfo_width(), canvas_w_before, "canvas width jumped when content grew")
         self.assertEqual(win.toolbar_card.winfo_rootx() + win.toolbar_card.winfo_width(), card_right_before,
-                         "card right edge jumped when scrollability flipped")
+                         "card right edge jumped when content grew")
 
         # Scrollbar hit area & thumb width stay usable and drag moves the viewport.
         self.assertGreaterEqual(vp.scrollbar.winfo_width(), 12)
         tx1, ty1, tx2, ty2, thumb_y1, thumb_y2 = vp.scrollbar._metrics()
         self.assertGreaterEqual(tx2 - tx1, 6)
+        vp.canvas.yview_moveto(0.0)
+        self.root.update()
         start = vp.canvas.yview()[0]
         vp.scrollbar._moveto_from_thumb_y(ty1 + (ty2 - ty1) * 0.4, ty1, ty2, thumb_y2 - thumb_y1)
         self.root.update()
@@ -384,6 +469,12 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.root.update()
         self.assertIs(self.root.focus_get(), vp.canvas)
         self.assertEqual(vp.canvas.cget("highlightcolor"), win.theme.colors.border_focus)
+
+    @staticmethod
+    def _make_theme(mode="dark"):
+        from app.ui.theme import ThemeManager
+
+        return ThemeManager(mode)
 
     def test_gallery_dialog_keeps_non_gutter_scrollbar_separate(self):
         from app.ui.ecosystem import show_component_gallery
@@ -507,6 +598,18 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.assertEqual(after, before, "layout jump detected")
         frame.destroy()
+
+        # Probe 8: wrong vertical inner top margin (caught even when scrolled)
+        vbase = dict(area_y=100, canvas_y=100, origin_y=102, canvas_inset=2, card_top=116, expected_top=16, yview_top=0.0)
+        self._assert_vertical_alignment(self, label="v-valid", **vbase)
+        with self.assertRaises(AssertionError) as ctx:
+            self._assert_vertical_alignment(self, label="wrong-top-margin", **{**vbase, "card_top": 124})
+        self.assertIn("inner top margin misaligned", str(ctx.exception))
+
+        # Probe 9: vertical viewport shift at yview=0 (logical origin displaced relative to area edge)
+        with self.assertRaises(AssertionError) as ctx:
+            self._assert_vertical_alignment(self, label="shifted-origin-at-top", **{**vbase, "origin_y": 110, "card_top": 124})
+        self.assertIn("logical content origin shifted at yview=0", str(ctx.exception))
 
 
 if __name__ == "__main__":
