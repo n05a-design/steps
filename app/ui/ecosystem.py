@@ -73,11 +73,12 @@ class BentoViewport(tk.Frame):
         if self.gutter:
             # Cards already reserve `grid_margin` on the trailing edge. Keep the
             # viewport at full width and place the Shell scrollbar inside the
-            # free lane, strictly clear of both cards and the canvas focus ring.
+            # free lane only when it fits a usable thumb (>= gap_compact);
+            # otherwise fall back to a packed scrollbar so scrolling stays usable.
             inset = self.canvas_inset
             lane = max(0, context.tokens.grid_margin - inset)
             bar_width = min(context.tokens.gap_default, lane)
-            if bar_width > 0:
+            if bar_width >= context.tokens.gap_compact:
                 self.scrollbar.configure(width=bar_width)
                 self.scrollbar.bar_width = bar_width
                 self.scrollbar.radius = bar_width // 2
@@ -87,6 +88,9 @@ class BentoViewport(tk.Frame):
                 )
                 # Canvas overrides `lift()` with `tag_raise()`.
                 self.tk.call("raise", str(self.scrollbar))
+            else:
+                self.gutter = False
+                self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
         else:
             self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
         self.content = tk.Frame(self.canvas, bg=bg)

@@ -409,10 +409,12 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
     def test_portable_bento_defects_are_pinned_without_patching_managed_copies(self):
         """Pin known upstream Bento 0.12.0 defects (NOT passing functional assertions).
 
-        Removal condition: after adopting a qualified Glide checkpoint that fixes
-        G1 (`SettingsView` right scrollbar gap) and/or G2 (`BentoGrid` empty header),
-        `known_defect` fails explicitly with "no longer reproduces". Remove the pin
-        and replace it with a direct `0 px` equality assertion.
+        Each pin first checks that the observed value matches ONLY the exact
+        documented defect (never an arbitrary deviation). Removal condition:
+        after adopting a qualified Glide checkpoint that fixes G1 (`SettingsView`
+        right scrollbar gap) and/or G2 (`BentoGrid` empty header), `known_defect`
+        fails explicitly with "no longer reproduces". Remove the pin and replace
+        it with a direct `0 px` equality assertion.
         """
         win = self._make_window(["Cmaj7", "Am7", "Dm7", "G7"])
         self.root.geometry("1280x820+40+40")
@@ -420,8 +422,10 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.root.update()
         home = win.workspace_host.view("home")
         self.assertEqual(len(home.grid_view._header_frame.winfo_children()), 0, "precondition: empty BentoGrid header")
+        header_h = home.grid_view._header_frame.winfo_height()
+        self.assertIn(header_h, (0, 1), f"unexpected empty BentoGrid header height {header_h}px (documented G2 is 1px)")
         with known_defect(self, "BENTO-0.12.0-EMPTY-HEADER (G2)"):
-            self.assertEqual(home.grid_view._header_frame.winfo_height(), 0)
+            self.assertEqual(header_h, 0)
 
         panel = win.open_settings("appearance")
         self.root.update()
@@ -430,9 +434,39 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         hdr_r = sv.header_card.winfo_rootx() + sv.header_card.winfo_width()
         cat_r = sv.category_card.winfo_rootx() + sv.category_card.winfo_width()
         self.assertEqual(sv.scrollbar.winfo_manager(), "pack", "precondition: SettingsView packs scrollbar")
+        gap = hdr_r - cat_r
+        sb_w = sv.scrollbar.winfo_width()
+        self.assertIn(gap, (0, sb_w), f"unexpected SettingsView right gap {gap}px (expected 0 or scrollbar width {sb_w}px)")
         with known_defect(self, "BENTO-0.12.0-SETTINGS-SCROLLBAR-GAP (G1)"):
-            self.assertEqual(hdr_r, cat_r)
+            self.assertEqual(gap, 0)
         panel.request_close()
+
+    def test_narrow_or_missing_gutter_falls_back_to_usable_packed_scrollbar(self):
+        from glide_bento import BentoContext
+        from app.ui.ecosystem import BentoViewport
+
+        for margin, expect_gutter in ((2, False), (6, False), (16, True)):
+            with self.subTest(grid_margin=margin):
+                ctx = BentoContext.for_host(
+                    theme_provider=lambda: {"canvas_bg": "#111111", "card_border": "#666666", "accent": "#8888ff", "focus": "#ffffff"},
+                    token_provider=lambda m=margin: {"grid_margin": m},
+                )
+                vp = BentoViewport(self.root, ctx, gutter=True)
+                vp.pack(fill=self.tk.BOTH, expand=True)
+                self.root.update()
+                try:
+                    self.assertEqual(vp.gutter, expect_gutter)
+                    self.assertTrue(vp.scrollbar.winfo_ismapped())
+                    if expect_gutter:
+                        self.assertEqual(vp.scrollbar.winfo_manager(), "place")
+                        tx1, _ty1, tx2, _ty2, _th1, _th2 = vp.scrollbar._metrics()
+                        self.assertGreaterEqual(tx2 - tx1, 6)
+                    else:
+                        self.assertEqual(vp.scrollbar.winfo_manager(), "pack")
+                        self.assertGreaterEqual(vp.scrollbar.winfo_width(), 12)
+                finally:
+                    vp.destroy()
+                    self.root.update()
 
     def test_negative_counter_probes_detect_every_alignment_defect(self):
         base = dict(
