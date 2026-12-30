@@ -111,7 +111,7 @@ class HarmonyWorkspace(BentoViewport):
         colors = self.theme.colors
         sp = self.theme.spacing
         tokens = self.context.tokens
-        margin = tokens.grid_margin
+        margin = self.edge_margin
         card_insets = {"inner_pad_x": tokens.card_padding_x, "inner_pad_y": tokens.card_padding_y}
         context_card = self.theme.make_surface_card(
             self.content, radius=self.theme.corner_radius, auto_height=True, **card_insets,

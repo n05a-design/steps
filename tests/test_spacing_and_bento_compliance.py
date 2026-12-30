@@ -9,6 +9,7 @@ import unittest.mock
 from pathlib import Path
 
 from glide_bento.tokens import DEFAULT_TOKENS
+from tests.test_settings_framework_defects import known_defect
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -95,31 +96,38 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.assertEqual(int(dock.context.cget("padx")), win.theme.spacing.md)
         self.assertEqual(int(dock.hint.cget("padx")), win.theme.spacing.md)
 
-        # 2. All four workspaces share canonical outer grid_margin (16px) and gap_default (12px)
+        # 2. All four workspaces share canonical outer grid_margin (16px) relative to the real host area
         for ws in ("home", "guided", "workspace", "harmony"):
             win._show_workspace(ws)
             self.root.update()
+            area = win.workspace_host.area
+            ax, ay, ar = area.winfo_rootx(), area.winfo_rooty(), area.winfo_rootx() + area.winfo_width()
             view = win.workspace_host.view(ws)
-            origin = getattr(view, "content", view)
-            vx, vy = origin.winfo_rootx(), origin.winfo_rooty()
+            vp = win.editor_viewport if ws == "workspace" else view
+            origin = vp.content
+            inset = vp.canvas_inset
             self.assertEqual(win.shell_frame.winfo_width(), self.root.winfo_width())
-            if hasattr(view, "canvas") and origin.master is view.canvas:
-                inset = int(view.canvas.cget("highlightthickness")) + int(view.canvas.cget("borderwidth"))
-                self.assertEqual(origin.winfo_width(), view.canvas.winfo_width() - 2 * inset)
+            self.assertEqual(vp.canvas.winfo_width(), area.winfo_width())
+            self.assertEqual(origin.winfo_width(), vp.canvas.winfo_width() - 2 * inset)
             row = view.grid_view if ws == "home" else origin
             mapped = [child for child in row.winfo_children() if child.winfo_ismapped()]
+            left = min(child.winfo_rootx() for child in mapped)
             right = max(child.winfo_rootx() + child.winfo_width() for child in mapped)
-            self.assertEqual(vx + origin.winfo_width() - right, DEFAULT_TOKENS.grid_margin)
+            self.assertEqual(left - ax, DEFAULT_TOKENS.grid_margin, ws)
+            self.assertEqual(ar - right, DEFAULT_TOKENS.grid_margin, ws)
             if ws == "home":
-                cards = [c for c in view.grid_view.winfo_children() if c.winfo_ismapped()]
+                cards = [c for _s, c in view.grid_view._cards if c.winfo_ismapped()]
                 self.assertTrue(cards)
-                self.assertEqual(cards[0].winfo_rootx() - vx, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(cards[0].winfo_rooty() - vy, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(cards[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(
+                    cards[0].winfo_rooty() - ay,
+                    DEFAULT_TOKENS.grid_margin + view.grid_view._header_frame.winfo_height(),
+                )
             elif ws == "guided":
                 cards = [c for c in view.content.winfo_children() if c.winfo_ismapped()]
                 self.assertGreaterEqual(len(cards), 3)
-                self.assertEqual(cards[0].winfo_rootx() - vx, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(cards[0].winfo_rooty() - vy, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(cards[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(cards[0].winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
                 self.assertEqual(
                     cards[1].winfo_rooty() - (cards[0].winfo_rooty() + cards[0].winfo_height()),
                     DEFAULT_TOKENS.gap_default,
@@ -128,8 +136,8 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 self.assertEqual(len({c.winfo_rootx() + c.winfo_width() for c in cards}), 1)
             elif ws == "workspace":
                 tb, pf = win.toolbar_card, win.prog_frame
-                self.assertEqual(tb.winfo_rootx() - vx, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(tb.winfo_rooty() - vy, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(tb.winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(tb.winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
                 self.assertEqual(tb.winfo_rootx(), pf.winfo_rootx())
                 self.assertEqual(tb.winfo_rootx() + tb.winfo_width(), pf.winfo_rootx() + pf.winfo_width())
                 self.assertEqual(
@@ -143,8 +151,8 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             elif ws == "harmony":
                 children = [c for c in view.content.winfo_children() if c.winfo_ismapped()]
                 self.assertGreaterEqual(len(children), 2)
-                self.assertEqual(children[0].winfo_rootx() - vx, DEFAULT_TOKENS.grid_margin)
-                self.assertEqual(children[0].winfo_rooty() - vy, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(children[0].winfo_rootx() - ax, DEFAULT_TOKENS.grid_margin)
+                self.assertEqual(children[0].winfo_rooty() - ay, DEFAULT_TOKENS.grid_margin)
                 self.assertEqual(children[0].winfo_rootx(), children[1].winfo_rootx())
                 self.assertEqual(
                     children[1].winfo_rooty() - (children[0].winfo_rooty() + children[0].winfo_height()),
@@ -193,6 +201,278 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 self.assertLessEqual(top.winfo_reqheight(), top.winfo_height() + 4)
                 top.destroy()
                 self.root.update()
+
+    @staticmethod
+    def _assert_outer_alignment(
+        case: unittest.TestCase,
+        *,
+        container_x: int,
+        container_y: int,
+        container_w: int,
+        container_h: int,
+        canvas_w: int,
+        canvas_inset: int,
+        card_left: int,
+        card_right: int,
+        expected_margin: int,
+        scrollbar_box: tuple[int, int, int, int] | None = None,
+        actionbar_box: tuple[int, int, int] | None = None,
+        label: str = "",
+    ) -> None:
+        """Shared outer-alignment checker used by both live tests and negative probes."""
+        container_r = container_x + container_w
+        case.assertEqual(canvas_w, container_w, f"{label}: canvas lost width ({canvas_w} vs {container_w})")
+        case.assertEqual(card_left - container_x, expected_margin, f"{label}: left outer edge misaligned")
+        case.assertEqual(container_r - card_right, expected_margin, f"{label}: right outer edge misaligned")
+        if scrollbar_box is not None:
+            sx, sy, sw, sh = scrollbar_box
+            sr = sx + sw
+            sb = sy + sh
+            case.assertGreaterEqual(sx, card_right, f"{label}: scrollbar overlaps visible card")
+            case.assertLessEqual(sr, container_r - canvas_inset, f"{label}: scrollbar overlaps right focus border")
+            case.assertGreaterEqual(sy, container_y + canvas_inset, f"{label}: scrollbar overlaps top focus border")
+            case.assertLessEqual(sb, container_y + container_h - canvas_inset, f"{label}: scrollbar overlaps bottom focus border")
+        if actionbar_box is not None:
+            ab_h, ab_children, ab_mapped = actionbar_box
+            if ab_mapped and ab_children == 0:
+                case.assertEqual(ab_h, 0, f"{label}: empty actionbar reserves {ab_h}px")
+
+    def _make_window(self, chords, *, theme="dark", language="de", font_scale="standard"):
+        from app.i18n import LocaleManager
+        from app.ui.main_window import StepsMainWindow
+        from app.ui.session_controller import ProgressionSessionController
+        from app.ui.theme import ThemeManager
+        from src.steps.progression.session import ProgressionSession
+
+        tm = ThemeManager(theme)
+        tm.set_font_scale_choice(font_scale)
+        win = StepsMainWindow(
+            self.root,
+            controller=ProgressionSessionController(ProgressionSession(chords)),
+            theme=tm,
+            locale_manager=LocaleManager(preference=language),
+            startup_workspace="home",
+        )
+        return win
+
+    def test_outer_alignment_matrix_across_nav_sizes_themes_languages_fonts_and_states(self):
+        matrix = (
+            ("1280x820+40+40", "expanded", "dark", "de", "standard", ["Cmaj7", "Am7", "Dm7", "G7"]),
+            ("1280x820+40+40", "compact", "dark", "de", "standard", ["Cmaj7", "Am7", "Dm7", "G7"]),
+            ("1280x820+40+40", "hidden", "dark", "de", "standard", ["Cmaj7", "Am7", "Dm7", "G7"]),
+            ("1600x960+40+40", "expanded", "light", "en", "standard", []),
+            ("960x680+40+40", "expanded", "dark", "en", "large", ["Cmaj7", "Fmaj7"]),
+            ("860x600+40+40", "expanded", "light", "de", "standard", ["Cmaj7", "Am7", "Dm7", "G7"]),
+            ("860x600+40+40", "hidden", "dark", "en", "standard", []),
+        )
+        seen_cols = set()
+        for geom, nav_state, theme_name, lang, font_scale, chords in matrix:
+            with self.subTest(geom=geom, nav=nav_state, theme=theme_name, lang=lang, font=font_scale, populated=bool(chords)):
+                win = self._make_window(chords, theme=theme_name, language=lang, font_scale=font_scale)
+                try:
+                    win.workspace_host.set_sidebar_state(nav_state, persist=False)
+                    self.root.geometry(geom)
+                    self.root.update()
+                    self.root.update()
+                    for ws in ("home", "guided", "workspace", "harmony"):
+                        win._show_workspace(ws)
+                        self.root.update()
+                        self.root.update()
+                        host = win.workspace_host
+                        area = host.area
+                        view = host.view(ws)
+                        vp = win.editor_viewport if ws == "workspace" else view
+                        row = view.grid_view if ws == "home" else vp.content
+                        if ws == "home":
+                            seen_cols.add(view.grid_view.current_columns)
+                            mapped = [c for _s, c in view.grid_view._cards if c.winfo_ismapped()]
+                        else:
+                            mapped = [c for c in row.winfo_children() if c.winfo_ismapped()]
+                        self.assertTrue(mapped, (ws, geom))
+                        card_left = min(c.winfo_rootx() for c in mapped)
+                        card_right = max(c.winfo_rootx() + c.winfo_width() for c in mapped)
+                        sb = vp.scrollbar
+                        self._assert_outer_alignment(
+                            self,
+                            container_x=area.winfo_rootx(),
+                            container_y=area.winfo_rooty(),
+                            container_w=area.winfo_width(),
+                            container_h=area.winfo_height(),
+                            canvas_w=vp.canvas.winfo_width(),
+                            canvas_inset=vp.canvas_inset,
+                            card_left=card_left,
+                            card_right=card_right,
+                            expected_margin=DEFAULT_TOKENS.grid_margin,
+                            scrollbar_box=(sb.winfo_rootx(), sb.winfo_rooty(), sb.winfo_width(), sb.winfo_height()),
+                            actionbar_box=(host.actionbar.winfo_height(), len(host.actionbar.winfo_children()), bool(host.actionbar.winfo_ismapped())),
+                            label=f"{ws}/{geom}/{nav_state}/{theme_name}/{lang}/{font_scale}",
+                        )
+                        # Dock remains full window width with canonical 20% height proportion
+                        self.assertEqual(win.keyboard_dock.winfo_width(), self.root.winfo_width())
+                        self.assertEqual(win.keyboard_dock.winfo_height(), max(94, round(self.root.winfo_height() * 0.20)))
+                        # Non-empty actionbar carries the sidebar toggle when shown
+                        self.assertGreater(len(host.actionbar.winfo_children()), 0)
+                finally:
+                    for child in list(self.root.winfo_children()):
+                        child.destroy()
+        # Verify compact 480px 1-column StartPage as well
+        win = self._make_window(["Cmaj7", "Am7"], theme="light", language="de")
+        try:
+            win.toggle_compact_mode()
+            self.root.update()
+            self.root.geometry("480x700+40+40")
+            self.root.update()
+            self.root.update()
+            host = win.workspace_host
+            area = host.area
+            home = host.view("home")
+            seen_cols.add(home.grid_view.current_columns)
+            mapped = [c for _s, c in home.grid_view._cards if c.winfo_ismapped()]
+            sb = home.scrollbar
+            self._assert_outer_alignment(
+                self,
+                container_x=area.winfo_rootx(),
+                container_y=area.winfo_rooty(),
+                container_w=area.winfo_width(),
+                container_h=area.winfo_height(),
+                canvas_w=home.canvas.winfo_width(),
+                canvas_inset=home.canvas_inset,
+                card_left=min(c.winfo_rootx() for c in mapped),
+                card_right=max(c.winfo_rootx() + c.winfo_width() for c in mapped),
+                expected_margin=DEFAULT_TOKENS.grid_margin,
+                scrollbar_box=(sb.winfo_rootx(), sb.winfo_rooty(), sb.winfo_width(), sb.winfo_height()),
+                label="home/480x700/compact",
+            )
+        finally:
+            for child in list(self.root.winfo_children()):
+                child.destroy()
+        self.assertTrue({1, 2, 3}.issubset(seen_cols), f"Expected 1-, 2-, and 3-column grids, saw {seen_cols}")
+
+    def test_scrollbar_gutter_interaction_focus_and_no_layout_jump(self):
+        win = self._make_window(["Cmaj7", "Am7", "Dm7", "G7"])
+        self.root.geometry("1280x820+40+40")
+        win._show_workspace("workspace")
+        self.root.update()
+        self.root.update()
+        vp = win.editor_viewport
+        card_right_before = win.toolbar_card.winfo_rootx() + win.toolbar_card.winfo_width()
+        canvas_w_before = vp.canvas.winfo_width()
+        self.assertFalse(vp.scrollbar.is_scrollable(), "precondition: editor fits at 1280x820")
+
+        # Add tall content to force scrolling; outer card edge and canvas width must not jump.
+        filler = self.tk.Frame(vp.content, height=1200, bg=win.theme.colors.bg_window)
+        filler.pack(fill=self.tk.X)
+        self.root.update()
+        self.root.update()
+        self.assertTrue(vp.scrollbar.is_scrollable(), "precondition: viewport now scrollable")
+        self.assertEqual(vp.canvas.winfo_width(), canvas_w_before, "canvas width jumped when scrollability flipped")
+        self.assertEqual(win.toolbar_card.winfo_rootx() + win.toolbar_card.winfo_width(), card_right_before,
+                         "card right edge jumped when scrollability flipped")
+
+        # Scrollbar hit area & thumb width stay usable and drag moves the viewport.
+        self.assertGreaterEqual(vp.scrollbar.winfo_width(), 12)
+        tx1, ty1, tx2, ty2, thumb_y1, thumb_y2 = vp.scrollbar._metrics()
+        self.assertGreaterEqual(tx2 - tx1, 6)
+        start = vp.canvas.yview()[0]
+        vp.scrollbar._moveto_from_thumb_y(ty1 + (ty2 - ty1) * 0.4, ty1, ty2, thumb_y2 - thumb_y1)
+        self.root.update()
+        self.assertGreater(vp.canvas.yview()[0], start)
+
+        # Keyboard focus ring remains present and scrollbar stays strictly inside it.
+        self.assertGreaterEqual(int(vp.canvas.cget("highlightthickness")), 2)
+        vp.canvas.focus_force()
+        self.root.update()
+        self.assertIs(self.root.focus_get(), vp.canvas)
+        self.assertEqual(vp.canvas.cget("highlightcolor"), win.theme.colors.border_focus)
+
+    def test_gallery_dialog_keeps_non_gutter_scrollbar_separate(self):
+        from app.ui.ecosystem import show_component_gallery
+
+        win = self._make_window(["Cmaj7"])
+        self.root.geometry("1280x820+40+40")
+        self.root.update()
+        dialog = show_component_gallery(win)
+        try:
+            self.root.update()
+            body = dialog.window.winfo_children()[0]
+            viewport = next(w for w in body.winfo_children() if hasattr(w, "canvas"))
+            self.assertFalse(viewport.gutter)
+            self.assertEqual(viewport.scrollbar.winfo_manager(), "pack")
+            self.assertEqual(
+                viewport.canvas.winfo_width() + viewport.scrollbar.winfo_width(),
+                viewport.winfo_width(),
+            )
+        finally:
+            dialog.window.destroy()
+            self.root.update()
+
+    def test_portable_bento_defects_are_pinned_without_patching_managed_copies(self):
+        """Pin known upstream Bento 0.12.0 defects (NOT passing functional assertions).
+
+        Removal condition: after adopting a qualified Glide checkpoint that fixes
+        G1 (`SettingsView` right scrollbar gap) and/or G2 (`BentoGrid` empty header),
+        `known_defect` fails explicitly with "no longer reproduces". Remove the pin
+        and replace it with a direct `0 px` equality assertion.
+        """
+        win = self._make_window(["Cmaj7", "Am7", "Dm7", "G7"])
+        self.root.geometry("1280x820+40+40")
+        self.root.update()
+        self.root.update()
+        home = win.workspace_host.view("home")
+        self.assertEqual(len(home.grid_view._header_frame.winfo_children()), 0, "precondition: empty BentoGrid header")
+        with known_defect(self, "BENTO-0.12.0-EMPTY-HEADER (G2)"):
+            self.assertEqual(home.grid_view._header_frame.winfo_height(), 0)
+
+        panel = win.open_settings("appearance")
+        self.root.update()
+        self.root.update()
+        sv = panel.view
+        hdr_r = sv.header_card.winfo_rootx() + sv.header_card.winfo_width()
+        cat_r = sv.category_card.winfo_rootx() + sv.category_card.winfo_width()
+        self.assertEqual(sv.scrollbar.winfo_manager(), "pack", "precondition: SettingsView packs scrollbar")
+        with known_defect(self, "BENTO-0.12.0-SETTINGS-SCROLLBAR-GAP (G1)"):
+            self.assertEqual(hdr_r, cat_r)
+        panel.request_close()
+
+    def test_negative_counter_probes_detect_every_alignment_defect(self):
+        base = dict(
+            container_x=100, container_y=50, container_w=1000, container_h=600,
+            canvas_w=1000, canvas_inset=2, card_left=116, card_right=1084,
+            expected_margin=16, scrollbar_box=(1086, 52, 12, 596),
+            actionbar_box=(0, 0, False),
+        )
+        # Baseline valid configuration must pass.
+        self._assert_outer_alignment(self, label="valid", **base)
+
+        probes = (
+            ("packed-scrollbar-width-loss", {**base, "canvas_w": 986, "card_right": 1070}, "canvas lost width"),
+            ("double-workspace-padding", {**base, "card_left": 132, "card_right": 1068}, "left outer edge misaligned"),
+            ("uncompensated-canvas-highlight", {**base, "card_left": 118, "card_right": 1082}, "left outer edge misaligned"),
+            ("wide-container-narrow-card", {**base, "card_right": 1050}, "right outer edge misaligned"),
+            ("empty-actionbar-residual-height", {**base, "actionbar_box": (36, 0, True)}, "empty actionbar reserves"),
+            ("scrollbar-overlapping-card", {**base, "scrollbar_box": (1080, 52, 12, 596)}, "scrollbar overlaps visible card"),
+        )
+        for name, kwargs, expected_msg in probes:
+            with self.subTest(probe=name):
+                with self.assertRaises(AssertionError) as ctx:
+                    self._assert_outer_alignment(self, label=name, **kwargs)
+                self.assertIn(expected_msg, str(ctx.exception))
+
+        # Probe 7: layout jump when scrollability flips on a packed-scrollbar viewport fixture
+        frame = self.tk.Frame(self.root, width=400, height=200)
+        frame.pack()
+        frame.pack_propagate(False)
+        sb = self.tk.Frame(frame, width=14)
+        cv = self.tk.Canvas(frame, width=10, height=10, bd=0, highlightthickness=0)
+        cv.pack(side=self.tk.LEFT, fill=self.tk.BOTH, expand=True)
+        self.root.update()
+        before = cv.winfo_width()
+        sb.pack(side=self.tk.RIGHT, fill=self.tk.Y, before=cv)
+        self.root.update()
+        after = cv.winfo_width()
+        with self.assertRaises(AssertionError):
+            self.assertEqual(after, before, "layout jump detected")
+        frame.destroy()
 
 
 if __name__ == "__main__":

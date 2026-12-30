@@ -52,8 +52,9 @@ def bento_context(theme, parent: tk.Misc) -> BentoContext:
 class BentoViewport(tk.Frame):
     """Viewport for a Bento grid whose content may outgrow the window."""
 
-    def __init__(self, master, context: BentoContext):
+    def __init__(self, master, context: BentoContext, *, gutter: bool = True):
         self.context = context
+        self.gutter = bool(gutter)
         bg = context.resolve_color("canvas_bg")
         super().__init__(master, bg=bg)
         self.canvas = tk.Canvas(
@@ -68,12 +69,30 @@ class BentoViewport(tk.Frame):
         )
         self.scrollbar.set_command(self.canvas.yview)
         self.canvas.configure(yscrollcommand=self.scrollbar.set)
-        self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        if self.gutter:
+            # Cards already reserve `grid_margin` on the trailing edge. Keep the
+            # viewport at full width and place the Shell scrollbar inside the
+            # free lane, strictly clear of both cards and the canvas focus ring.
+            inset = self.canvas_inset
+            lane = max(0, context.tokens.grid_margin - inset)
+            bar_width = min(context.tokens.gap_default, lane)
+            if bar_width > 0:
+                self.scrollbar.configure(width=bar_width)
+                self.scrollbar.bar_width = bar_width
+                self.scrollbar.radius = bar_width // 2
+                self.scrollbar.place(
+                    relx=1.0, x=-inset, y=inset, anchor=tk.NE,
+                    width=bar_width, relheight=1.0, height=-2 * inset,
+                )
+                # Canvas overrides `lift()` with `tag_raise()`.
+                self.tk.call("raise", str(self.scrollbar))
+        else:
+            self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
         self.content = tk.Frame(self.canvas, bg=bg)
         region = self.canvas.create_window((0, 0), window=self.content, anchor=tk.NW)
         def fit_content(event):
-            inset = int(self.canvas.cget("highlightthickness")) + int(self.canvas.cget("borderwidth"))
+            inset = self.canvas_inset
             self.canvas.itemconfigure(region, width=max(1, event.width - 2 * inset))
 
         self.canvas.bind("<Configure>", fit_content)
@@ -91,6 +110,18 @@ class BentoViewport(tk.Frame):
             self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self._scroll(delta, "pages"))
         self.canvas.bind("<Home>", lambda _event: (self.canvas.yview_moveto(0.0), "break")[1])
         self.canvas.bind("<End>", lambda _event: (self.canvas.yview_moveto(1.0), "break")[1])
+
+    @property
+    def canvas_inset(self) -> int:
+        return (
+            self.canvas.winfo_pixels(str(self.canvas.cget("highlightthickness")))
+            + self.canvas.winfo_pixels(str(self.canvas.cget("borderwidth")))
+        )
+
+    @property
+    def edge_margin(self) -> int:
+        """Margin inside `content` so visible cards sit exactly `grid_margin` from the viewport edge."""
+        return max(0, self.context.tokens.grid_margin - self.canvas_inset)
 
     def _scroll(self, delta, unit="units"):
         self.canvas.yview_scroll(delta, unit)
@@ -191,8 +222,9 @@ class StartPage(BentoViewport):
         super().__init__(master, bento_context(window.theme, master))
         self.grid_view = BentoGrid(self.content, context=self.context)
         tokens = self.context.tokens
-        self.grid_view.pack(fill=tk.BOTH, expand=True, padx=tokens.grid_margin,
-                            pady=(tokens.grid_margin, tokens.grid_margin - tokens.gap_default))
+        margin = self.edge_margin
+        self.grid_view.pack(fill=tk.BOTH, expand=True, padx=margin,
+                            pady=(margin, max(0, margin - tokens.gap_default)))
         self._displayed = None
         self.window.controller.add_listener(self._refresh_if_visible)
         self.bind("<Destroy>", self._unsubscribe, add="+")
@@ -475,7 +507,7 @@ def show_component_gallery(window):
     body = tk.Frame(dialog.window, bg=roles["bg"])
     body.pack(fill=tk.BOTH, expand=True, padx=context.tokens.grid_margin, pady=context.tokens.grid_margin)
     buttons = tk.Listbox(body, exportselection=False, bg=roles["card"], fg=roles["text"], width=28)
-    viewport = BentoViewport(body, context)
+    viewport = BentoViewport(body, context, gutter=False)
     shown = []
 
     def filter_components(query):

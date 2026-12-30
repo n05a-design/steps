@@ -1428,7 +1428,7 @@ class StepsMainWindow:
         card_insets = {}
         if desktop:
             tokens = self.editor_viewport.context.tokens
-            margin = tokens.grid_margin
+            margin = self.editor_viewport.edge_margin
             card_insets = {"inner_pad_x": tokens.card_padding_x, "inner_pad_y": tokens.card_padding_y}
             self.paned = tk.Frame(parent, bg=colors.bg_window)
             self.paned.pack(fill=tk.BOTH, expand=True, padx=margin, pady=margin)

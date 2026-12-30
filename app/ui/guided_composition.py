@@ -95,7 +95,7 @@ class GuidedComposition(BentoViewport):
 
     def _card(self, key, title):
         card = BentoCard(self.content, context=self.context, spec=BentoCardSpec(key, title=title), auto_height=True)
-        margin = self.context.tokens.grid_margin
+        margin = self.edge_margin
         top = margin if key == "guided-key" else self.context.tokens.gap_default
         card.pack(fill=tk.X, padx=margin, pady=(top, margin if key == "guided-progression" else 0))
         return card.body
