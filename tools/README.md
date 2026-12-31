@@ -6,6 +6,7 @@ Hier liegen Bestandsprüfung, Strukturprüfung und Werkzeuge für gesonderte Arc
 | --- | --- |
 | [Validierung](validation/README.md) | Schneller Struktur- und JSON-Check. |
 | [Audit](audit/README.md) | Glide-Quellstand und Originale abgleichen. |
+| [Layoutprüfung](glide_layout_qa.py) | Unverändertes Prüfmodul des Glide-Checkpoints. Nur mit einer Framework-Übernahme austauschen. |
 | [Paketprüfung](verify_package_audit.py) | Historisches Auditpaket prüfen. |
 | [Staging](safe_stage_steps_docs.py) | Separates Staging für Dokumentationspakete. |
 | [Publikations-Overlay](build_public_overlay.py) | Historischer Builder für eine gesonderte Auswahl. |

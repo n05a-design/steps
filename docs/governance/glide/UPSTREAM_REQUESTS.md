@@ -93,10 +93,18 @@ Test pinning: the two reproduced defects are not marked with `unittest.expectedF
 
 A separately executable Glide work order for the two generic defects A and B is in [GLIDE_WORK_ORDER_E13B.md](GLIDE_WORK_ORDER_E13B.md). Both are fixed as of checkpoint `c4f322ae`.
 
-## Consolidated Consumer Findings G1–G5 (Pinned on Active `0.24.1` / `0.12.0`)
+## Consolidated consumer findings G1–G5 · fixed in `0.27.1` / `0.16.2`
 
-- **G1 (`BENTO-0.12.0-SETTINGS-SCROLLBAR-GAP`):** SettingsView scrollbar gap offset; pinned in `tests/test_spacing_and_bento_compliance.py`.
-- **G2 (`BENTO-0.12.0-EMPTY-HEADER`):** Empty `BentoGrid` header residual height; pinned in `tests/test_spacing_and_bento_compliance.py`.
-- **G3:** Scrollbar thumb geometry at narrow margins; addressed in `BentoViewport._compute_gutter_placement()` fallback on `0.24.1` until central `margin_scrollbar_geometry()` (`extra_inset`) is adopted.
-- **G4 (`BENTO-0.12.0-SEARCH-TRACE-LEAK (G4)`):** `SettingsView.search_var` write trace remains registered after `SettingsView.destroy()`. Reproduced on `0.12.0` and pinned in `tests/test_settings_framework_defects.py` (while STEPS host callbacks `_focus_job`, `_retheme_job`, and `AppearancePreview._stop` are verified clean).
-- **G5 (`BENTO-0.12.0-RADIO-CLIPPING (G5)`):** Compact `GlideRadiobutton` options clip in narrow/large-font DE & EN `SettingsView` layouts on `0.12.0`. Reproduced and pinned via `tests/glide_qa_adapter.py` in `tests/test_settings_framework_defects.py`.
+Verified on checkpoint `0c663925` with Linux, Python 3.12, Tk 8.6 and artificial data. The former `known_defect` pins are direct assertions now. Each of them fails on the previous pin `93c5cccf` and passes here. Windows, macOS and Tk 9 are covered by CI only, personal acceptance is open.
+
+| Finding | Result on this checkpoint | Regression |
+| --- | --- | --- |
+| G1 settings scrollbar gap | Header and category card share the right edge, the scrollbar sits in the outer margin | `test_empty_bento_header_and_settings_scrollbar_keep_shared_edges` |
+| G2 empty Bento header | Not mapped, reserves 0 px. The start page begins at 16 px instead of 17 px | same test, `test_workspaces_and_dock_follow_canonical_glide_bento_spacing` |
+| G3 narrow scrollbar | `BentoViewport` delegates to `place_in_margin()` | `test_scrollbar_gutter_interaction_focus_and_no_layout_jump` |
+| G4 search trace | Released on destroy. After 60 open/close cycles 0 settings views stay alive, 60 before | `test_settings_lifecycle_releases_host_callbacks_and_search_trace` |
+| G5 radio options | Wrap inside their row at 1000, 640 and 480 px, German and English, large font | `test_settings_compact_radio_options_stay_unclipped` |
+
+The earlier G5 pin compared every option with the row of the first setting and would have kept failing after the fix. The test now checks each row on its own.
+
+`shell_uebernehmen.py` now catches a failure during the write, restores both packages itself and exits non-zero. `--host-auslassen research` skips the archived file without Python content that used to abort the adoption. `_SettingsUnlistedRegistry` stays: `Workspace(listed=False)` leaves `ordered()` and `ids()` unchanged. `labeled_choice` stays as well.
