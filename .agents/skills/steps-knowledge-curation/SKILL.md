@@ -10,6 +10,8 @@ description: >-
 
 # STEPS Knowledge Curation
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](../../../GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 Use [AGENTS.md](../../../AGENTS.md) as the project contract. Run the commands
 from the repository root. Record the approved scope, worktree status, main SHA,
 and current revision before making changes. Keep originals, historical editions,

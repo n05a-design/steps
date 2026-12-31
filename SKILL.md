@@ -4,6 +4,8 @@ description: Einstieg und Arbeitsrouten für die STEPS-Entwicklung; kein eigenst
 ---
 # STEPS – Projekt-Workflow
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 1. **Kontext und Scope:** `README.md`, `docs/project/`, `docs/architecture/` prüfen.
 2. **Fachliche Aussagen:** `knowledge/` und `knowledge/sources/registry.yaml` heranziehen; nur verifizierbare Belege nennen.
 3. **Harmonieaufgaben:** Für freigegebene STEPS-Lerninhalte den Pilotkatalog über `app/knowledge.py` verwenden. Fachliche Aussagen mit den dort hinterlegten Fundstellen belegen. Forschungsdaten und historische Coach-Notizen als solche kennzeichnen.
