@@ -460,11 +460,33 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 panel.request_close()
                 self.root.update()
 
+    def test_painted_card_surfaces_match_their_widgets(self):
+        qa = glide_qa_adapter.official_qa()
+        win = self._make_window(["Cmaj7", "Am7", "Dm7", "G7"])
+        for geometry in ("1280x820", "860x600"):
+            self.root.geometry(geometry)
+            panel = win.open_settings("appearance")
+            self.root.update()
+            self.root.update()
+            for name in ("header_card", "category_card"):
+                card = getattr(panel.view, name)
+                with self.subTest(geometry=geometry, card=name):
+                    info = qa.measure_surface(card, require_painted_surface=True)
+                    self.assertTrue(info["has_painted_surface"])
+                    self.assertEqual(info["widget_box"], qa.widget_bounds(card))
+                    qa.assert_surface_matches_widget(card, info, label=f"{name}/{geometry}")
+                    # Counter-probe: a contour painted 8 px too far right must be reported.
+                    x1, y1, x2, y2 = info["polygon_box"]
+                    with self.assertRaises(AssertionError):
+                        qa.assert_surface_matches_widget(card, {**info, "polygon_box": (x1 + 8, y1, x2 + 8, y2)})
+            panel.request_close()
+            self.root.update()
+
     def test_narrow_or_missing_gutter_falls_back_to_usable_packed_scrollbar(self):
         from glide_bento import BentoContext
         from app.ui.ecosystem import BentoViewport
 
-        for margin, expect_gutter in ((2, False), (6, False), (16, True)):
+        for margin, expect_gutter in ((0, False), (2, False), (4, False), (6, False), (16, True)):
             with self.subTest(grid_margin=margin):
                 ctx = BentoContext.for_host(
                     theme_provider=lambda: {"canvas_bg": "#111111", "card_border": "#666666", "accent": "#8888ff", "focus": "#ffffff"},

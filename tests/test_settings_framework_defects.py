@@ -296,6 +296,23 @@ class SettingsFrameworkFindings(unittest.TestCase):
                     panel.request_close()
                     root.update()
 
+    def test_space_key_selects_the_focused_radio_option(self):
+        from glide_shell.custom_controls import GlideRadiobutton
+
+        window, root = self.open(geometry="1000x740")
+        panel = window.open_settings("appearance")
+        root.update()
+        radios = [w for w in descendants(panel.view) if isinstance(w, GlideRadiobutton)]
+        row = [radio for radio in radios if radio.master is radios[0].master]
+        target = next(radio for radio in row if not radio._is_checked())
+        target.focus_force()
+        root.update()
+        self.assertIs(root.focus_get(), target)
+        target.event_generate("<KeyPress-space>")
+        root.update()
+        self.assertTrue(target._is_checked())
+        self.assertEqual([radio for radio in row if radio._is_checked()], [target])
+
     # -- Repeated theme & language switches preserve focus & Aqua lifecycle -----
     def test_settings_repeated_theme_and_language_switches_preserve_focus(self):
         window, root = self.open(language="de", geometry="1000x700")
