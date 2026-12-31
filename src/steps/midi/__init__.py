@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .export_service import MidiExportService
+from .import_service import ImportedChordSlice, MidiImportReport, MidiImportService
 from .smf import MidiFile, MidiTrack, RawMidiEvent
 from .smf_parser import (
     MidiParseError,
@@ -25,6 +26,9 @@ __all__ = [
     "MidiTrack",
     "MidiFile",
     "MidiExportService",
+    "ImportedChordSlice",
+    "MidiImportReport",
+    "MidiImportService",
     # SMF parser & converter (OA-0028)
     "MidiParseError",
     "ParsedMidiEvent",
