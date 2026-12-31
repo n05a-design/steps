@@ -10,6 +10,8 @@ description: >-
 
 # STEPS Knowledge Curation
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](../../../GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 Read the [canonical skill](../../../.agents/skills/steps-knowledge-curation/SKILL.md)
 before starting. Resolve its references from the canonical skill directory
 and run its commands from the STEPS repository root.
