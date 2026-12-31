@@ -16,9 +16,12 @@ from collections.abc import Iterable, Sequence
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, List, Literal, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, List, Literal, Optional, Tuple, Union
 
 from ..midi.export_service import Adr017ExportPreview, Adr017NoteDuration, Adr017Voicing, MidiExportService
+
+if TYPE_CHECKING:
+    from ..midi.import_service import MidiImportReport
 from ..models.timeline import TempoMap, TempoPoint, TimeSignature
 from ..storage.exceptions import CorruptedProjectError
 from ..storage.project_io import Project, load_project_with_status, save_project
@@ -1274,3 +1277,65 @@ class ProgressionSession:
             smf_format=smf_format,
             tempo_points=self.state.tempo_points,
         )
+
+    @classmethod
+    def from_midi_bytes(
+        cls,
+        data: bytes,
+        *,
+        convention: Literal["INT", "DE"] = "INT",
+        key_root: Optional[str] = None,
+        is_minor: bool = False,
+        title: Optional[str] = None,
+        onset_tolerance_ticks: Optional[int] = None,
+    ) -> tuple[ProgressionSession, MidiImportReport]:
+        """Create a ProgressionSession from Standard MIDI File bytes."""
+        from ..midi.import_service import MidiImportService
+
+        report = MidiImportService.import_bytes(
+            data,
+            convention=convention,
+            key_root=key_root,
+            is_minor=is_minor,
+            title=title or "Imported MIDI",
+            onset_tolerance_ticks=onset_tolerance_ticks,
+        )
+        if not report.chords:
+            raise ValueError("No chords recognized in MIDI payload.")
+        state = cls._state_from_project(report.project)
+        session = cls(
+            initial_chords=list(state.chords),
+            key_root=state.key_root,
+            is_minor=state.is_minor,
+            convention=state.convention,
+            bpm=state.bpm,
+            voice_leading_style=state.voice_leading_style,
+            title=state.title,
+        )
+        session._undo_stack = UndoStack[SessionState](state, max_depth=50)
+        session._project_template = copy.deepcopy(report.project)
+        return session, report
+
+    def import_midi_file(
+        self,
+        file_path: Path | str,
+        *,
+        key_root: Optional[str] = None,
+        is_minor: Optional[bool] = None,
+        onset_tolerance_ticks: Optional[int] = None,
+    ) -> MidiImportReport:
+        """Import a Standard MIDI File into the active session as one undoable edit."""
+        from ..midi.import_service import MidiImportService
+
+        report = MidiImportService.import_file(
+            file_path,
+            convention=self.convention,
+            key_root=self.key_root if key_root is None else key_root,
+            is_minor=self.is_minor if is_minor is None else is_minor,
+            onset_tolerance_ticks=onset_tolerance_ticks,
+        )
+        if not report.chords:
+            raise ValueError("No chords recognized in MIDI file.")
+        new_state = self._state_from_project(report.project)
+        self._push_mutation(new_state)
+        return report
