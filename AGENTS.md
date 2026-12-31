@@ -1,5 +1,7 @@
 # STEPS – Arbeitsvertrag für Codex und andere Agenten
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 1. **Erst inventarisieren, dann verändern:** aktuelle `main`-SHA, `git status`, Quelle, Lizenz, Dateihashes, interne Verweise, offener Review.
 2. **Preservation-first:** keine stillschweigende Löschung, kein Force-Push, kein Rewrite der Historie, keine automatische Entfernung historisch verschiedener Versionen. Exact duplicates sind nur Kandidaten.
 3. **Verifikation:** Produkt-, Forschungs- und Archivstand nicht vermischen. `V6.6/V6.7` ist nicht automatisch die App-Version. Keine erfundenen APIs oder Testresultate.
