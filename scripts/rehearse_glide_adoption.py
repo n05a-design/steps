@@ -104,8 +104,8 @@ def verify_current_pin(source: Path) -> dict[str, object]:
         if checkpoint_pin_path.is_file()
         else {}
     )
-    integration_cp = integration_manifest.get("checkpoint", {}).get("sha256")
-    manifest_cp = checkpoint_pin.get("checkpoint_sha256")
+    integration_cp = integration_manifest.get("checkpoint", {}).get("snapshot")
+    manifest_cp = checkpoint_pin.get("snapshot_id")
     if integration_cp and manifest_cp:
         require(
             integration_cp == manifest_cp,
@@ -201,36 +201,43 @@ def rehearse(
             write(path, data)
 
         module.schreiben_atomar = fail_in_bento
+        failure_exit = None
         try:
-            module.main(["--mit-bento", str(host)])
+            failure_exit = module.main(["--mit-bento", str(host)])
         except OSError as error:
             require(str(error) == "injected partial Bento write", str(error))
-        else:
-            raise RuntimeError("The Bento counterexample did not fire")
         finally:
             module.schreiben_atomar = write
+        require(bento_writes >= 2, "The Bento counterexample did not fire")
 
-        target_shell_ver = str(checkpoint_manifest["shell_version"])
-        require(module.shell_version(shell) == target_shell_ver, "Shell did not advance before Bento failed")
-        failed_state = fingerprint(host)
-        if mode == "first_adoption":
-            require(len(fingerprint(bento)) == 1, "Expected a partially written Bento package")
-            try:
-                module.sicherung_zurueckspielen(backup, shell)
-            except ValueError as error:
-                require("bento" in str(error).lower(), f"Unexpected rollback refusal: {error}")
-            else:
-                raise RuntimeError("Expected rollback to refuse unmanaged Bento")
-            require(fingerprint(host) == failed_state, "Refused rollback modified the host")
-            bento.rename(sandbox / "partial-bento-evidence")
-            module.sicherung_zurueckspielen(backup, shell)
+        # Since the transactional tool (Glide System >= 1.141.43) the CLI catches the
+        # failure, restores both packages itself and reports a non-zero exit code.
+        # Older tools raise and leave the partial state to the caller.
+        recovered_by_tool = failure_exit is not None
+        if recovered_by_tool:
+            require(failure_exit != 0, "The failed adoption reported success")
         else:
-            try:
+            target_shell_ver = str(checkpoint_manifest["shell_version"])
+            require(module.shell_version(shell) == target_shell_ver, "Shell did not advance before Bento failed")
+            failed_state = fingerprint(host)
+            if mode == "first_adoption":
+                require(len(fingerprint(bento)) == 1, "Expected a partially written Bento package")
+                try:
+                    module.sicherung_zurueckspielen(backup, shell)
+                except ValueError as error:
+                    require("bento" in str(error).lower(), f"Unexpected rollback refusal: {error}")
+                else:
+                    raise RuntimeError("Expected rollback to refuse unmanaged Bento")
+                require(fingerprint(host) == failed_state, "Refused rollback modified the host")
+                bento.rename(sandbox / "partial-bento-evidence")
                 module.sicherung_zurueckspielen(backup, shell)
-            except ValueError:
-                shutil.rmtree(bento, ignore_errors=True)
-                shutil.copytree(bento_pre_backup, bento)
-                module.sicherung_zurueckspielen(backup, shell)
+            else:
+                try:
+                    module.sicherung_zurueckspielen(backup, shell)
+                except ValueError:
+                    shutil.rmtree(bento, ignore_errors=True)
+                    shutil.copytree(bento_pre_backup, bento)
+                    module.sicherung_zurueckspielen(backup, shell)
         require(fingerprint(host) == before, "Failure recovery differed from baseline")
         print(f"Partial Bento write during {mode} reproduced and recovered byte for byte.")
 
@@ -259,6 +266,7 @@ def rehearse(
             "baseline_files": len(before),
             "product_files_preserved": len(before_product),
             "partial_failure_recovered": True,
+            "partial_failure_recovered_by": "checkpoint tool" if recovered_by_tool else "rehearsal",
             "rollback_verified": True,
             "repeat_cycles": 2,
         }
