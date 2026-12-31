@@ -313,7 +313,9 @@ class MidiExportService:
 
                 # If payload is a string chord symbol (e.g. 'Cmaj7')
                 if isinstance(payload, str):
-                    if t_type == "CHORDS":
+                    if t_type == "ANNOTATIONS" and payload.strip():
+                        conductor.add_marker(start_tick, payload)
+                    elif t_type == "CHORDS":
                         chord = parse_chord(payload, convention=project.notation_convention)
                         voicing = chord.to_voicing(bass_octave=3, voicing_type="CLOSE")
                         for note in voicing.midi_notes:

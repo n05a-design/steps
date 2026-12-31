@@ -344,6 +344,26 @@ class TestSMFGenerationAndEnvelope(unittest.TestCase):
         parse_chord_mock.assert_not_called()
         self.assertTrue(self.midi_path.exists())
 
+    def test_annotation_markers_survive_export_and_invalid_tick_preserves_file(self):
+        text = "Überleitung 🎵" * 10
+        event = {"start_tick": 960, "payload": text}
+        project = Project(tracks=[{"track_id": "sections", "track_type": "ANNOTATIONS",
+                                   "name": "Sections", "events": [event]}])
+        encoded = text.encode("utf-8")
+        for fmt in (0, 1):
+            with self.subTest(fmt=fmt):
+                MidiExportService.export_project_to_smf(project, self.midi_path, fmt)
+                data = self.midi_path.read_bytes()
+                parsed = MidiFile.from_bytes(data)
+                markers = [(i, e.abs_tick, e.msg_bytes) for i, track in enumerate(parsed.tracks)
+                           for e in track.raw_events if e.msg_bytes.startswith(b"\xff\x06")]
+                self.assertEqual(markers, [(0, 960, b"\xff\x06" + encode_vlq(len(encoded)) + encoded)])
+                self.assertEqual(parsed.to_bytes(), data)
+        project.tracks[0]["events"][0]["start_tick"] = -1
+        with self.assertRaises(ValueError):
+            MidiExportService.export_project_to_smf(project, self.midi_path)
+        self.assertEqual(self.midi_path.read_bytes(), data)
+
     def test_invalid_midi_note_payloads_fail_project_export(self):
         for payload in ([60, 128], [60, True], 128, True):
             with self.subTest(payload=payload):
