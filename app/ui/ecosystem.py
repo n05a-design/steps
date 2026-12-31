@@ -19,7 +19,7 @@ from glide_bento.showcase import bento_entries
 from glide_shell import action_picker
 from glide_shell.controls import SearchField, ShellButton
 from glide_shell.licensing import Entitlements
-from glide_shell.custom_controls import ThemedAutoScrollbar
+from glide_shell.custom_controls import ThemedAutoScrollbar, margin_scrollbar_geometry
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 from glide_shell import software_catalog
 from glide_shell.software_catalog import AppInfo, system_info
@@ -105,35 +105,20 @@ class BentoViewport(tk.Frame):
         """Margin inside `content` so visible cards sit exactly `grid_margin` from the viewport edge."""
         return max(0, self.context.tokens.grid_margin - self.canvas_inset)
 
-    def _compute_gutter_placement(self) -> tuple[bool, int, int]:
-        """Return ``(use_overlay, bar_width, inset)`` for the trailing scrollbar lane.
-
-        Kept compatible with ``glide_shell 0.24.1`` while preserving the
-        ``highlightthickness=2`` canvas focus ring. Once Shell ``>= 0.25.0`` /
-        ``0.27.0`` with ``margin_scrollbar_geometry()`` and
-        ``ThemedAutoScrollbar.place_in_margin(..., inset=...)`` is adopted,
-        ``_apply_scrollbar_placement()`` can delegate directly to the central
-        contract without double-counting ``canvas_inset``.
-        """
-        inset = self.canvas_inset
-        lane = max(0, self.context.tokens.grid_margin - inset)
-        bar_width = min(self.context.tokens.gap_default, lane)
-        use_overlay = self.gutter and bar_width >= self.context.tokens.gap_compact
-        return use_overlay, bar_width, inset
-
     def _apply_scrollbar_placement(self) -> None:
-        """Place the viewport scrollbar in the trailing gutter or fall back to packing."""
-        use_overlay, bar_width, inset = self._compute_gutter_placement()
-        if use_overlay:
-            self.scrollbar.configure(width=bar_width)
-            self.scrollbar.bar_width = bar_width
-            self.scrollbar.radius = bar_width // 2
-            self.scrollbar.place(
-                relx=1.0, x=-inset, y=inset, anchor=tk.NE,
-                width=bar_width, relheight=1.0, height=-2 * inset,
-            )
-            # Canvas overrides `lift()` with `tag_raise()`.
-            self.tk.call("raise", str(self.scrollbar))
+        """Place the scrollbar in the trailing margin lane, or pack it when the lane is too narrow.
+
+        `glide_shell` computes the geometry and keeps the bar clear of the canvas focus ring.
+        The bar stays placed while the content fits, so the content width never changes.
+        A lane that would need `extra_inset` (content shifted inward) falls back to packing.
+        """
+        margin, inset = self.context.tokens.grid_margin, self.canvas_inset
+        preferred_width = self.context.tokens.gap_default
+        extra_inset = margin_scrollbar_geometry(margin, preferred_width=preferred_width, right_inset=inset)[2]
+        if self.gutter and not extra_inset:
+            self.scrollbar.bar_width = self.scrollbar.place_in_margin(
+                margin, visible=True, preferred_width=preferred_width, inset=inset,
+            )[0]
         else:
             self.gutter = False
             self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)

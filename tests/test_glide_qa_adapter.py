@@ -1,73 +1,45 @@
-"""Tests for fail-closed official glide_layout_qa loading and delegation."""
+"""The official glide_layout_qa module is loaded fail-closed and really used."""
 from __future__ import annotations
 
 import hashlib
 from pathlib import Path
 import tempfile
-import textwrap
 import unittest
+from unittest import mock
 
 from tests import glide_qa_adapter
 
 
 class TestGlideQaAdapter(unittest.TestCase):
-    def test_require_official_fails_closed_on_missing_tampered_or_incompatible_module(self):
+    def test_missing_tampered_or_incompatible_module_fails_closed(self):
+        official = (glide_qa_adapter.ROOT / glide_qa_adapter.OFFICIAL_QA_NAME).read_text(encoding="utf-8")
+        old = official.replace('QA_CONTRACT_VERSION = "1.2.0"', 'QA_CONTRACT_VERSION = "1.1.9"')
+        unversioned = official.replace("QA_CONTRACT_VERSION = ", "OTHER_VERSION = ")
+        reduced = official.replace("def assert_workspace_geometry(", "def _removed(")
+        self.assertEqual(len({official, old, unversioned, reduced}), 4, "precondition: every variant differs")
         with tempfile.TemporaryDirectory() as tmp:
-            qa_path = Path(tmp) / "glide_layout_qa.py"
-            with self.assertRaises(RuntimeError):
-                glide_qa_adapter.load_official_glide_qa(qa_path, require_official=True)
-
-            # 1. Version mismatch
-            qa_path.write_text(
-                textwrap.dedent("""\
-                    QA_VERSION = "0.9.0"
-                    def assert_outer_alignment(*_a, **_kw): pass
-                    def assert_empty_rows(*_a, **_kw): pass
-                    def _visible_surface_bounds(*_a, **_kw): return (0, 0, 10, 10)
-                """),
-                encoding="utf-8",
-            )
-            with self.assertRaises(RuntimeError) as ctx:
-                glide_qa_adapter.load_official_glide_qa(qa_path, require_official=True, min_version=(1, 0, 0))
-            self.assertIn("version", str(ctx.exception))
-
-            # 2. Missing required export
-            qa_path.write_text('QA_VERSION = "1.1.0"\n', encoding="utf-8")
-            with self.assertRaises(RuntimeError) as ctx:
-                glide_qa_adapter.load_official_glide_qa(qa_path, require_official=True)
-            self.assertIn("missing required exports", str(ctx.exception))
-
-            # 3. Valid module + SHA-256 tamper detection
-            valid_src = textwrap.dedent("""\
-                QA_VERSION = "1.1.0"
-                CALLS = []
-                def assert_outer_alignment(*args, **kwargs):
-                    CALLS.append(("outer", kwargs.get("label")))
-                def assert_empty_rows(*args, **kwargs):
-                    CALLS.append(("empty", kwargs.get("label")))
-                def _visible_surface_bounds(_widget):
-                    return (1, 2, 3, 4)
-            """)
-            qa_path.write_text(valid_src, encoding="utf-8")
-            good_sha = hashlib.sha256(valid_src.encode("utf-8")).hexdigest()
-            with self.assertRaises(RuntimeError) as ctx:
+            path = Path(tmp) / "glide_layout_qa.py"
+            with self.assertRaisesRegex(RuntimeError, "module missing"):
+                glide_qa_adapter.load_official_glide_qa(path, expected_sha256="0" * 64)
+            for source, message in ((old, "version"), (unversioned, "Invalid"), (reduced, "missing required exports")):
+                with self.subTest(expected=message):
+                    path.write_bytes(source.encode("utf-8"))
+                    with self.assertRaisesRegex(RuntimeError, message):
+                        glide_qa_adapter.load_official_glide_qa(
+                            path, expected_sha256=hashlib.sha256(source.encode("utf-8")).hexdigest())
+            with self.assertRaisesRegex(RuntimeError, "SHA-256 mismatch"):
                 glide_qa_adapter.load_official_glide_qa(
-                    qa_path, require_official=True, expected_sha256="0" * 64,
-                )
-            self.assertIn("SHA-256 mismatch", str(ctx.exception))
+                    path, expected_sha256=glide_qa_adapter.checkpoint_qa_sha256())
 
-            mod = glide_qa_adapter.load_official_glide_qa(
-                qa_path, require_official=True, min_version=(1, 0, 0), expected_sha256=good_sha,
-            )
-            glide_qa_adapter.assert_outer_alignment(
-                self,
-                container_x=0, container_y=0, container_w=100, container_h=100,
-                canvas_w=100, canvas_inset=2, card_left=16, card_right=84,
-                expected_margin=16, label="delegated", official_qa=mod,
-            )
-            glide_qa_adapter.assert_empty_rows_collapsed(self, label="empty-delegated", official_qa=mod)
-            self.assertEqual(glide_qa_adapter.visible_surface_bounds(object(), official_qa=mod), (1, 2, 3, 4))
-            self.assertEqual(mod.CALLS, [("outer", "delegated"), ("empty", "empty-delegated")])
+    def test_checks_run_in_the_module_of_the_adopted_checkpoint(self):
+        qa = glide_qa_adapter.official_qa()
+        self.assertEqual(qa.QA_CONTRACT_VERSION, "1.2.0")
+        with mock.patch.object(qa, "assert_workspace_geometry") as outer, \
+                mock.patch.object(qa, "assert_vertical_alignment") as vertical:
+            glide_qa_adapter.assert_outer_alignment(label="outer")
+            glide_qa_adapter.assert_vertical_outer_alignment(label="vertical")
+        outer.assert_called_once_with(label="outer")
+        vertical.assert_called_once_with(label="vertical")
 
 
 if __name__ == "__main__":

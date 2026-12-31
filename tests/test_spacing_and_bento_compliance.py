@@ -10,7 +10,6 @@ from pathlib import Path
 
 from glide_bento.tokens import DEFAULT_TOKENS
 from tests import glide_qa_adapter
-from tests.test_settings_framework_defects import known_defect
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -120,10 +119,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             # position (yview), and visible card position: first assert internal
             # margin regardless of focus auto-scroll, then reset scroll to 0.0 and
             # assert zero vertical shift against the real workspace outer edge.
-            expected_top = (
-                DEFAULT_TOKENS.grid_margin + view.grid_view._header_frame.winfo_height()
-                if ws == "home" else DEFAULT_TOKENS.grid_margin
-            )
+            expected_top = DEFAULT_TOKENS.grid_margin
             if ws == "home":
                 top_widget = next(c for _s, c in view.grid_view._cards if c.winfo_ismapped())
             elif ws == "guided":
@@ -132,8 +128,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 top_widget = win.toolbar_card
             else:
                 top_widget = [c for c in view.content.winfo_children() if c.winfo_ismapped()][0]
-            self._assert_vertical_alignment(
-                self,
+            glide_qa_adapter.assert_vertical_outer_alignment(
                 area_y=ay,
                 canvas_y=vp.canvas.winfo_rooty(),
                 origin_y=origin.winfo_rooty(),
@@ -145,8 +140,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             )
             vp.canvas.yview_moveto(0.0)
             self.root.update()
-            self._assert_vertical_alignment(
-                self,
+            glide_qa_adapter.assert_vertical_outer_alignment(
                 area_y=ay,
                 canvas_y=vp.canvas.winfo_rooty(),
                 origin_y=origin.winfo_rooty(),
@@ -240,66 +234,6 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 top.destroy()
                 self.root.update()
 
-    @staticmethod
-    def _assert_vertical_alignment(
-        case: unittest.TestCase,
-        *,
-        area_y: int,
-        canvas_y: int,
-        origin_y: int,
-        canvas_inset: int,
-        card_top: int,
-        expected_top: int,
-        yview_top: float,
-        label: str = "",
-    ) -> None:
-        """Delegate vertical outer-alignment checks to the STEPS Consumer-QA adapter."""
-        glide_qa_adapter.assert_vertical_outer_alignment(
-            case,
-            area_y=area_y,
-            canvas_y=canvas_y,
-            origin_y=origin_y,
-            canvas_inset=canvas_inset,
-            card_top=card_top,
-            expected_top=expected_top,
-            yview_top=yview_top,
-            label=label,
-        )
-
-    @staticmethod
-    def _assert_outer_alignment(
-        case: unittest.TestCase,
-        *,
-        container_x: int,
-        container_y: int,
-        container_w: int,
-        container_h: int,
-        canvas_w: int,
-        canvas_inset: int,
-        card_left: int,
-        card_right: int,
-        expected_margin: int,
-        scrollbar_box: tuple[int, int, int, int] | None = None,
-        actionbar_box: tuple[int, int, int] | None = None,
-        label: str = "",
-    ) -> None:
-        """Delegate shared outer-alignment checks to the STEPS Consumer-QA adapter."""
-        glide_qa_adapter.assert_outer_alignment(
-            case,
-            container_x=container_x,
-            container_y=container_y,
-            container_w=container_w,
-            container_h=container_h,
-            canvas_w=canvas_w,
-            canvas_inset=canvas_inset,
-            card_left=card_left,
-            card_right=card_right,
-            expected_margin=expected_margin,
-            scrollbar_box=scrollbar_box,
-            actionbar_box=actionbar_box,
-            label=label,
-        )
-
     def _make_window(self, chords, *, theme="dark", language="de", font_scale="standard"):
         from app.i18n import LocaleManager
         from app.ui.main_window import StepsMainWindow
@@ -355,8 +289,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                         card_left = min(c.winfo_rootx() for c in mapped)
                         card_right = max(c.winfo_rootx() + c.winfo_width() for c in mapped)
                         sb = vp.scrollbar
-                        self._assert_outer_alignment(
-                            self,
+                        glide_qa_adapter.assert_outer_alignment(
                             container_x=area.winfo_rootx(),
                             container_y=area.winfo_rooty(),
                             container_w=area.winfo_width(),
@@ -392,8 +325,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             seen_cols.add(home.grid_view.current_columns)
             mapped = [c for _s, c in home.grid_view._cards if c.winfo_ismapped()]
             sb = home.scrollbar
-            self._assert_outer_alignment(
-                self,
+            glide_qa_adapter.assert_outer_alignment(
                 container_x=area.winfo_rootx(),
                 container_y=area.winfo_rooty(),
                 container_w=area.winfo_width(),
@@ -502,40 +434,31 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             dialog.window.destroy()
             self.root.update()
 
-    def test_portable_bento_defects_are_pinned_without_patching_managed_copies(self):
-        """Pin known upstream Bento 0.12.0 defects (NOT passing functional assertions).
-
-        Each pin first checks that the observed value matches ONLY the exact
-        documented defect (never an arbitrary deviation). Removal condition:
-        after adopting a qualified Glide checkpoint that fixes G1 (`SettingsView`
-        right scrollbar gap) and/or G2 (`BentoGrid` empty header), `known_defect`
-        fails explicitly with "no longer reproduces". Remove the pin and replace
-        it with a direct `0 px` equality assertion.
-        """
+    def test_empty_bento_header_and_settings_scrollbar_keep_shared_edges(self):
+        """Former defects G2 and G1, fixed upstream in Bento 0.16.2."""
+        qa = glide_qa_adapter.official_qa()
         win = self._make_window(["Cmaj7", "Am7", "Dm7", "G7"])
         self.root.geometry("1280x820+40+40")
         self.root.update()
         self.root.update()
         home = win.workspace_host.view("home")
         self.assertEqual(len(home.grid_view._header_frame.winfo_children()), 0, "precondition: empty BentoGrid header")
-        header_h = home.grid_view._header_frame.winfo_height()
-        self.assertIn(header_h, (0, 1), f"unexpected empty BentoGrid header height {header_h}px (documented G2 is 1px)")
-        with known_defect(self, "BENTO-0.12.0-EMPTY-HEADER (G2)"):
-            self.assertEqual(header_h, 0)
+        qa.assert_empty_rows(bento_grid=home.grid_view, label="home")
 
-        panel = win.open_settings("appearance")
-        self.root.update()
-        self.root.update()
-        sv = panel.view
-        hdr_r = sv.header_card.winfo_rootx() + sv.header_card.winfo_width()
-        cat_r = sv.category_card.winfo_rootx() + sv.category_card.winfo_width()
-        self.assertEqual(sv.scrollbar.winfo_manager(), "pack", "precondition: SettingsView packs scrollbar")
-        gap = hdr_r - cat_r
-        sb_w = sv.scrollbar.winfo_width()
-        self.assertIn(gap, (0, sb_w), f"unexpected SettingsView right gap {gap}px (expected 0 or scrollbar width {sb_w}px)")
-        with known_defect(self, "BENTO-0.12.0-SETTINGS-SCROLLBAR-GAP (G1)"):
-            self.assertEqual(gap, 0)
-        panel.request_close()
+        for geometry, category in (("1280x820", "appearance"), ("860x600", "appearance"), ("1280x820", "general")):
+            with self.subTest(geometry=geometry, category=category):
+                self.root.geometry(geometry)
+                panel = win.open_settings(category)
+                self.root.update()
+                self.root.update()
+                sv = panel.view
+                qa.assert_outer_alignment(
+                    sv.header_card, sv.header_card, [sv.category_card],
+                    nav_widget=sv.nav, scrollbar=sv.scrollbar, host_window=self.root,
+                    viewport_canvas=sv.canvas, label=f"settings/{category}/{geometry}",
+                )
+                panel.request_close()
+                self.root.update()
 
     def test_narrow_or_missing_gutter_falls_back_to_usable_packed_scrollbar(self):
         from glide_bento import BentoContext
@@ -572,7 +495,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             actionbar_box=(0, 0, False),
         )
         # Baseline valid configuration must pass.
-        self._assert_outer_alignment(self, label="valid", **base)
+        glide_qa_adapter.assert_outer_alignment(label="valid", **base)
 
         probes = (
             ("packed-scrollbar-width-loss", {**base, "canvas_w": 986, "card_right": 1070}, "canvas lost width"),
@@ -585,7 +508,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         for name, kwargs, expected_msg in probes:
             with self.subTest(probe=name):
                 with self.assertRaises(AssertionError) as ctx:
-                    self._assert_outer_alignment(self, label=name, **kwargs)
+                    glide_qa_adapter.assert_outer_alignment(label=name, **kwargs)
                 self.assertIn(expected_msg, str(ctx.exception))
 
         # Probe 7: layout jump when scrollability flips on a packed-scrollbar viewport fixture
@@ -606,21 +529,20 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
 
         # Probe 8: wrong vertical inner top margin (caught even when scrolled)
         vbase = dict(area_y=100, canvas_y=100, origin_y=102, canvas_inset=2, card_top=116, expected_top=16, yview_top=0.0)
-        self._assert_vertical_alignment(self, label="v-valid", **vbase)
+        glide_qa_adapter.assert_vertical_outer_alignment(label="v-valid", **vbase)
         with self.assertRaises(AssertionError) as ctx:
-            self._assert_vertical_alignment(self, label="wrong-top-margin", **{**vbase, "card_top": 124})
+            glide_qa_adapter.assert_vertical_outer_alignment(label="wrong-top-margin", **{**vbase, "card_top": 124})
         self.assertIn("inner top margin misaligned", str(ctx.exception))
 
         # Probe 9: vertical viewport shift at yview=0 (logical origin displaced relative to area edge)
         with self.assertRaises(AssertionError) as ctx:
-            self._assert_vertical_alignment(self, label="shifted-origin-at-top", **{**vbase, "origin_y": 110, "card_top": 124})
+            glide_qa_adapter.assert_vertical_outer_alignment(label="shifted-origin-at-top", **{**vbase, "origin_y": 110, "card_top": 124})
         self.assertIn("logical content origin shifted at yview=0", str(ctx.exception))
 
     def test_glide_qa_adapter_contracts(self):
         from app.ui.custom_widgets import RoundedSurfaceCard
         from app.ui.ecosystem import BentoViewport, bento_context
 
-        self.assertIsNone(glide_qa_adapter.load_official_glide_qa(REPO_ROOT / "tools" / "missing_glide_layout_qa.py"))
         host = self.tk.Frame(self.root, width=520, height=260)
         host.pack()
         host.pack_propagate(False)
@@ -636,16 +558,14 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.root.update()
         self.root.update()
 
-        bounds = glide_qa_adapter.visible_surface_bounds(card)
+        bounds = glide_qa_adapter.official_qa().visible_surface_bounds(card)
         self.assertEqual(len(bounds), 4)
         self.assertLess(bounds[0], bounds[2])
         self.assertLess(bounds[1], bounds[3])
-        glide_qa_adapter.assert_no_content_clipping(self, card.inner, [lbl], label="adapter-card")
-        glide_qa_adapter.assert_semantic_metrics(self, lbl, min_height=12, max_height=48, label="adapter-label")
+        glide_qa_adapter.assert_no_content_clipping(card.inner, [lbl], label="adapter-card")
 
         tall = self.tk.Frame(vp.content, height=700, bg="#222222")
         glide_qa_adapter.assert_scrollability_stability(
-            self,
             vp,
             card,
             lambda: tall.pack(fill=self.tk.X, padx=vp.edge_margin),
@@ -657,7 +577,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         wide.pack()
         self.root.update()
         with self.assertRaises(AssertionError):
-            glide_qa_adapter.assert_no_content_clipping(self, card.inner, [wide], label="adapter-clipped")
+            glide_qa_adapter.assert_no_content_clipping(card.inner, [wide], label="adapter-clipped")
 
 
 if __name__ == "__main__":

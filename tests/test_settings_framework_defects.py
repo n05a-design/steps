@@ -5,7 +5,7 @@ Reproduced framework defects are pinned with `known_defect`, not with `expectedF
 broken workspace initialisation).  Here, preparation and preconditions run outside the
 exception, and only the single assertion that expresses the documented defect may fail.
 If it stops failing (a qualified framework fix), the test fails with "defect fixed" and the
-marker and local workaround must be removed.
+marker and local workaround must be removed.  No defect is pinned at present.
 """
 
 from __future__ import annotations
@@ -242,11 +242,10 @@ class SettingsFrameworkFindings(unittest.TestCase):
         self.assertEqual(before.get("sidebar_state"), after.get("sidebar_state"))
 
     # -- G4: SettingsView search_var trace & lifecycle release ------------------
-    def test_settings_lifecycle_releases_host_callbacks_and_pins_g4_search_trace(self):
+    def test_settings_lifecycle_releases_host_callbacks_and_search_trace(self):
         from app.ui.settings_panel import AppearancePreview, SettingsPanel
 
         window, root = self.open(geometry="1000x700")
-        leaked_traces = []
         for idx in range(3):
             panel = SettingsPanel(root, window, initial="appearance")
             panel.pack(fill=tk.BOTH, expand=True)
@@ -263,13 +262,12 @@ class SettingsFrameworkFindings(unittest.TestCase):
             self.assertIsNone(panel._retheme_job)
             for preview in previews:
                 self.assertIsNone(preview._stop)
-            leaked_traces.append(search_var.trace_info())
-
-        with known_defect(self, "BENTO-0.12.0-SEARCH-TRACE-LEAK (G4)"):
-            self.assertEqual(leaked_traces[-1], [], "search_var trace leaked after SettingsView destroy")
+            # Former defect G4, fixed upstream in Bento 0.16.2.
+            self.assertEqual(search_var.trace_info(), [], "search_var trace leaked after SettingsView destroy")
 
     # -- G5: Compact radio options at narrow/large-font DE & EN -----------------
-    def test_settings_compact_radio_options_and_pins_g5_clipping(self):
+    def test_settings_compact_radio_options_stay_unclipped(self):
+        """Former defect G5, fixed upstream in Bento 0.16.2: the options wrap inside their own row."""
         from glide_shell.custom_controls import GlideRadiobutton
         from tests import glide_qa_adapter
 
@@ -288,13 +286,12 @@ class SettingsFrameworkFindings(unittest.TestCase):
                     root.update()
                     radios = [w for w in descendants(panel.view) if isinstance(w, GlideRadiobutton)]
                     self.assertTrue(radios, "precondition: compact radio options present")
-                    parent = radios[0].master
-                    with known_defect(self, "BENTO-0.12.0-RADIO-CLIPPING (G5)"):
+                    # Each setting has its own option row.
+                    for row in dict.fromkeys(radio.master for radio in radios):
                         glide_qa_adapter.assert_no_content_clipping(
-                            self,
-                            parent,
-                            radios,
-                            label=f"g5/{language}/{geom}",
+                            row,
+                            [radio for radio in radios if radio.master is row],
+                            label=f"radio-options/{language}/{geom}",
                         )
                     panel.request_close()
                     root.update()
