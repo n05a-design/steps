@@ -1,4 +1,8 @@
-# STEPS adoption of Glide System V1.131
+# STEPS adoption of Glide System V1.141.43 (Active Pin `93c5cccf`) & Readiness State
+
+The active productive framework pin in STEPS is recorded in [GLIDE_INTEGRATION_MANIFEST.json](../../../GLIDE_INTEGRATION_MANIFEST.json) and [CHECKPOINT.json](../../../manifests/glide/CHECKPOINT.json): `glide_shell 0.24.1`, `glide_bento 0.12.0`, `glide_system 1.141.43`, checkpoint `93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503` (source commit `e0ab6d03654093aa9934b214d33f8500b9125f95`).
+
+In addition, STEPS is prepared as `FRAMEWORK_ADOPTION_READY` (not `FRAMEWORK_ADOPTED`) for the upcoming consolidated Glide generation via [glide_roles.py](../../../app/ui/glide_roles.py), [glide_qa_adapter.py](../../../tests/glide_qa_adapter.py), and the repeat-upgrade-capable [rehearse_glide_adoption.py](../../../scripts/rehearse_glide_adoption.py). Historical baseline notes below from `93bd1124` (`0.12.0`/`0.5.0`) are preserved for provenance.
 
 The source inventory is [Glide System V1.131](https://github.com/n05a-design/glide-to-do/blob/28f17bacaf0c59ec8fd7f3728c23fe9b02e2cb23/01_Repository/Glide/src/glide/README.md). [INVENTORY.json](INVENTORY.json) indexes its module, feature, candidate, risk and test rows, the original register line numbers, the complete 69-file checkpoint and the relevant upstream delivery and agent directories. [Pinned sources and licensing](upstream/PROVENANCE.json).
 

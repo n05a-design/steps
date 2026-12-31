@@ -70,29 +70,7 @@ class BentoViewport(tk.Frame):
         self.scrollbar.set_command(self.canvas.yview)
         self.canvas.configure(yscrollcommand=self.scrollbar.set)
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        if self.gutter:
-            # Cards already reserve `grid_margin` on the trailing edge. Keep the
-            # viewport at full width and place the Shell scrollbar inside the
-            # free lane only when it fits a usable thumb (>= gap_compact);
-            # otherwise fall back to a packed scrollbar so scrolling stays usable.
-            inset = self.canvas_inset
-            lane = max(0, context.tokens.grid_margin - inset)
-            bar_width = min(context.tokens.gap_default, lane)
-            if bar_width >= context.tokens.gap_compact:
-                self.scrollbar.configure(width=bar_width)
-                self.scrollbar.bar_width = bar_width
-                self.scrollbar.radius = bar_width // 2
-                self.scrollbar.place(
-                    relx=1.0, x=-inset, y=inset, anchor=tk.NE,
-                    width=bar_width, relheight=1.0, height=-2 * inset,
-                )
-                # Canvas overrides `lift()` with `tag_raise()`.
-                self.tk.call("raise", str(self.scrollbar))
-            else:
-                self.gutter = False
-                self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
-        else:
-            self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
+        self._apply_scrollbar_placement()
         self.content = tk.Frame(self.canvas, bg=bg)
         region = self.canvas.create_window((0, 0), window=self.content, anchor=tk.NW)
         def fit_content(event):
@@ -126,6 +104,39 @@ class BentoViewport(tk.Frame):
     def edge_margin(self) -> int:
         """Margin inside `content` so visible cards sit exactly `grid_margin` from the viewport edge."""
         return max(0, self.context.tokens.grid_margin - self.canvas_inset)
+
+    def _compute_gutter_placement(self) -> tuple[bool, int, int]:
+        """Return ``(use_overlay, bar_width, inset)`` for the trailing scrollbar lane.
+
+        Kept compatible with ``glide_shell 0.24.1`` while preserving the
+        ``highlightthickness=2`` canvas focus ring. Once Shell ``>= 0.25.0`` /
+        ``0.27.0`` with ``margin_scrollbar_geometry()`` and
+        ``ThemedAutoScrollbar.place_in_margin(..., inset=...)`` is adopted,
+        ``_apply_scrollbar_placement()`` can delegate directly to the central
+        contract without double-counting ``canvas_inset``.
+        """
+        inset = self.canvas_inset
+        lane = max(0, self.context.tokens.grid_margin - inset)
+        bar_width = min(self.context.tokens.gap_default, lane)
+        use_overlay = self.gutter and bar_width >= self.context.tokens.gap_compact
+        return use_overlay, bar_width, inset
+
+    def _apply_scrollbar_placement(self) -> None:
+        """Place the viewport scrollbar in the trailing gutter or fall back to packing."""
+        use_overlay, bar_width, inset = self._compute_gutter_placement()
+        if use_overlay:
+            self.scrollbar.configure(width=bar_width)
+            self.scrollbar.bar_width = bar_width
+            self.scrollbar.radius = bar_width // 2
+            self.scrollbar.place(
+                relx=1.0, x=-inset, y=inset, anchor=tk.NE,
+                width=bar_width, relheight=1.0, height=-2 * inset,
+            )
+            # Canvas overrides `lift()` with `tag_raise()`.
+            self.tk.call("raise", str(self.scrollbar))
+        else:
+            self.gutter = False
+            self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
 
     def _scroll(self, delta, unit="units"):
         self.canvas.yview_scroll(delta, unit)

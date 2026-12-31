@@ -92,3 +92,11 @@ Test pinning: the two reproduced defects are not marked with `unittest.expectedF
 | Status | Open. Pinned by `known_defect` (finding E); not part of [GLIDE_WORK_ORDER_E13B.md](GLIDE_WORK_ORDER_E13B.md) until Glide accepts it |
 
 A separately executable Glide work order for the two generic defects A and B is in [GLIDE_WORK_ORDER_E13B.md](GLIDE_WORK_ORDER_E13B.md). Both are fixed as of checkpoint `c4f322ae`.
+
+## Consolidated Consumer Findings G1–G5 (Pinned on Active `0.24.1` / `0.12.0`)
+
+- **G1 (`BENTO-0.12.0-SETTINGS-SCROLLBAR-GAP`):** SettingsView scrollbar gap offset; pinned in `tests/test_spacing_and_bento_compliance.py`.
+- **G2 (`BENTO-0.12.0-EMPTY-HEADER`):** Empty `BentoGrid` header residual height; pinned in `tests/test_spacing_and_bento_compliance.py`.
+- **G3:** Scrollbar thumb geometry at narrow margins; addressed in `BentoViewport._compute_gutter_placement()` fallback on `0.24.1` until central `margin_scrollbar_geometry()` (`extra_inset`) is adopted.
+- **G4 (`BENTO-0.12.0-SEARCH-TRACE-LEAK (G4)`):** `SettingsView.search_var` write trace remains registered after `SettingsView.destroy()`. Reproduced on `0.12.0` and pinned in `tests/test_settings_framework_defects.py` (while STEPS host callbacks `_focus_job`, `_retheme_job`, and `AppearancePreview._stop` are verified clean).
+- **G5 (`BENTO-0.12.0-RADIO-CLIPPING (G5)`):** Compact `GlideRadiobutton` options clip in narrow/large-font DE & EN `SettingsView` layouts on `0.12.0`. Reproduced and pinned via `tests/glide_qa_adapter.py` in `tests/test_settings_framework_defects.py`.

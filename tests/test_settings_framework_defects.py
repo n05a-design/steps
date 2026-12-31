@@ -241,6 +241,83 @@ class SettingsFrameworkFindings(unittest.TestCase):
         after = self.saved() if self.settings_file.exists() else {}
         self.assertEqual(before.get("sidebar_state"), after.get("sidebar_state"))
 
+    # -- G4: SettingsView search_var trace & lifecycle release ------------------
+    def test_settings_lifecycle_releases_host_callbacks_and_pins_g4_search_trace(self):
+        from app.ui.settings_panel import AppearancePreview, SettingsPanel
+
+        window, root = self.open(geometry="1000x700")
+        leaked_traces = []
+        for idx in range(3):
+            panel = SettingsPanel(root, window, initial="appearance")
+            panel.pack(fill=tk.BOTH, expand=True)
+            root.update()
+            view = panel.view
+            previews = [w for w in descendants(panel) if isinstance(w, AppearancePreview)]
+            self.assertTrue(previews, "precondition: AppearancePreview mounted")
+            search_var = view.search_var
+            search_var.set(f"acc_{idx}")
+            root.update()
+            panel.destroy()
+            root.update()
+            self.assertIsNone(panel._focus_job)
+            self.assertIsNone(panel._retheme_job)
+            for preview in previews:
+                self.assertIsNone(preview._stop)
+            leaked_traces.append(search_var.trace_info())
+
+        with known_defect(self, "BENTO-0.12.0-SEARCH-TRACE-LEAK (G4)"):
+            self.assertEqual(leaked_traces[-1], [], "search_var trace leaked after SettingsView destroy")
+
+    # -- G5: Compact radio options at narrow/large-font DE & EN -----------------
+    def test_settings_compact_radio_options_and_pins_g5_clipping(self):
+        from glide_shell.custom_controls import GlideRadiobutton
+        from tests import glide_qa_adapter
+
+        for language in ("de", "en"):
+            window, root = self.open(language=language, geometry="1000x740")
+            window.theme.set_font_scale_choice("large")
+            window.apply_theme("dark")
+            for geom, compact in (("1000x740", False), ("640x510", False), (f"{layout_policy.COMPACT_MIN[0]}x700", True)):
+                with self.subTest(language=language, geometry=geom):
+                    if compact:
+                        window.toggle_compact_mode()
+                    root.update()
+                    root.geometry(geom)
+                    panel = window.open_settings("appearance")
+                    root.update()
+                    root.update()
+                    radios = [w for w in descendants(panel.view) if isinstance(w, GlideRadiobutton)]
+                    self.assertTrue(radios, "precondition: compact radio options present")
+                    parent = radios[0].master
+                    with known_defect(self, "BENTO-0.12.0-RADIO-CLIPPING (G5)"):
+                        glide_qa_adapter.assert_no_content_clipping(
+                            self,
+                            parent,
+                            radios,
+                            label=f"g5/{language}/{geom}",
+                        )
+                    panel.request_close()
+                    root.update()
+
+    # -- Repeated theme & language switches preserve focus & Aqua lifecycle -----
+    def test_settings_repeated_theme_and_language_switches_preserve_focus(self):
+        window, root = self.open(language="de", geometry="1000x700")
+        panel = window.open_settings("appearance")
+        root.update()
+        panel.view.search_entry.focus_force()
+        root.update()
+        self.assertIsNotNone(root.focus_get())
+
+        for theme_name in ("light", "dark", "light"):
+            window.apply_theme(theme_name)
+            root.update()
+            self.assertIsNotNone(root.focus_get())
+
+        for lang in ("en", "de", "en"):
+            window._on_language_change(lang)
+            root.update()
+            self.assertIsNotNone(root.focus_get())
+
 
 if __name__ == "__main__":
     unittest.main()

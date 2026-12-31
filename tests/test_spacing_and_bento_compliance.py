@@ -9,6 +9,7 @@ import unittest.mock
 from pathlib import Path
 
 from glide_bento.tokens import DEFAULT_TOKENS
+from tests import glide_qa_adapter
 from tests.test_settings_framework_defects import known_defect
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -252,13 +253,18 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         yview_top: float,
         label: str = "",
     ) -> None:
-        """Separate viewport outer edge, logical content origin, scroll offset, and card top."""
-        logical_origin_y = origin_y - canvas_inset
-        case.assertEqual(canvas_y, area_y, f"{label}: viewport outer top edge shifted")
-        case.assertEqual(card_top - logical_origin_y, expected_top, f"{label}: inner top margin misaligned")
-        if yview_top == 0.0:
-            case.assertEqual(logical_origin_y, area_y, f"{label}: logical content origin shifted at yview=0")
-            case.assertEqual(card_top - area_y, expected_top, f"{label}: visible card top edge misaligned at yview=0")
+        """Delegate vertical outer-alignment checks to the STEPS Consumer-QA adapter."""
+        glide_qa_adapter.assert_vertical_outer_alignment(
+            case,
+            area_y=area_y,
+            canvas_y=canvas_y,
+            origin_y=origin_y,
+            canvas_inset=canvas_inset,
+            card_top=card_top,
+            expected_top=expected_top,
+            yview_top=yview_top,
+            label=label,
+        )
 
     @staticmethod
     def _assert_outer_alignment(
@@ -277,23 +283,22 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         actionbar_box: tuple[int, int, int] | None = None,
         label: str = "",
     ) -> None:
-        """Shared outer-alignment checker used by both live tests and negative probes."""
-        container_r = container_x + container_w
-        case.assertEqual(canvas_w, container_w, f"{label}: canvas lost width ({canvas_w} vs {container_w})")
-        case.assertEqual(card_left - container_x, expected_margin, f"{label}: left outer edge misaligned")
-        case.assertEqual(container_r - card_right, expected_margin, f"{label}: right outer edge misaligned")
-        if scrollbar_box is not None:
-            sx, sy, sw, sh = scrollbar_box
-            sr = sx + sw
-            sb = sy + sh
-            case.assertGreaterEqual(sx, card_right, f"{label}: scrollbar overlaps visible card")
-            case.assertLessEqual(sr, container_r - canvas_inset, f"{label}: scrollbar overlaps right focus border")
-            case.assertGreaterEqual(sy, container_y + canvas_inset, f"{label}: scrollbar overlaps top focus border")
-            case.assertLessEqual(sb, container_y + container_h - canvas_inset, f"{label}: scrollbar overlaps bottom focus border")
-        if actionbar_box is not None:
-            ab_h, ab_children, ab_mapped = actionbar_box
-            if ab_mapped and ab_children == 0:
-                case.assertEqual(ab_h, 0, f"{label}: empty actionbar reserves {ab_h}px")
+        """Delegate shared outer-alignment checks to the STEPS Consumer-QA adapter."""
+        glide_qa_adapter.assert_outer_alignment(
+            case,
+            container_x=container_x,
+            container_y=container_y,
+            container_w=container_w,
+            container_h=container_h,
+            canvas_w=canvas_w,
+            canvas_inset=canvas_inset,
+            card_left=card_left,
+            card_right=card_right,
+            expected_margin=expected_margin,
+            scrollbar_box=scrollbar_box,
+            actionbar_box=actionbar_box,
+            label=label,
+        )
 
     def _make_window(self, chords, *, theme="dark", language="de", font_scale="standard"):
         from app.i18n import LocaleManager
@@ -610,6 +615,49 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         with self.assertRaises(AssertionError) as ctx:
             self._assert_vertical_alignment(self, label="shifted-origin-at-top", **{**vbase, "origin_y": 110, "card_top": 124})
         self.assertIn("logical content origin shifted at yview=0", str(ctx.exception))
+
+    def test_glide_qa_adapter_contracts(self):
+        from app.ui.custom_widgets import RoundedSurfaceCard
+        from app.ui.ecosystem import BentoViewport, bento_context
+
+        self.assertIsNone(glide_qa_adapter.load_official_glide_qa(REPO_ROOT / "tools" / "missing_glide_layout_qa.py"))
+        host = self.tk.Frame(self.root, width=520, height=260)
+        host.pack()
+        host.pack_propagate(False)
+        vp = BentoViewport(host, bento_context(self._make_theme("dark"), host), gutter=True)
+        vp.pack(fill=self.tk.BOTH, expand=True)
+        card = RoundedSurfaceCard(
+            vp.content, bg_color="#111111", fill_color="#222222",
+            outline_color="#444444", radius=12, padding=12, auto_height=True,
+        )
+        card.pack(fill=self.tk.X, padx=vp.edge_margin, pady=vp.edge_margin)
+        lbl = self.tk.Label(card.inner, text="STEPS QA Adapter", bg="#222222", fg="#ffffff")
+        lbl.pack(anchor="w")
+        self.root.update()
+        self.root.update()
+
+        bounds = glide_qa_adapter.visible_surface_bounds(card)
+        self.assertEqual(len(bounds), 4)
+        self.assertLess(bounds[0], bounds[2])
+        self.assertLess(bounds[1], bounds[3])
+        glide_qa_adapter.assert_no_content_clipping(self, card.inner, [lbl], label="adapter-card")
+        glide_qa_adapter.assert_semantic_metrics(self, lbl, min_height=12, max_height=48, label="adapter-label")
+
+        tall = self.tk.Frame(vp.content, height=700, bg="#222222")
+        glide_qa_adapter.assert_scrollability_stability(
+            self,
+            vp,
+            card,
+            lambda: tall.pack(fill=self.tk.X, padx=vp.edge_margin),
+            update_fn=self.root.update,
+            label="adapter-scrollability",
+        )
+        # Negative clipping probe
+        wide = self.tk.Frame(card.inner, width=900, height=20)
+        wide.pack()
+        self.root.update()
+        with self.assertRaises(AssertionError):
+            glide_qa_adapter.assert_no_content_clipping(self, card.inner, [wide], label="adapter-clipped")
 
 
 if __name__ == "__main__":

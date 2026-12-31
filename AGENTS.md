@@ -25,6 +25,12 @@ Bei UI-Arbeit die Skills [Design](.agents/skills/design-richtlinien/SKILL.md),
 anwenden. Für Daten- und Skill-Verträge gilt [Glide-Aufbau](.agents/skills/glide-aufbau/SKILL.md).
 Die musikalische Schicht bleibt frei von Tk und den beiden Frameworks.
 
+Für die Trennung zwischen zentralen Glide-Designrollen, STEPS-geschützter Musikgeometrie,
+dem aktiven produktiven Pin (`GLIDE_INTEGRATION_MANIFEST.json`) und der vorbereiteten
+Übernahmefähigkeit (`FRAMEWORK_ADOPTION_READY`) gelten [`app/ui/glide_roles.py`](app/ui/glide_roles.py),
+[`tests/glide_qa_adapter.py`](tests/glide_qa_adapter.py) und [`scripts/rehearse_glide_adoption.py`](scripts/rehearse_glide_adoption.py).
+Unbestätigte künftige Framework-Verträge dürfen nicht als bereits integriert dargestellt werden.
+
 
 ### Owner-Nachtrag 15.12.2026 – sichtbare Aktionstexte
 

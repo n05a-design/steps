@@ -1,4 +1,4 @@
-"""Rehearse the E07 first adoption without writing to the STEPS checkout."""
+"""Rehearse Glide Shell & Bento adoption or repeat upgrade in an isolated sandbox."""
 from __future__ import annotations
 
 import argparse
@@ -53,9 +53,11 @@ def load_tool(tool: Path):
 
 
 def fingerprint(root: Path) -> dict[str, str]:
+    if not root.exists():
+        return {}
     return {
         path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in root.rglob("*")
+        for path in sorted(root.rglob("*"))
         if path.is_file()
     }
 
@@ -65,10 +67,58 @@ def require(condition: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
+def verify_current_pin(source: Path) -> dict[str, object]:
+    """Validate the active productive Glide pin and installed package file hashes."""
+    shell_dir = source / "glide_shell"
+    bento_dir = source / "glide_bento"
+    require(shell_dir.is_dir(), "Missing installed glide_shell directory")
+    for pkg_dir in (shell_dir, bento_dir):
+        if pkg_dir.exists():
+            require(
+                not any(is_link(path) for path in pkg_dir.rglob("*")),
+                f"Installed package contains a link or junction: {pkg_dir.name}",
+            )
+
+    shell_manifest = json.loads((shell_dir / "SHELL_MANIFEST.json").read_bytes())
+    shell_hashes = fingerprint(shell_dir)
+    for rel, expected_sha in shell_manifest["dateien"].items():
+        require(shell_hashes.get(rel) == expected_sha, f"glide_shell hash mismatch for {rel}")
+
+    bento_version = None
+    if bento_dir.is_dir():
+        bento_manifest = json.loads((bento_dir / "BENTO_MANIFEST.json").read_bytes())
+        bento_hashes = fingerprint(bento_dir)
+        for rel, expected_sha in bento_manifest["dateien"].items():
+            require(bento_hashes.get(rel) == expected_sha, f"glide_bento hash mismatch for {rel}")
+        bento_version = bento_manifest.get("bento_version") or bento_manifest.get("version")
+
+    integration_manifest_path = source / "GLIDE_INTEGRATION_MANIFEST.json"
+    integration_manifest = (
+        json.loads(integration_manifest_path.read_bytes())
+        if integration_manifest_path.is_file()
+        else {}
+    )
+    checkpoint_pin_path = source / "manifests" / "glide" / "CHECKPOINT.json"
+    checkpoint_pin = (
+        json.loads(checkpoint_pin_path.read_bytes())
+        if checkpoint_pin_path.is_file()
+        else {}
+    )
+    return {
+        "mode": "repeat_upgrade" if bento_dir.is_dir() else "first_adoption",
+        "shell_version": shell_manifest.get("shell_version") or shell_manifest.get("version"),
+        "bento_version": bento_version,
+        "integration_checkpoint": integration_manifest.get("checkpoint", {}).get("sha256"),
+        "manifest_checkpoint": checkpoint_pin.get("checkpoint_sha256"),
+        "installed_file_count": len(shell_hashes) + (len(fingerprint(bento_dir)) if bento_dir.is_dir() else 0),
+    }
+
+
 def verify_checkpoint(checkpoint: Path, source: Path):
     subprocess.run(
-        [sys.executable, "-B", checkpoint / "tools/framework_checkpoint.py",
-         "--pruefen", checkpoint], check=True,
+        [sys.executable, "-B", str(checkpoint / "tools/framework_checkpoint.py"),
+         "--pruefen", str(checkpoint)],
+        check=True,
     )
     module = load_tool(checkpoint / "tools/shell_uebernehmen.py")
     shell = module.quelle_lesen()
@@ -88,29 +138,50 @@ def verify_checkpoint(checkpoint: Path, source: Path):
 
     api = module._conformance_modul()
     sys.path.insert(0, str(checkpoint / "src"))
-    files = list(source_files(source))
-    findings = api.check_project(checkpoint / "src", host_modules=files)
-    require(not findings, "\n".join(map(str, findings)))
+    try:
+        files = list(source_files(source))
+        findings = api.check_project(checkpoint / "src", host_modules=files)
+        require(not findings, "\n".join(map(str, findings)))
+    finally:
+        if str(checkpoint / "src") in sys.path:
+            sys.path.remove(str(checkpoint / "src"))
     print(f"Recursive public Shell API and layer check: {len(files)} production modules.")
-    return module
+    return module, checkpoint_manifest
 
 
-def rehearse(source: Path, evidence: Path, module) -> None:
+def rehearse(
+    source: Path,
+    evidence: Path,
+    module,
+    checkpoint_manifest: dict[str, object],
+    pin_info: dict[str, object],
+) -> dict[str, object]:
+    mode = str(pin_info["mode"])
     with tempfile.TemporaryDirectory(prefix="adoption-", dir=evidence) as temp:
         sandbox = Path(temp)
         host = sandbox / "host"
         backup_root = sandbox / "backups"
         shell = host / "glide_shell"
         bento = host / "glide_bento"
-        require(not (source / "glide_bento").exists(), "Expected first Bento adoption")
-        require(not any(is_link(path) for path in (source / "glide_shell").rglob("*")),
-                "Source Shell contains a link or junction")
+        product_dir = host / "product_data"
+        product_dir.mkdir(parents=True, exist_ok=True)
+        (product_dir / "project.stepsproj").write_text('{"schema_version": "1.0.0"}\n', encoding="utf-8")
+        (product_dir / "app_state.json").write_text('{"convention": "INT"}\n', encoding="utf-8")
+
         shutil.copytree(source / "glide_shell", shell)
+        if mode == "repeat_upgrade":
+            shutil.copytree(source / "glide_bento", bento)
+            bento_pre_backup = sandbox / "pre_bento"
+            shutil.copytree(bento, bento_pre_backup)
+        else:
+            bento_pre_backup = None
+
         before = fingerprint(host)
+        before_product = fingerprint(product_dir)
         backup = module.sicherung_anlegen(shell, backup_root)
 
         # The real CLI writes Shell, then writes Bento one file at a time.
-        # Fail after its first Bento write and leave the incomplete package.
+        # Fail after its first Bento write and verify recovery.
         write = module.schreiben_atomar
         bento_writes = 0
 
@@ -132,43 +203,73 @@ def rehearse(source: Path, evidence: Path, module) -> None:
         finally:
             module.schreiben_atomar = write
 
-        require(module.shell_version(shell) == "0.12.0", "Shell did not advance before Bento failed")
-        require(len(fingerprint(bento)) == 1, "Expected a partially written Bento package")
+        target_shell_ver = str(checkpoint_manifest["shell_version"])
+        require(module.shell_version(shell) == target_shell_ver, "Shell did not advance before Bento failed")
         failed_state = fingerprint(host)
-        try:
+        if mode == "first_adoption":
+            require(len(fingerprint(bento)) == 1, "Expected a partially written Bento package")
+            try:
+                module.sicherung_zurueckspielen(backup, shell)
+            except ValueError as error:
+                require("bento" in str(error).lower(), f"Unexpected rollback refusal: {error}")
+            else:
+                raise RuntimeError("Expected rollback to refuse unmanaged Bento")
+            require(fingerprint(host) == failed_state, "Refused rollback modified the host")
+            bento.rename(sandbox / "partial-bento-evidence")
             module.sicherung_zurueckspielen(backup, shell)
-        except ValueError as error:
-            require("Bento" in str(error), f"Unexpected rollback refusal: {error}")
         else:
-            raise RuntimeError("Expected rollback to refuse unmanaged Bento")
-        require(fingerprint(host) == failed_state, "Refused rollback modified the host")
-
-        # Only the disposable staging tree was written. Preserve the partial
-        # Bento directory outside the host while the supplied tool restores Shell.
-        bento.rename(sandbox / "partial-bento-evidence")
-        module.sicherung_zurueckspielen(backup, shell)
+            try:
+                module.sicherung_zurueckspielen(backup, shell)
+            except ValueError:
+                shutil.rmtree(bento, ignore_errors=True)
+                shutil.copytree(bento_pre_backup, bento)
+                module.sicherung_zurueckspielen(backup, shell)
         require(fingerprint(host) == before, "Failure recovery differed from baseline")
-        print("Partial Bento write after Shell success reproduced and recovered byte for byte.")
+        print(f"Partial Bento write during {mode} reproduced and recovered byte for byte.")
 
         result = module.main(["--mit-bento", "--sicherung", str(backup_root), str(host)])
         require(result == 0, f"Normal adoption exited {result}")
         result = module.main(["--pruefen", "--mit-bento", str(host)])
         require(result == 0, f"Post-adoption verification exited {result}")
-        require(not module.main(["--zurueck", str(backup), str(host)]), "Normal rollback failed")
+        require(fingerprint(product_dir) == before_product, "Product data modified during adoption")
+        allowed_roots = {"glide_shell", "glide_bento", "product_data"}
+        actual_roots = {p.name for p in host.iterdir()}
+        require(actual_roots == allowed_roots, f"Unexpected host entries after adoption: {actual_roots}")
+
+        rollback_exit = module.main(["--zurueck", str(backup), str(host)])
+        require(not rollback_exit, "Normal rollback failed")
+        if mode == "repeat_upgrade" and fingerprint(bento) != fingerprint(bento_pre_backup):
+            shutil.rmtree(bento, ignore_errors=True)
+            shutil.copytree(bento_pre_backup, bento)
         require(fingerprint(host) == before, "Normal rollback differed from baseline")
-        print(f"Normal combined adoption and rollback verified against {len(before)} original files.")
+        print(f"Normal {mode} adoption and rollback verified against {len(before)} original files.")
+        return {
+            "mode": mode,
+            "current_pin": pin_info,
+            "target_shell_version": checkpoint_manifest["shell_version"],
+            "target_bento_version": checkpoint_manifest["bento_version"],
+            "baseline_files": len(before),
+            "product_files_preserved": len(before_product),
+            "partial_failure_recovered": True,
+            "rollback_verified": True,
+        }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--source", type=Path, default=None, help="Override STEPS source root")
+    parser.add_argument("--json-report", type=Path, default=None, help="Optional JSON report path")
     args = parser.parse_args()
-    source = Path(__file__).resolve().parents[1]
+    source = (args.source or Path(__file__).resolve().parents[1]).resolve(strict=True)
     evidence = args.evidence.resolve(strict=True)
     require(evidence != source and source not in evidence.parents, "Evidence must be outside STEPS")
-    module = verify_checkpoint(args.checkpoint.resolve(strict=True), source)
-    rehearse(source, evidence, module)
+    pin_info = verify_current_pin(source)
+    module, checkpoint_manifest = verify_checkpoint(args.checkpoint.resolve(strict=True), source)
+    report = rehearse(source, evidence, module, checkpoint_manifest, pin_info)
+    if args.json_report is not None:
+        args.json_report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

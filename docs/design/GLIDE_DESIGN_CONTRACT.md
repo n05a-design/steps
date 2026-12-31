@@ -1,6 +1,6 @@
-# STEPS – Designvertrag (STEPS Music × Glide Shell 0.6.2)
+# STEPS – Designvertrag (STEPS Music × Glide Shell 0.24.1 / Bento 0.12.0)
 
-Stand 24.11.2026 · STEPS 0.8.0-dev · Glide Shell 0.6.2 (Glide v1.0.2, Commit `7dcd8dc04366f88943fa17827882cef4d81421b8`)
+Stand 31.12.2026 · STEPS 0.10.0-dev · Aktiver Pin: Glide Shell 0.24.1 / Glide Bento 0.12.0 / Glide-System 1.141.43 (Checkpoint `93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503`) · Status: `FRAMEWORK_ADOPTION_READY` (noch **nicht** `FRAMEWORK_ADOPTED`)
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`glide_shell/DESIGN_RICHTLINIEN.md`](../../glide_shell/DESIGN_RICHTLINIEN.md)) mit der Musik-, UI- und Markenarchitektur von **STEPS** ([`ADR-001`](../../decisions/ADR-001-ein-fenster-zwei-bereiche.md), [`ADR-003`](../../decisions/ADR-003-glide-nur-shell-und-infrastruktur.md), [`design/tokens/tokens.json`](../../design/tokens/tokens.json)).
 
@@ -70,3 +70,14 @@ Glide Shell fungiert ausschließlich als neutrales technisches Desktop-Fundament
 - **Persistenzprüfung:** `tests/test_settings_persistence.py` verifiziert atomare Einstellungen-Speicherung und -Wiederherstellung.
 - **Geometrie & Schutz:** B15-Buttonschutz, 64-px-Symbolleiste, Tastaturbedienung und Kompaktmodus sind in `test_glide_shell_integration.py` automatisiert abgedeckt.
 - **Laufzeit-Isolation:** AST-Prüfungen sichern die Importfreiheit von `src/steps/`.
+
+---
+
+## 5. Vorbereitung auf die konsolidierte Glide-Generation (`FRAMEWORK_ADOPTION_READY`)
+
+Die verbindliche Trennung zwischen zentralen Glide-Designrollen, STEPS-spezifischen musikalischen Geometrien, dem aktiven produktiven Pin (`93c5cccf`) und der vorbereiteten Adoption ist in [`app/ui/glide_roles.py`](../../app/ui/glide_roles.py) hinterlegt:
+
+1. **Host-Kompatibilität (13 Aufrufstellen):** `STEPS_GLIDE_HOST_AUDIT` dokumentiert `WorkspaceHost`, `HeaderCard`, `BentoGrid`, `BentoViewport`, `SettingsView`, `ThemeProvider`, `ScrollRouter`, `ThemedAutoScrollbar`, `CustomControls`, `Dialogs`, `Navigation`, `Toolbars` und `KeyboardDock` einschließlich der lokalen Kompensationen, die erst nach Übernahme des qualifizierten Ziel-Checkpoints entfallen dürfen.
+2. **D125-Designrollen vs. geschützte Musikgeometrie:** `STEPS_DESIGN_ROLE_BINDINGS` bindet STEPS-Kategorien an die bereits verfügbaren V1-Rollen aus `glide_shell.design_contract` und ordnet sie den geplanten D125-V2-Rollen (nur Metadaten, keine unbestätigten Runtime-Aufrufe) zu. `STEPS_PROTECTED_MUSICAL_GEOMETRIES` schützt `KeyboardDock`, `PianoRoll`, Akkorddiagramme, harmonische Raster, `highlightthickness=2`-Fokusrahmen und den Einstellungs-Fokuserhalt.
+3. **Scrollbar-Gutter, Fokus-Inset und `extra_inset`:** `BentoViewport` (`app/ui/ecosystem.py`) kapselt die Platzierung in `_compute_gutter_placement()` / `_apply_scrollbar_placement()`. Auf Shell `0.24.1` bleibt die bestehende PR-#359-Logik aktiv (`highlightthickness=2`, `canvas_inset`, `edge_margin = max(0, grid_margin - canvas_inset)`). Nach Übernahme von `ThemedAutoScrollbar.place_in_margin(..., inset=...)` und `margin_scrollbar_geometry()` delegiert nur `_apply_scrollbar_placement()` an den zentralen Vertrag, ohne `canvas_inset` doppelt zu addieren oder den Fokusrahmen zu entfernen.
+4. **Consumer-QA-Adapter & Probeübernahme:** `tests/glide_qa_adapter.py` bündelt die STEPS-Geometrieprüfungen und bereitet den Hook `load_official_glide_qa()` für `glide_layout_qa.py` vor. `scripts/rehearse_glide_adoption.py` unterstützt sowohl Erstübernahmen als auch wiederholte Upgrades inklusive Teilfehler-Rollback.
