@@ -1,33 +1,110 @@
 """Lean STEPS Consumer-QA Adapter for Glide layout and geometry verification.
 
-Provides a single unified STEPS test interface today on ``glide_shell 0.24.1`` /
-``glide_bento 0.12.0`` and a clean delegation hook (``load_official_glide_qa``)
-for the officially shipped ``glide_layout_qa.py`` once the consolidated Glide
-checkpoint is adopted.
+While STEPS remains on the active productive pin (``glide_shell 0.24.1`` /
+``glide_bento 0.12.0``), ``PRE_ADOPTION_BASELINE_ONLY`` baseline helpers keep
+existing STEPS geometry checks runnable without importing unreleased Glide code.
+
+Once the consolidated Glide checkpoint is adopted, the official ``glide_layout_qa``
+module MUST be loaded with ``require_official=True`` so missing, tampered, or
+version-incompatible QA modules fail closed without silent fallback.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 from pathlib import Path
+import re
 from typing import Any, Callable, Iterable
 import unittest
 
+PRE_ADOPTION_BASELINE_ONLY = True
+REQUIRED_OFFICIAL_QA_EXPORTS: tuple[str, ...] = (
+    "assert_outer_alignment",
+    "assert_empty_rows",
+)
 
-def load_official_glide_qa(path: Path | None = None) -> Any | None:
-    """Return the official ``glide_layout_qa`` module if present, else ``None``."""
-    candidate = path or (Path(__file__).resolve().parents[1] / "tools" / "glide_layout_qa.py")
-    if not candidate.is_file():
-        return None
-    spec = importlib.util.spec_from_file_location("glide_layout_qa", candidate)
+
+def _parse_semver(raw: object) -> tuple[int, ...]:
+    text = str(raw or "").strip()
+    match = re.match(r"^(\d+)\.(\d+)(?:\.(\d+))?", text)
+    if not match:
+        raise RuntimeError(f"Invalid official glide_layout_qa version: {raw!r}")
+    return tuple(int(part or 0) for part in match.groups())
+
+
+def verify_official_glide_qa(
+    path: Path,
+    *,
+    min_version: tuple[int, ...] = (1, 0, 0),
+    expected_sha256: str | None = None,
+) -> Any:
+    """Load and strictly verify an official ``glide_layout_qa.py`` module."""
+    if not path.is_file():
+        raise RuntimeError(f"Official glide_layout_qa module not found: {path}")
+    raw_bytes = path.read_bytes()
+    if expected_sha256 is not None:
+        actual_sha = hashlib.sha256(raw_bytes).hexdigest()
+        if actual_sha != expected_sha256:
+            raise RuntimeError(
+                f"Official glide_layout_qa SHA-256 mismatch: expected {expected_sha256}, got {actual_sha}"
+            )
+
+    spec = importlib.util.spec_from_file_location("glide_layout_qa", path)
     if spec is None or spec.loader is None:
-        return None
+        raise RuntimeError(f"Unable to load module spec from {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+
+    raw_version = getattr(module, "QA_VERSION", getattr(module, "__version__", None))
+    parsed_version = _parse_semver(raw_version)
+    if parsed_version < min_version:
+        raise RuntimeError(
+            f"Official glide_layout_qa version {parsed_version} < required {min_version}"
+        )
+
+    missing = [name for name in REQUIRED_OFFICIAL_QA_EXPORTS if not callable(getattr(module, name, None))]
+    has_bounds = callable(getattr(module, "visible_surface_bounds", None)) or callable(
+        getattr(module, "_visible_surface_bounds", None)
+    )
+    if not has_bounds:
+        missing.append("visible_surface_bounds/_visible_surface_bounds")
+    if missing:
+        raise RuntimeError(f"Official glide_layout_qa missing required exports: {', '.join(missing)}")
     return module
 
 
-def visible_surface_bounds(widget: Any) -> tuple[int, int, int, int]:
+def load_official_glide_qa(
+    path: Path | None = None,
+    *,
+    require_official: bool = False,
+    min_version: tuple[int, ...] = (1, 0, 0),
+    expected_sha256: str | None = None,
+) -> Any | None:
+    """Return the verified official ``glide_layout_qa`` module.
+
+    When ``require_official=True``, missing, tampered, or incompatible modules
+    raise ``RuntimeError`` instead of silently falling back to baseline checks.
+    """
+    candidate = path or (Path(__file__).resolve().parents[1] / "tools" / "glide_layout_qa.py")
+    if not candidate.is_file():
+        if require_official:
+            raise RuntimeError(f"Required official glide_layout_qa module missing: {candidate}")
+        return None
+    return verify_official_glide_qa(
+        candidate,
+        min_version=min_version,
+        expected_sha256=expected_sha256,
+    )
+
+
+def visible_surface_bounds(widget: Any, *, official_qa: Any | None = None) -> tuple[int, int, int, int]:
     """Return ``(left, top, right, bottom)`` in root coordinates for a painted surface."""
+    if official_qa is not None:
+        fn = getattr(official_qa, "visible_surface_bounds", None) or getattr(
+            official_qa, "_visible_surface_bounds", None
+        )
+        if callable(fn):
+            return tuple(fn(widget))
     wx = widget.winfo_rootx()
     wy = widget.winfo_rooty()
     ww = widget.winfo_width()
@@ -57,8 +134,27 @@ def assert_outer_alignment(
     actionbar_box: tuple[int, int, int, int] | tuple[int, int, bool] | None = None,
     tolerance: int = 0,
     label: str = "",
+    official_qa: Any | None = None,
 ) -> None:
-    """Verify full canvas width, left/right outer alignment, scrollbar gutter, and empty actionbars."""
+    """Verify outer alignment, delegating to ``official_qa`` when supplied."""
+    if official_qa is not None:
+        official_qa.assert_outer_alignment(
+            case,
+            container_x=container_x,
+            container_y=container_y,
+            container_w=container_w,
+            container_h=container_h,
+            canvas_w=canvas_w,
+            canvas_inset=canvas_inset,
+            card_left=card_left,
+            card_right=card_right,
+            expected_margin=expected_margin,
+            scrollbar_box=scrollbar_box,
+            actionbar_box=actionbar_box,
+            label=label,
+        )
+        return
+
     container_r = container_x + container_w
     case.assertLessEqual(
         abs(canvas_w - container_w), tolerance,
@@ -146,8 +242,18 @@ def assert_empty_rows_collapsed(
     has_header_text: bool = True,
     actionbar: Any | None = None,
     label: str = "",
+    official_qa: Any | None = None,
 ) -> None:
     """Verify empty Bento headers and empty actionbars reserve 0 px height."""
+    if official_qa is not None:
+        official_qa.assert_empty_rows(
+            case,
+            header_frame=header_frame,
+            has_header_text=has_header_text,
+            actionbar=actionbar,
+            label=label,
+        )
+        return
     if header_frame is not None and not has_header_text:
         children = [c for c in header_frame.winfo_children() if c.winfo_ismapped()]
         if not children and header_frame.winfo_ismapped():

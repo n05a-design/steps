@@ -104,12 +104,19 @@ def verify_current_pin(source: Path) -> dict[str, object]:
         if checkpoint_pin_path.is_file()
         else {}
     )
+    integration_cp = integration_manifest.get("checkpoint", {}).get("sha256")
+    manifest_cp = checkpoint_pin.get("checkpoint_sha256")
+    if integration_cp and manifest_cp:
+        require(
+            integration_cp == manifest_cp,
+            f"Pin drift: GLIDE_INTEGRATION_MANIFEST ({integration_cp}) != CHECKPOINT.json ({manifest_cp})",
+        )
     return {
         "mode": "repeat_upgrade" if bento_dir.is_dir() else "first_adoption",
         "shell_version": shell_manifest.get("shell_version") or shell_manifest.get("version"),
         "bento_version": bento_version,
-        "integration_checkpoint": integration_manifest.get("checkpoint", {}).get("sha256"),
-        "manifest_checkpoint": checkpoint_pin.get("checkpoint_sha256"),
+        "integration_checkpoint": integration_cp,
+        "manifest_checkpoint": manifest_cp,
         "installed_file_count": len(shell_hashes) + (len(fingerprint(bento_dir)) if bento_dir.is_dir() else 0),
     }
 
@@ -227,22 +234,23 @@ def rehearse(
         require(fingerprint(host) == before, "Failure recovery differed from baseline")
         print(f"Partial Bento write during {mode} reproduced and recovered byte for byte.")
 
-        result = module.main(["--mit-bento", "--sicherung", str(backup_root), str(host)])
-        require(result == 0, f"Normal adoption exited {result}")
-        result = module.main(["--pruefen", "--mit-bento", str(host)])
-        require(result == 0, f"Post-adoption verification exited {result}")
-        require(fingerprint(product_dir) == before_product, "Product data modified during adoption")
-        allowed_roots = {"glide_shell", "glide_bento", "product_data"}
-        actual_roots = {p.name for p in host.iterdir()}
-        require(actual_roots == allowed_roots, f"Unexpected host entries after adoption: {actual_roots}")
+        for cycle in (1, 2):
+            result = module.main(["--mit-bento", "--sicherung", str(backup_root), str(host)])
+            require(result == 0, f"Cycle {cycle}: normal adoption exited {result}")
+            result = module.main(["--pruefen", "--mit-bento", str(host)])
+            require(result == 0, f"Cycle {cycle}: post-adoption verification exited {result}")
+            require(fingerprint(product_dir) == before_product, f"Cycle {cycle}: product data modified")
+            allowed_roots = {"glide_shell", "glide_bento", "product_data"}
+            actual_roots = {p.name for p in host.iterdir()}
+            require(actual_roots == allowed_roots, f"Cycle {cycle}: unexpected host entries: {actual_roots}")
 
-        rollback_exit = module.main(["--zurueck", str(backup), str(host)])
-        require(not rollback_exit, "Normal rollback failed")
-        if mode == "repeat_upgrade" and fingerprint(bento) != fingerprint(bento_pre_backup):
-            shutil.rmtree(bento, ignore_errors=True)
-            shutil.copytree(bento_pre_backup, bento)
-        require(fingerprint(host) == before, "Normal rollback differed from baseline")
-        print(f"Normal {mode} adoption and rollback verified against {len(before)} original files.")
+            rollback_exit = module.main(["--zurueck", str(backup), str(host)])
+            require(not rollback_exit, f"Cycle {cycle}: normal rollback failed")
+            if mode == "repeat_upgrade" and fingerprint(bento) != fingerprint(bento_pre_backup):
+                shutil.rmtree(bento, ignore_errors=True)
+                shutil.copytree(bento_pre_backup, bento)
+            require(fingerprint(host) == before, f"Cycle {cycle}: normal rollback differed from baseline")
+        print(f"Repeated {mode} adoption (2 cycles) and rollback verified against {len(before)} original files.")
         return {
             "mode": mode,
             "current_pin": pin_info,
@@ -252,6 +260,7 @@ def rehearse(
             "product_files_preserved": len(before_product),
             "partial_failure_recovered": True,
             "rollback_verified": True,
+            "repeat_cycles": 2,
         }
 
 

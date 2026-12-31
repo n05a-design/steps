@@ -182,6 +182,7 @@ class TestRehearseGlideAdoption(unittest.TestCase):
             self.assertEqual(report["mode"], "repeat_upgrade")
             self.assertTrue(report["partial_failure_recovered"])
             self.assertTrue(report["rollback_verified"])
+            self.assertEqual(report["repeat_cycles"], 2)
             self.assertEqual(report["product_files_preserved"], 2)
 
             # 2. First adoption mode when glide_bento is absent in source
