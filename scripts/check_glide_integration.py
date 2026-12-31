@@ -11,7 +11,7 @@ import tomllib
 from rehearse_glide_adoption import is_link, source_files
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = "93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503"
+SNAPSHOT = "0c663925a2d55ad0c286f0ae1bbba9c244bbbd63a45f1517662950e64fb97064"
 PRODUCT_IDS = ["glide", "steps", "chess-and-chains"]
 PACKAGE_MANIFESTS = {"glide_shell": "SHELL_MANIFEST.json", "glide_bento": "BENTO_MANIFEST.json"}
 

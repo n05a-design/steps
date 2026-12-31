@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _build_fixture_checkpoint(checkpoint_dir: Path) -> None:
-    """Create a self-contained checkpoint fixture from STEPS's own pinned 0.24.1/0.12.0 files."""
+    """Create a self-contained checkpoint fixture from STEPS's own pinned framework files."""
     src = checkpoint_dir / "src"
     tools = checkpoint_dir / "tools"
     src.mkdir(parents=True, exist_ok=True)
@@ -155,8 +155,8 @@ class TestRehearseGlideAdoption(unittest.TestCase):
     def test_verify_current_pin_passes_and_detects_tampering(self):
         info = rga.verify_current_pin(REPO_ROOT)
         self.assertEqual(info["mode"], "repeat_upgrade")
-        self.assertEqual(info["shell_version"], "0.24.1")
-        self.assertEqual(info["bento_version"], "0.12.0")
+        self.assertEqual(info["shell_version"], "0.27.1")
+        self.assertEqual(info["bento_version"], "0.16.2")
 
         with tempfile.TemporaryDirectory() as tmp:
             fake_src = Path(tmp) / "src"

@@ -1,4 +1,4 @@
-"""Integration and design-contract tests for Glide Shell 0.24.1 in STEPS."""
+"""Integration and design-contract tests for Glide Shell 0.27.1 in STEPS."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from app.ui.theme import ThemeManager, apply_window_geometry, fit_text
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GLIDE_COMMIT = "e0ab6d03654093aa9934b214d33f8500b9125f95"
+GLIDE_COMMIT = "9b7a7588c0770d91ae09761fd81c7facd4b667d8"
 
 
 class TestGlideShellIntegration(unittest.TestCase):
@@ -33,13 +33,13 @@ class TestGlideShellIntegration(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"STEPS_DATA_DIR": self.enterContext(tempfile.TemporaryDirectory())}))
 
     def test_glide_shell_version_manifest_and_isolation(self):
-        self.assertEqual(glide_shell.SHELL_VERSION, "0.24.1")
+        self.assertEqual(glide_shell.SHELL_VERSION, "0.27.1")
         manifest_path = ROOT / "glide_shell" / "SHELL_MANIFEST.json"
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest["paket"], "glide_shell")
-        self.assertEqual(manifest["shell_version"], "0.24.1")
-        self.assertEqual(manifest["glide_system_version"], "1.141.43")
+        self.assertEqual(manifest["shell_version"], "0.27.1")
+        self.assertEqual(manifest["glide_system_version"], "1.141.53")
         self.assertEqual(manifest["quell_commit"], GLIDE_COMMIT)
         self.assertTrue(manifest["quelle_unveraendert"])
         self.assertEqual(manifest["lizenz"], "MPL-2.0")
@@ -92,7 +92,7 @@ class TestGlideShellIntegration(unittest.TestCase):
         if code == 2 and not require_tk:
             self.skipTest("No Tk graphics display available")
         self.assertEqual(code, 0, text)
-        self.assertIn("Glide Shell 0.24.1: 16/16 checks passed", text)
+        self.assertIn("Glide Shell 0.27.1: 16/16 checks passed", text)
 
     def test_glide_bento_selftest_passes_all_16_checks(self):
         """Run the manifest check `python -B -m glide_bento.selftest`.
