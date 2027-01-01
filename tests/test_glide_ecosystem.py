@@ -1304,6 +1304,8 @@ class GlideManifestCounterexamples(unittest.TestCase):
                          ".agents/skills/glide-shell", ".agents/skills/glide-bento", ".claude/skills",
                          "docs/governance/glide"):
                 shutil.copytree(ROOT / name, host / name, ignore=shutil.ignore_patterns("__pycache__"))
+            (host / "tools").mkdir()
+            shutil.copyfile(ROOT / "tools/glide_layout_qa.py", host / "tools/glide_layout_qa.py")
             cmd = [sys.executable, "-B", "scripts/check_glide_integration.py"]
             result = subprocess.run(cmd, cwd=host, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -1313,6 +1315,7 @@ class GlideManifestCounterexamples(unittest.TestCase):
             failures = (
                 ("glide_bento/__init__.py", None, "missing or redirected"),
                 ("glide_shell/brand_assets/steps.svg", b"changed", "bytes differ"),
+                ("tools/glide_layout_qa.py", b"QA_CONTRACT_VERSION = '1.2.0'\n", "bytes differ"),
                 (".agents/skills/design-richtlinien/SKILL.md", None, "missing or redirected"),
                 ("docs/governance/glide/upstream/DESIGN_RICHTLINIEN.md", None, "missing or redirected"),
                 ("app/ui/ecosystem.py", b"def wrong_home(): pass\n", "productive binding missing"),
