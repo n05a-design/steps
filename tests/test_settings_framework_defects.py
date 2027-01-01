@@ -5,14 +5,16 @@ Reproduced framework defects are pinned with `known_defect`, not with `expectedF
 broken workspace initialisation).  Here, preparation and preconditions run outside the
 exception, and only the single assertion that expresses the documented defect may fail.
 If it stops failing (a qualified framework fix), the test fails with "defect fixed" and the
-marker and local workaround must be removed.  No defect is pinned at present.
+marker and local workaround must be removed.  G6 is pinned at present.
 """
 
 from __future__ import annotations
 
 import contextlib
+import gc
 import tkinter as tk
 import unittest
+import weakref
 
 from app.ui import layout_policy
 from app.ui.settings_panel import _choice_names
@@ -312,6 +314,41 @@ class SettingsFrameworkFindings(unittest.TestCase):
         root.update()
         self.assertTrue(target._is_checked())
         self.assertEqual([radio for radio in row if radio._is_checked()], [target])
+
+    # -- Closed windows are released (UPSTREAM_REQUESTS.md) ---------------------
+    def closed_window_survives(self, root, build):
+        window = tk.Toplevel(root)
+        build(window)
+        root.update()
+        closed = weakref.ref(window)
+        window.destroy()
+        del window
+        root.update()
+        gc.collect()
+        return closed() is not None
+
+    def test_closed_toplevel_with_scroll_router_is_released(self):
+        """Fixed upstream in Shell 0.27.2; older versions leaked under Tk 8.6 only."""
+        from glide_shell.workspaces import ScrollRouter
+
+        _window, root = self.open()
+
+        def build(toplevel):
+            canvas = tk.Canvas(toplevel)
+            canvas.pack()
+            ScrollRouter.for_widget(canvas).register(canvas)
+
+        self.assertFalse(self.closed_window_survives(root, build))
+
+    def test_closed_toplevel_with_search_field_stays_alive(self):
+        from app.ui.ecosystem import theme_roles
+        from glide_shell.controls import SearchField
+
+        window, root = self.open()
+        roles = theme_roles(window.theme)
+        survives = self.closed_window_survives(root, lambda toplevel: SearchField(toplevel, roles).pack())
+        with known_defect(self, "G6"):
+            self.assertFalse(survives)
 
     # -- Repeated theme & language switches preserve focus & Aqua lifecycle -----
     def test_settings_repeated_theme_and_language_switches_preserve_focus(self):

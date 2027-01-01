@@ -155,7 +155,7 @@ class TestRehearseGlideAdoption(unittest.TestCase):
     def test_verify_current_pin_passes_and_detects_tampering(self):
         info = rga.verify_current_pin(REPO_ROOT)
         self.assertEqual(info["mode"], "repeat_upgrade")
-        self.assertEqual(info["shell_version"], "0.27.1")
+        self.assertEqual(info["shell_version"], "0.27.2")
         self.assertEqual(info["bento_version"], "0.16.2")
 
         with tempfile.TemporaryDirectory() as tmp:

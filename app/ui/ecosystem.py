@@ -197,11 +197,11 @@ class BentoViewport(tk.Frame):
 
     def _unbind_scrolling(self, event):
         if event.widget is self:
-            # tkinter never deletes the Tcl command of a class binding. It would keep the
-            # viewport, and with it the whole toplevel, alive after closing.
+            # tkinter registers class bindings on the root and keeps their Tcl commands until
+            # it closes. They would keep the viewport and its whole toplevel alive.
             for sequence, funcid in self._class_bindings.items():
                 self.unbind_class(self._wheel_tag, sequence)
-                self.deletecommand(funcid)
+                self._root().deletecommand(funcid)
             self._class_bindings = {}
 
     def set_theme(self, _roles):
