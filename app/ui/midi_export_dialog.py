@@ -256,6 +256,8 @@ class MidiExportOptionsDialog(ModalDialog):
                 )
             else:
                 overview = translate("midi.options.preview.empty", tracks=tracks)
+            if preview.markers:
+                overview += "\n" + translate("midi.options.preview.markers", count=preview.markers)
             message = (
                 translate("midi.options.overlap.detected", count=preview.overlaps, tick=preview.first_overlap_tick)
                 if preview.overlaps

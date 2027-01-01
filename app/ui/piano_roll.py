@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from tkinter.font import Font
 
-from glide_shell import custom_controls
+from glide_shell import custom_controls, text_fit
 
 from app.ui.theme import ThemeColors
 from app.ui.keyboard_view import KEY_EDGE, NATURAL_KEY, RAISED_KEY, readable_text
@@ -117,6 +117,7 @@ class PianoRoll(tk.Canvas):
         note_labels: Sequence[Sequence[str]] | None = None,
         empty_message: str | None = None,
         tempo_map: TempoMap | None = None,
+        sections: Sequence[tuple[int, str]] = (),
     ) -> None:
         self.delete("all")
         if not timings:
@@ -158,7 +159,7 @@ class PianoRoll(tk.Canvas):
         label_width = max(self._label_font.measure(piano_note_label(note, convention))
                           for note in range(low, high + 1))
         left = max(44, label_width * 2 + 10)
-        top = 16
+        top = max(16, self._label_font.metrics("linespace") + 4) if sections else 16
         right, bottom = w - 10, h - self._label_font.metrics("linespace") - 6
         lane = (bottom - top) / (high - low + 1)
         colors = self._colors
@@ -231,6 +232,20 @@ class PianoRoll(tk.Canvas):
             right, 2, text=f"{current_tempo:g} BPM", anchor=tk.NE,
             fill=colors.text_secondary, font=self._label_font, tags=("tempo-label",),
         )
+        tempo_left = self.bbox("tempo-label")[0]
+        visible = [item for item in sections if viewport.start <= item[0] < viewport.end]
+        for index, (tick, text) in enumerate(visible):
+            section_x = x(tick)
+            self.create_line(
+                section_x, 2, section_x, bottom, fill=colors.text_primary, tags=("section-line",),
+            )
+            next_x = x(visible[index + 1][0]) if index + 1 < len(visible) else tempo_left
+            label = text_fit.fit(text, self._label_font.measure, min(next_x, tempo_left) - section_x - 8)
+            if label:
+                self.create_text(
+                    section_x + 4, 2, text=label, anchor=tk.NW,
+                    fill=colors.text_primary, font=self._label_font, tags=("section-label",),
+                )
         for start, _ in timings:
             if viewport.start <= start < viewport.end:
                 self.create_line(x(start), top, x(start), bottom, fill=colors.border)

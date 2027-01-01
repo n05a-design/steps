@@ -1,6 +1,6 @@
-# STEPS adoption of Glide System V1.141.55
+# STEPS adoption of Glide System V1.141.56
 
-This checkout pins `glide_shell 0.27.2`, `glide_bento 0.16.2`, `glide_system 1.141.55`, checkpoint `eddaa0e179a44cc7a4a4c9de958ce32b5ff046cd3e24e4027addba2f897273aa` (source commit `93811f0f1e0393e0c56c7a8e0012c51363f407eb`) in [GLIDE_INTEGRATION_MANIFEST.json](../../../GLIDE_INTEGRATION_MANIFEST.json) and [CHECKPOINT.json](../../../manifests/glide/CHECKPOINT.json). It is an integration candidate: native acceptance, approval and integration into `main` are open. The previous pin was `93c5cccf` (`0.24.1` / `0.12.0`).
+This checkout pins `glide_shell 0.27.3`, `glide_bento 0.16.2`, `glide_system 1.141.56`, checkpoint `9d4ee02be0caa9b8d5992fe94e9402d0b15c643579326715a95990a41353f8e8` (source commit `7bd5e4d293de2263fec2a7e930f8246df7e96077`) in [GLIDE_INTEGRATION_MANIFEST.json](../../../GLIDE_INTEGRATION_MANIFEST.json) and [CHECKPOINT.json](../../../manifests/glide/CHECKPOINT.json). It is an integration candidate: native acceptance, approval and integration into `main` are open. The previous pin was `93c5cccf` (`0.24.1` / `0.12.0`).
 
 Host bindings are recorded in [glide_roles.py](../../../app/ui/glide_roles.py). Layout checks run through the checkpoint's own [glide_layout_qa.py](../../../tools/glide_layout_qa.py), loaded by [glide_qa_adapter.py](../../../tests/glide_qa_adapter.py). Repeat adoption and rollback are rehearsed with [rehearse_glide_adoption.py](../../../scripts/rehearse_glide_adoption.py). Historical baseline notes below from `93bd1124` (`0.12.0`/`0.5.0`) are preserved for provenance.
 

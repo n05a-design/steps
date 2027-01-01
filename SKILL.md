@@ -13,3 +13,7 @@ Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwickl
 5. **Umsetzung:** Die Musiklogik und ihre Tests in `src/steps/` weiterentwickeln. `app/` bindet sie an die Anwendung an.
 6. **Review und Integration:** Risiko und Freigaben nach der [Review-Matrix](docs/governance/CONTINUOUS_MAINTENANCE.md#review-and-authorization) am konkreten PR-Stand dokumentieren. Agentenreview, CI, Owner-Review, Merge-Autorisierung, Integration, Produktabnahme, externe Prüfung und Release-Freigabe getrennt belegen.
 7. **Abschluss:** Änderungen, Risiken, Quellen, Tests und nicht abgeschlossene Punkte übergeben.
+
+## Gebündelte Integration
+
+Zusammengehörige freigegebene Branches auf aktueller Main-Basis in einem Kandidaten bündeln. Gemeinsamen Merge-Tree nach Q1–Q5 risikogerecht prüfen. Nachweise nur bei identischen relevanten Eingaben und zulässiger Wiederverwendung übernehmen. Pflichtgates und direkte Main-Prüfungen erhalten. Einzelmerges für dringende unabhängige Fixes, getrennte Releases, Sicherheits- oder Datenintegritätsrisiken, fachlich notwendige Trennung oder verbindliche Repository-Vorgaben.
