@@ -80,13 +80,15 @@ class BentoViewport(tk.Frame):
         self.canvas.bind("<Configure>", fit_content)
         self.content.bind("<Configure>", lambda _event: self.canvas.configure(scrollregion=self.canvas.bbox(region)))
         self._wheel_tag = f"StepsViewportWheel:{self}"
-        self.bind_class(self._wheel_tag, "<MouseWheel>", self._on_wheel)
-        self.bind_class(self._wheel_tag, "<FocusIn>", self._reveal_focus)
         self._has_precise_scroll = bool(self.tk.call("info", "commands", "tk::PreciseScrollDeltas"))
+        handlers = {"<MouseWheel>": self._on_wheel, "<FocusIn>": self._reveal_focus}
         if self._has_precise_scroll:
-            self.bind_class(self._wheel_tag, "<TouchpadScroll>", self._on_precise_scroll)
+            handlers["<TouchpadScroll>"] = self._on_precise_scroll
         for sequence, direction in (("<Button-4>", -1), ("<Button-5>", 1)):
-            self.bind_class(self._wheel_tag, sequence, lambda event, delta=direction: self._on_button_wheel(event, delta))
+            handlers[sequence] = lambda event, delta=direction: self._on_button_wheel(event, delta)
+        self._class_bindings = {
+            sequence: self.bind_class(self._wheel_tag, sequence, handler) for sequence, handler in handlers.items()
+        }
         self.bind("<Destroy>", self._unbind_scrolling, add="+")
         for key, direction in (("Prior", -1), ("Next", 1)):
             self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self._scroll(delta, "pages"))
@@ -195,10 +197,12 @@ class BentoViewport(tk.Frame):
 
     def _unbind_scrolling(self, event):
         if event.widget is self:
-            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>", "<FocusIn>"):
+            # tkinter never deletes the Tcl command of a class binding. It would keep the
+            # viewport, and with it the whole toplevel, alive after closing.
+            for sequence, funcid in self._class_bindings.items():
                 self.unbind_class(self._wheel_tag, sequence)
-            if self._has_precise_scroll:
-                self.unbind_class(self._wheel_tag, "<TouchpadScroll>")
+                self.deletecommand(funcid)
+            self._class_bindings = {}
 
     def set_theme(self, _roles):
         self.context.refresh_from_host()

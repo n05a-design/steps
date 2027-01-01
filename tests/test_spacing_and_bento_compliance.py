@@ -1,11 +1,13 @@
 """Automated Glide Spacing, Bento Layout, Dock, and Dialog Compliance Tests."""
 from __future__ import annotations
 
+import gc
 import os
 import re
 import tempfile
 import unittest
 import unittest.mock
+import weakref
 from pathlib import Path
 
 from glide_bento.tokens import DEFAULT_TOKENS
@@ -433,6 +435,22 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         finally:
             dialog.window.destroy()
             self.root.update()
+
+    def test_closed_toplevel_with_viewport_is_released(self):
+        """The viewport's class bindings left Tcl commands behind that kept the closed window alive."""
+        from app.ui.ecosystem import BentoViewport, bento_context
+
+        window = self.tk.Toplevel(self.root)
+        viewport = BentoViewport(window, bento_context(self._make_theme("dark"), window))
+        viewport.pack(fill=self.tk.BOTH, expand=True)
+        viewport.bind_scrolling()
+        self.root.update()
+        closed = weakref.ref(window)
+        window.destroy()
+        del window, viewport
+        self.root.update()
+        gc.collect()
+        self.assertIsNone(closed())
 
     def test_empty_bento_header_and_settings_scrollbar_keep_shared_edges(self):
         """Former defects G2 and G1, fixed upstream in Bento 0.16.2."""
