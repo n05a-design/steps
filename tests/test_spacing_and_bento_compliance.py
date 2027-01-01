@@ -237,6 +237,30 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                 top.destroy()
                 self.root.update()
 
+    def _assert_content_shown(self, viewport, label):
+        """The canvas must map its content; on failure say whether scrolling or drawing hid it."""
+        def state():
+            canvas = viewport.canvas
+            return {
+                "content": (viewport.content.winfo_ismapped(), viewport.content.winfo_geometry(),
+                            viewport.content.winfo_reqheight()),
+                "canvas": canvas.winfo_geometry(), "yview": canvas.yview(), "top": canvas.canvasy(0),
+                "scrollregion": canvas.cget("scrollregion"), "bbox": canvas.bbox("all"),
+                "focus": str(self.root.focus_get()),
+            }
+
+        deadline = time.monotonic() + 1
+        while not viewport.content.winfo_ismapped() and time.monotonic() < deadline:
+            time.sleep(0.01)
+            self.root.update()
+        if viewport.content.winfo_ismapped():
+            return
+        seen = [state()]
+        viewport.canvas.yview_moveto(0)
+        self.root.update()
+        seen.append(("after scroll to top", state()))
+        self.fail((label, seen))
+
     def _make_window(self, chords, *, theme="dark", language="de", font_scale="standard"):
         from app.i18n import LocaleManager
         from app.ui.main_window import StepsMainWindow
@@ -305,15 +329,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                         vp = win.editor_viewport if ws == "workspace" else view
                         row = view.grid_view if ws == "home" else vp.content
                         if ws != "home":
-                            # Aqua maps canvas windows on its own display cycle, and pack maps
-                            # children only inside a mapped parent: two updates may be too few.
-                            deadline = time.monotonic() + 3
-                            while not any(c.winfo_ismapped() for c in row.winfo_children()):
-                                self.assertLess(time.monotonic(), deadline, (
-                                    ws, geom, "content never shown", vp.content.winfo_ismapped(),
-                                    vp.canvas.winfo_ismapped(), vp.canvas.winfo_geometry()))
-                                time.sleep(0.01)
-                                self.root.update()
+                            self._assert_content_shown(vp, (ws, geom))
                         if ws == "home":
                             seen_cols.add(view.grid_view.current_columns)
                             mapped = [c for _s, c in view.grid_view._cards if c.winfo_ismapped()]
