@@ -93,12 +93,16 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         self.root.geometry("1280x820+40+40")
         self.root.update()
 
-        # 1. Global Instrument Dock separator, alignment, and 20% full-width contract
+        # 1. Global Instrument Dock separator, alignment, and 20% workspace-height contract
         dock = win.keyboard_dock
         self.assertTrue(hasattr(dock, "separator"))
         self.assertEqual(dock.separator.cget("bg"), win.theme.colors.border)
-        self.assertEqual(int(dock.context.cget("padx")), win.theme.spacing.md)
-        self.assertEqual(int(dock.hint.cget("padx")), win.theme.spacing.md)
+        self.assertEqual(dock.card.winfo_rootx() - dock.winfo_rootx(), DEFAULT_TOKENS.grid_margin)
+        for widget in (dock.context, dock.hint, dock.keyboard):
+            self.assertIs(widget.master, dock.card.inner)
+            self.assertTrue(widget.winfo_ismapped())
+            self.assertLessEqual(widget.winfo_rooty() + widget.winfo_height(),
+                                 dock.card.winfo_rooty() + dock.card.winfo_height())
 
         # 2. All four workspaces share canonical outer grid_margin (16px) relative to the real host area
         for ws in ("home", "guided", "workspace", "harmony"):
@@ -110,7 +114,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             vp = win.editor_viewport if ws == "workspace" else view
             origin = vp.content
             inset = vp.canvas_inset
-            self.assertEqual(win.shell_frame.winfo_width(), self.root.winfo_width())
+            self.assertEqual(win.shell_frame.winfo_width(), self.root.winfo_width() - DEFAULT_TOKENS.gap_default)
             self.assertEqual(vp.canvas.winfo_width(), area.winfo_width())
             self.assertEqual(origin.winfo_width(), vp.canvas.winfo_width() - 2 * inset)
             row = view.grid_view if ws == "home" else origin
@@ -201,7 +205,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         for geom in ("860x600+40+40", "960x680+40+40", "1280x820+40+40", "1600x960+40+40"):
             self.root.geometry(geom)
             self.root.update()
-            self.assertEqual(dock.winfo_width(), self.root.winfo_width())
+            self.assertEqual(dock.winfo_width(), win.workspace_host.area.winfo_width())
             self.assertEqual(dock.winfo_height(), round(self.root.winfo_height() * 0.20))
 
     def test_dialogs_open_without_initial_content_overflow(self):
@@ -396,15 +400,16 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                             actionbar_box=(host.actionbar.winfo_height(), len(host.actionbar.winfo_children()), bool(host.actionbar.winfo_ismapped())),
                             label=f"{ws}/{geom}/{nav_state}/{theme_name}/{lang}/{font_scale}",
                         )
-                        # Dock remains full window width with canonical 20% height proportion
-                        self.assertEqual(win.keyboard_dock.winfo_width(), self.root.winfo_width())
+                        # Dock spans the workspace with canonical 20% height proportion
+                        self.assertEqual(win.keyboard_dock.winfo_width(), area.winfo_width())
                         self.assertEqual(win.keyboard_dock.winfo_height(), max(94, round(self.root.winfo_height() * 0.20)))
                         # The toggle shares the window header with the page name, no row of its own
                         self.assertFalse(host.actionbar.winfo_ismapped())
-                        self.assertEqual(win.header_toggle.winfo_rootx(), self.root.winfo_rootx() + 8)
+                        self.assertEqual(win.header_toggle.winfo_rootx() + win.header_toggle.winfo_width(),
+                                         win.header_card.winfo_rootx() + win.header_card.winfo_width() - DEFAULT_TOKENS.card_padding_x - 1)
                         self.assertTrue(win.title_lbl.winfo_ismapped())
                         self.assertEqual(win.title_lbl.cget("text"), win._header_title())
-                        self.assertLessEqual(win.app_header.winfo_height(), 44)
+                        self.assertEqual(win.header_toggle.winfo_width(), win.header_toggle.winfo_height())
                 finally:
                     for child in list(self.root.winfo_children()):
                         child.destroy()

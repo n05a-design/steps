@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import tkinter as tk
+
 from collections.abc import Sequence
 from dataclasses import replace
 
+from glide_bento.tokens import DEFAULT_TOKENS
+from app.ui.custom_widgets import RoundedSurfaceCard
 from app.ui.keyboard_view import PianoKeyboardCanvas, computer_key_index, is_keyboard_shortcut
 from src.steps.keyboard.chord_tones import chord_tones
 from src.steps.keyboard.model import KeyboardViewport
@@ -89,15 +92,21 @@ class KeyboardDock(tk.Frame):
         self.preview_symbol = None
         colors = window.theme.colors
         sp = window.theme.spacing
-        super().__init__(parent, bg=colors.bg_surface)
-        self.separator = tk.Frame(self, height=1, bg=colors.border)
-        self.separator.pack(fill=tk.X)
-        self.context = tk.Label(self, anchor=tk.W, padx=sp.md)
-        self.context.pack(fill=tk.X, pady=(sp.xs, 0))
-        self.hint = tk.Label(self, anchor=tk.W, padx=sp.md)
+        super().__init__(parent, bg=colors.bg_window)
+        self.card = RoundedSurfaceCard(
+            self, colors.bg_window, colors.bg_surface, colors.border,
+            radius=window.theme.corner_radius, padding=DEFAULT_TOKENS.gap_compact,
+        )
+        self.card.pack(fill=tk.BOTH, expand=True, padx=DEFAULT_TOKENS.grid_margin)
+        body = self.card.inner
+        self.context = tk.Label(body, anchor=tk.W, padx=sp.xs)
+        self.context.pack(fill=tk.X)
+        self.hint = tk.Label(body, anchor=tk.W, padx=sp.xs)
         self.hint.pack(fill=tk.X, pady=(0, sp.xs))
+        self.separator = tk.Frame(body, height=1, bg=colors.border)
+        self.separator.pack(fill=tk.X)
         self.keyboard = PianoKeyboardCanvas(
-            self, colors, window.theme.font_spec(window.theme.typography.size_sm),
+            body, colors, window.theme.font_spec(window.theme.typography.size_sm),
             on_press=lambda note: self._press("mouse", note),
             on_release=lambda _note: self._release("mouse"),
             show_badges=False,
@@ -110,7 +119,8 @@ class KeyboardDock(tk.Frame):
 
     def set_theme(self):
         colors = self.window.theme.colors
-        self.configure(bg=colors.bg_surface)
+        self.configure(bg=colors.bg_window)
+        self.card.set_theme(colors.bg_window, colors.bg_surface, colors.border, self.window.theme.corner_radius)
         self.separator.configure(bg=colors.border)
         self.context.configure(
             bg=colors.bg_surface, fg=colors.text_primary,
