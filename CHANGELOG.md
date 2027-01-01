@@ -1,4 +1,6 @@
 # Änderungsprotokoll
+Glide 1.4.6 · Shell 0.27.3 · Bento 0.16.2 · Checkpoint `9d4ee02be0caa9b8` · G6 gibt geschlossene Suchfenster frei.
+
 
 ## Unreleased – 0.10.0-dev (2026-12-04)
 

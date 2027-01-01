@@ -125,7 +125,7 @@ class TestPackageArtifacts(unittest.TestCase):
                     "-c",
                     "import glide_shell; "
                     "from glide_shell import app_host, selftest; "
-                    "assert glide_shell.SHELL_VERSION == '0.27.2'; "
+                    "assert glide_shell.SHELL_VERSION == '0.27.3'; "
                     "assert '50 files match manifest' in selftest.check_manifest(); "
                     "from glide_bento import BENTO_VERSION; "
                     "from glide_shell.software_catalog import load_ecosystem; "

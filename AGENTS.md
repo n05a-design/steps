@@ -42,3 +42,7 @@ und Englisch in Glide, Chess & Chains und STEPS. Ein eigenständiges Mehr-Symbol
 semantische Auslassungen in Inhalten, Benutzerdaten und tatsächlich notwendige dynamische
 Textkürzung sind keine Aktionssuffixe und werden nicht pauschal ersetzt. Frühere Beispiele
 mit Aktionssuffix sind insoweit durch diese Owner-Klarstellung abgelöst.
+
+## Gebündelte Integration
+
+Zusammengehörige freigegebene Branches auf aktueller Main-Basis in einem Kandidaten bündeln. Gemeinsamen Merge-Tree nach Q1–Q5 risikogerecht prüfen. Nachweise nur bei identischen relevanten Eingaben und zulässiger Wiederverwendung übernehmen. Pflichtgates und direkte Main-Prüfungen erhalten. Einzelmerges für dringende unabhängige Fixes, getrennte Releases, Sicherheits- oder Datenintegritätsrisiken, fachlich notwendige Trennung oder verbindliche Repository-Vorgaben.

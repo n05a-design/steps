@@ -109,14 +109,14 @@ The earlier G5 pin compared every option with the row of the first setting and w
 
 `shell_uebernehmen.py` now catches a failure during the write, restores both packages itself and exits non-zero. `--host-auslassen research` skips the archived file without Python content that used to abort the adoption. `_SettingsUnlistedRegistry` stays: `Workspace(listed=False)` leaves `ordered()` and `ids()` unchanged. `labeled_choice` stays as well.
 
-## Closed windows kept alive · checkpoint `eddaa0e1` (Shell `0.27.2`)
+## Closed windows kept alive · checkpoint `9d4ee02b` (Shell `0.27.3`)
 
 Measured on 2027-01-01 with Linux, Python 3.12, Tk 8.6: open a toplevel, close it, run `gc.collect()`, check a weak reference.
 
 | Source | State | Regression |
 | --- | --- | --- |
-| `ScrollRouter` left the Tcl command of the rejected `<TouchpadScroll>` binding behind under Tk 8.6 | Fixed in Shell `0.27.2` | `test_closed_toplevel_with_scroll_router_is_released` |
+| `ScrollRouter` left the Tcl command of the rejected `<TouchpadScroll>` binding behind under Tk 8.6 | Fixed in Shell `0.27.3` | `test_closed_toplevel_with_scroll_router_is_released` |
 | `BentoViewport` (STEPS) never deleted the commands of its class bindings | Fixed in STEPS | `test_closed_toplevel_with_viewport_is_released` |
-| G6: `SearchField` adds a write trace to its variable and never removes it, so each closed window with a search field stays in memory (component gallery, action picker, example library) | Open. Reported to Glide, not part of Glide 1.4.6. Removing the trace on `<Destroy>` releases the window. No local change to the pinned copy | `known_defect` in `test_closed_toplevel_with_search_field_stays_alive` |
+| G6: SearchField write trace retained the window | Fixed in Shell 0.27.3 (9d4ee02be0caa9b8) | test_closed_toplevel_with_search_field_is_released |
 
 Every other component of the Shell and Bento showcase catalogs released its window in the same check.

@@ -1,16 +1,6 @@
-"""E13-B: qualify the four documented SettingsView / workspace findings (UPSTREAM_REQUESTS.md).
-
-Reproduced framework defects are pinned with `known_defect`, not with `expectedFailure`:
-`expectedFailure` would also swallow setup errors (TclError, AttributeError, missing widgets,
-broken workspace initialisation).  Here, preparation and preconditions run outside the
-exception, and only the single assertion that expresses the documented defect may fail.
-If it stops failing (a qualified framework fix), the test fails with "defect fixed" and the
-marker and local workaround must be removed.  G6 is pinned at present.
-"""
-
+"""Regression checks for settings, workspace and SearchField lifecycle."""
 from __future__ import annotations
 
-import contextlib
 import gc
 import tkinter as tk
 import unittest
@@ -25,16 +15,6 @@ def descendants(widget):
     for child in widget.winfo_children():
         yield child
         yield from descendants(child)
-
-
-@contextlib.contextmanager
-def known_defect(case, defect_id):
-    """Only an AssertionError raised inside the block counts as the documented defect."""
-    try:
-        yield
-    except AssertionError:
-        return
-    case.fail(f"{defect_id}: documented defect no longer reproduces; remove the marker and the workaround")
 
 
 class SettingsFrameworkFindings(unittest.TestCase):
@@ -340,15 +320,14 @@ class SettingsFrameworkFindings(unittest.TestCase):
 
         self.assertFalse(self.closed_window_survives(root, build))
 
-    def test_closed_toplevel_with_search_field_stays_alive(self):
+    def test_closed_toplevel_with_search_field_is_released(self):
         from app.ui.ecosystem import theme_roles
         from glide_shell.controls import SearchField
 
         window, root = self.open()
         roles = theme_roles(window.theme)
         survives = self.closed_window_survives(root, lambda toplevel: SearchField(toplevel, roles).pack())
-        with known_defect(self, "G6"):
-            self.assertFalse(survives)
+        self.assertFalse(survives)
 
     # -- Repeated theme & language switches preserve focus & Aqua lifecycle -----
     def test_settings_repeated_theme_and_language_switches_preserve_focus(self):

@@ -207,7 +207,9 @@ class BentoViewport(tk.Frame):
             # it closes. They would keep the viewport and its whole toplevel alive.
             for sequence, funcid in self._class_bindings.items():
                 self.unbind_class(self._wheel_tag, sequence)
-                self._root().deletecommand(funcid)
+                # Newer tkinter versions already remove the command on unbind.
+                if self.tk.call("info", "commands", funcid):
+                    self._root().deletecommand(funcid)
             self._class_bindings = {}
 
     def set_theme(self, _roles):
