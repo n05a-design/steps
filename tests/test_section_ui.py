@@ -7,6 +7,7 @@ import sys
 import tempfile
 import tkinter as tk
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from app.i18n import LocaleManager
@@ -16,6 +17,7 @@ from app.ui.piano_roll import PianoRoll, TickViewport
 from app.ui.session_controller import ProgressionSessionController
 from app.ui.theme import ThemeManager, default_theme
 from src.steps.progression.session import ProgressionSession, SectionMarker
+from tests.test_song_sections import markers
 
 BAR = 1920
 SECTION_ENTRY = 2
@@ -82,6 +84,90 @@ class SectionDesktop(unittest.TestCase):
         self.assertNotIn("Refrain", window.chord_listbox.get(2))
         window.undo_btn.invoke()
         self.assertIn("Refrain", window.chord_listbox.get(2))
+
+    def open_dialog(self, window, index):
+        self.select(window, index)
+        window.chord_menu.invoke(SECTION_ENTRY)
+        return window._section_dialog
+
+    def enter(self, field, text):
+        field.delete(0, tk.END)
+        field.insert(0, text)
+
+    def test_position_moves_the_section_and_errors_keep_the_dialog_open(self):
+        window, controller = self.window()
+        controller.set_section(0, "Vers")
+        controller.set_section(2, "Refrain")
+        dialog = self.open_dialog(window, 0)
+        self.assertEqual(dialog.position_field.get(), "1:1")
+        for position, message in (("x", "Takt und Schlag"), ("3:1", "beginnt schon")):
+            self.enter(dialog.position_field, position)
+            dialog.apply_button.invoke()
+            self.root.update()
+            self.assertTrue(dialog.window.winfo_exists())
+            self.assertIn(message, dialog.error_label.cget("text"))
+        self.assertEqual(controller.session.sections[0], SectionMarker(0, "Vers"))
+        self.enter(dialog.position_field, "1:3:10")
+        dialog.position_field.focus_force()
+        dialog.position_field.event_generate("<Return>")
+        self.root.update()
+        self.assertFalse(dialog.window.winfo_exists())
+        self.assertEqual(controller.session.sections[0], SectionMarker(970, "Vers"))
+
+    def test_section_without_chord_is_edited_and_removed_from_the_list(self):
+        window, controller = self.window()
+        controller.place_section(BAR + 480, "Zwischenteil")
+        controller.set_section(0, "Intro")
+        dialog = self.open_dialog(window, 0)
+        rows = dialog.section_list.get(0, tk.END)
+        self.assertEqual(len(rows), 2)
+        self.assertIn("2:2", rows[1])
+        self.assertIn("Zwischenteil", rows[1])
+        dialog.section_list.focus_force()
+        self.root.update()
+        dialog.section_list.event_generate("<Down>")
+        self.root.update()
+        self.assertEqual(
+            (dialog.name_field.get(), dialog.position_field.get()), ("Zwischenteil", "2:2"))
+        self.enter(dialog.name_field, "Bridge")
+        dialog.apply_button.invoke()
+        self.root.update()
+        self.assertEqual(
+            controller.session.sections, (SectionMarker(0, "Intro"), SectionMarker(BAR + 480, "Bridge")))
+
+        dialog = self.open_dialog(window, 3)
+        self.assertEqual(dialog.name_field.get(), "")
+        self.assertEqual(dialog.section_list.curselection(), ())
+        dialog.section_list.selection_set(1)
+        dialog.section_list.event_generate("<<ListboxSelect>>")
+        self.root.update()
+        dialog.remove_button.invoke()
+        self.root.update()
+        self.assertEqual(controller.session.sections, (SectionMarker(0, "Intro"),))
+
+    def test_desktop_export_writes_markers_in_both_formats(self):
+        window, controller = self.window()
+        for index, name in enumerate(("Intro", "Vers", "Refrain", "Freier Teil äöü")):
+            controller.set_section(index, name)
+        controller.place_section(BAR + 960, "Bridge")
+        expected = [(0, "Intro"), (BAR, "Vers"), (BAR + 960, "Bridge"), (2 * BAR, "Refrain"),
+                    (3 * BAR, "Freier Teil äöü")]
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder, "song.stepsproj")
+            controller.save(project)
+            controller.load(project)
+            window._refresh_all()
+            for smf_format in (0, 1):
+                with self.subTest(smf_format=smf_format):
+                    target = Path(folder, f"song{smf_format}.mid")
+                    dialog = window._on_export_midi()
+                    dialog._format_var.set(str(smf_format))
+                    with patch("app.ui.main_window.filedialog.asksaveasfilename", return_value=str(target)), \
+                            patch("app.ui.main_window.messagebox"):
+                        dialog._export_button.invoke()
+                    raw = target.read_bytes()
+                    self.assertEqual(int.from_bytes(raw[8:10], "big"), smf_format)
+                    self.assertEqual(markers(target), [expected] + [[]] * (0 if smf_format == 0 else 2))
 
     def test_escape_discards_the_input(self):
         window, controller = self.window("en")

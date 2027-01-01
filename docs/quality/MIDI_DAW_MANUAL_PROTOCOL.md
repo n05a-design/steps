@@ -5,7 +5,7 @@
 ## Fixture set
 
 Run from the repository root. The generator accepts a new directory and
-writes six synthetic files and a SHA-256 manifest.
+writes eight synthetic files and a SHA-256 manifest.
 
 ```sh
 work=$(mktemp -d)
@@ -24,6 +24,7 @@ tempo fixture matches the reference project export. All fixtures use PPQ 480.
 | `GOLD_09_Project_Format1.mid` | PPQ 480, tempo 120 → 90 → 120 at ticks 0, 1920 and 3360, and 12 chord notes. The project exporter writes the initial 4/4 signature. |
 | `GOLD_09_Meter_Import_Probe.mid` | The separate import probe explicitly adds 3/4 at tick 1920 and 4/4 at tick 3360. This checks the DAW's handling of meter changes independently of the STEPS project export contract. |
 | `ADR017_Overlap_Format0.mid` and `ADR017_Overlap_Format1.mid` | Two C-major events start on beat 1 and beat 3 of bar 1. Each of the five channel/pitch pairs has note-ons at ticks 0 and 960 and note-offs at ticks 1910 and 2870. Format 0 combines the events. Format 1 separates Chords (channel 1) and Bass (channel 2). |
+| `STEPS_Sections_Format0.mid` and `STEPS_Sections_Format1.mid` | Eight chords in eight 4/4 bars at 120 BPM, 40 notes, and six marker events (`FF 06`, UTF-8) on the first track: Intro 1:1, Vers 2:1, Refrain 4:1, Bridge 6:1, Übergang 7:3, Outro 8:1. No chord starts at 7:3. |
 
 ## Required observations
 
@@ -43,6 +44,8 @@ For each named DAW/application and version:
   120 BPM return is at bar 2, beat 4. With the meter probe it is at bar 3, beat 1.
 - Meter changes appear at the expected positions.
 - MIDI channel and track structure match the documented export settings.
+- Section names and positions match the table, if the application reads MIDI markers.
+  Enable marker import where it is optional.
 - Exported enharmonic spelling is not claimed as preserved by MIDI.
 
 For the overlap probes, record the imported note starts and ends, whether
@@ -65,3 +68,11 @@ requires an observed import.
 |---|---|---|---|---|---|
 | 2026-11-21 | Ableton Live 11 Standard 11.3.43 | macOS 27.2.1 | All six | `NOT_RUN` | App launch timed out through Computer Use. Finder reported an AppleEvent timeout (`-1712`). No import window was available. |
 | 2026-11-21 | Ableton Live 12 Beta 12.3.5b2 | macOS 27.2.1 | All six | `NOT_RUN` | App launch timed out through Computer Use. No import window was available. |
+| 2027-01-01 | LMMS 1.2.2 (Ubuntu package) | Ubuntu 24.04, Xvfb, no audio device | All eight | `PASS` with conversions | Import through `lmms --import`, then saved and compared as project XML. Tracks, note counts, note starts, tempo points and meter changes match. LMMS uses 48 ticks per quarter note. In the overlap probes it shortens the second note to end with the first note-off. LMMS has no section markers, so the names do not appear. |
+| 2027-01-01 | Ardour 8.4.0 (Ubuntu package) | Ubuntu 24.04, Xvfb, JACK dummy | All except `STEPS_Sections_Format1.mid` | `PASS` | Import dialog with “Use MIDI Tempo Map” and “Import MIDI markers”. The note files written by Ardour contain exactly the exported starts, ends, channels and pitches, without hanging notes. Tempo and meter maps match. Format 0 shows all six [section names](../audit/2027-01-01/ardour-8.4-sections-format0.png) at the expected positions. |
+| 2027-01-01 | Ardour 8.4.0 (Ubuntu package) | Ubuntu 24.04, Xvfb, JACK dummy | `STEPS_Sections_Format1.mid` | `FAIL` (markers only) | All 40 notes match, but no marker appears. Ardour 8.4 reads markers only from the last track it imported (`SMF::load_markers`), while STEPS writes them to the first track. Use Format 0 to bring sections into Ardour. |
+
+These two runs were operated and evaluated by Claude with the synthetic files
+above. They are technical import evidence on Linux. They do not replace the
+owner's check in the DAW used for production, a listening test or the open
+macOS and Windows runs.

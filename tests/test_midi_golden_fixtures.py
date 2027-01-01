@@ -33,6 +33,7 @@ from typing import Any, Dict, List, Tuple
 
 from scripts.audit_midi_files import envelope
 from scripts.generate_midi_daw_fixtures import generate_fixtures
+from tests.test_song_sections import markers
 from src.steps.midi.export_service import MidiExportService
 from src.steps.midi.smf import MidiFile, MidiTrack
 from src.steps.midi.smf_parser import SMFParser
@@ -277,7 +278,7 @@ class TestMidiGoldenFixtures(unittest.TestCase):
         other_manifest = generate_fixtures(self.out_dir / "repeat")
         self.assertEqual(manifest.read_bytes(), other_manifest.read_bytes())
         rows = [line.split("  ", 1) for line in manifest.read_text().splitlines()]
-        self.assertEqual(len(rows), 6)
+        self.assertEqual(len(rows), 8)
         for digest, filename in rows:
             with self.subTest(filename=filename):
                 self.assertEqual(
@@ -304,6 +305,25 @@ class TestMidiGoldenFixtures(unittest.TestCase):
         self.assertEqual(meter.all_notes, timeline.all_notes)
         self.assertEqual(timeline.time_signatures, [(0, 4, 4)])
         self.assertEqual(meter.time_signatures, [(0, 4, 4), (1920, 3, 4), (3360, 4, 4)])
+
+    def test_daw_section_probes_carry_the_same_markers_and_notes(self):
+        folder = generate_fixtures(self.out_dir / "sections").parent
+        expected = [(0, "Intro"), (1920, "Vers"), (5760, "Refrain"), (9600, "Bridge"),
+                    (12480, "Übergang"), (13440, "Outro")]
+        notes = []
+        for smf_format in (0, 1):
+            with self.subTest(smf_format=smf_format):
+                path = folder / f"STEPS_Sections_Format{smf_format}.mid"
+                parsed = SMFParser.parse(path.read_bytes())
+                self.assertEqual(parsed.format, smf_format)
+                self.assertEqual(markers(path)[0], expected)
+                self.assertFalse(any(markers(path)[1:]))
+                notes.append(sorted(
+                    (event.abs_tick, event.event_type, event.channel, event.data1)
+                    for track in parsed.tracks for event in track.events
+                    if event.event_type in ("note_on", "note_off")))
+        self.assertTrue(notes[0])
+        self.assertEqual(*notes)
 
     def test_daw_overlap_probes_encode_two_starts_before_first_note_off(self):
         folder = generate_fixtures(self.out_dir / "overlap").parent

@@ -270,7 +270,75 @@ class SectionExport(unittest.TestCase):
         self.assertEqual(session.midi_export_preview("CLOSE", "FIXED_GAP").markers, 1)
 
 
+class SectionPositions(unittest.TestCase):
+    def setUp(self):
+        self.session = ProgressionSession(["C", "G", "Am", "F"])
+
+    def test_section_can_start_between_chords_and_move_as_one_undo_step(self):
+        self.session.place_section(960, "Auftakt")
+        self.assertEqual(sections(self.session), [(960, "Auftakt")])
+        self.session.place_section(2400, "Solo", previous_tick=960)
+        self.assertEqual(sections(self.session), [(2400, "Solo")])
+        self.session.undo()
+        self.assertEqual(sections(self.session), [(960, "Auftakt")])
+        self.session.redo()
+        self.session.place_section(2400, " ", previous_tick=2400)
+        self.assertEqual(sections(self.session), [])
+
+    def test_occupied_or_invalid_positions_change_nothing(self):
+        self.session.place_section(0, "Vers")
+        self.session.place_section(BAR, "Refrain")
+        before = self.session.sections
+        for tick, previous in ((BAR, 0), (BAR, None), (-1, 0), (True, 0), (1.5, 0), (5, 7)):
+            with self.subTest(tick=tick, previous=previous), self.assertRaises(ValueError):
+                self.session.place_section(tick, "Solo", previous_tick=previous)
+        self.assertEqual(self.session.sections, before)
+
+    def test_unchanged_section_creates_no_history(self):
+        self.session.place_section(960, "Solo")
+        self.session.undo()
+        self.session.redo()
+        before = self.session.state
+        self.session.place_section(960, " Solo ", previous_tick=960)
+        self.assertEqual(self.session.state, before)
+        self.session.undo()
+        self.assertEqual(sections(self.session), [])
+
+    def test_moving_keeps_several_texts_on_one_tick_separate(self):
+        tracks = [{"track_id": "a", "track_type": "ANNOTATIONS", "events": [
+            {"start_tick": 960, "duration_ticks": 1, "payload": "A", "color": "red"},
+            {"start_tick": 960, "duration_ticks": 1, "payload": "B"},
+        ]}]
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = Path(folder, "a.stepsproj"), Path(folder, "b.stepsproj")
+            save_project(Project(title="x", tracks=tracks), source)
+            self.session.load_from_file(source)
+            self.session.place_section(1000, "A / B", previous_tick=960)
+            self.session.save_to_file(target)
+            stored = json.loads(target.read_text(encoding="utf-8"))["tracks"]
+        events = next(track for track in stored if track["track_id"] == "a")["events"]
+        self.assertEqual([(event["start_tick"], event["payload"]) for event in events], [(1000, "A"), (1000, "B")])
+        self.assertEqual(events[0]["color"], "red")
+
+    def test_inserting_a_chord_shifts_later_free_sections(self):
+        self.session.place_section(960, "Vers")
+        self.session.place_section(BAR + 960, "Solo")
+        self.session.place_section(9 * BAR, "Outro")
+        self.session.add_chord("Dm", position=1)
+        self.assertEqual(
+            sections(self.session), [(960, "Vers"), (2 * BAR + 960, "Solo"), (10 * BAR, "Outro")])
+
+
 class SectionController(unittest.TestCase):
+    def test_placing_notifies_only_for_real_changes(self):
+        controller = ProgressionSessionController(ProgressionSession(["C", "G"]))
+        controller.place_section(960, "Solo")
+        revision = controller.revision
+        controller.place_section(960, "Solo", previous_tick=960)
+        self.assertEqual(controller.revision, revision)
+        controller.place_section(970, "Solo", previous_tick=960)
+        self.assertEqual(controller.revision, revision + 1)
+
     def test_only_real_changes_notify(self):
         controller = ProgressionSessionController(ProgressionSession(["C", "G"]))
         revision = controller.revision

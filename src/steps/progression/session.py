@@ -457,9 +457,16 @@ class ProgressionSession:
                 else (start, duration)
                 for index, (start, duration) in enumerate(new_state.chord_event_timings)
             ]
-            new_state.sections = _follow_chords(
-                new_state.sections, self.state.chord_event_timings, new_state.chord_event_timings,
-            )
+            chord_starts = {start for start, _ in self.state.chord_event_timings}
+            on_chord = [item for item in new_state.sections if item.start_tick in chord_starts]
+            free = [
+                item if item.start_tick < start_tick
+                else SectionMarker(item.start_tick + duration_ticks, item.text)
+                for item in new_state.sections if item.start_tick not in chord_starts
+            ]
+            new_state.sections = tuple(sorted((*free, *_follow_chords(
+                on_chord, self.state.chord_event_timings, new_state.chord_event_timings,
+            )), key=lambda item: item.start_tick))
         else:
             previous_start, previous_duration = new_state.chord_event_timings[insert_index - 1]
             start_tick = previous_start + previous_duration
@@ -571,14 +578,33 @@ class ProgressionSession:
         if not isinstance(name, str):
             raise ValueError("Section name must be text.")
         text = _section_text(name)
-        if text == self.section_at(index):
+        existing = self.section_at(index)
+        if text == existing:
             return
         start, _ = self.get_chord_event_timing(index)
-        sections = [item for item in self.sections if item.start_tick != start]
-        if text:
-            sections.append(SectionMarker(start, text))
+        self.place_section(start, name, previous_tick=start if existing else None)
+
+    def place_section(self, start_tick: int, name: str, *, previous_tick: int | None = None) -> None:
+        """Add a section at any tick, or rename, move or (with a blank name) remove the one at ``previous_tick``."""
+        if type(start_tick) is not int or start_tick < 0:
+            raise ValueError("Section start tick must be a non-negative integer.")
+        if not isinstance(name, str):
+            raise ValueError("Section name must be text.")
+        edited = [item for item in self.sections if item.start_tick == previous_tick]
+        others = [item for item in self.sections if item.start_tick != previous_tick]
+        if previous_tick is not None and not edited:
+            raise ValueError("No section starts at the previous tick.")
+        text = _section_text(name)
+        if text and any(item.start_tick == start_tick for item in others):
+            raise ValueError("Another section already starts at this tick.")
+        # Several texts on one tick are edited as one name, but only moving keeps them separate.
+        texts = [item.text for item in edited] if text == " / ".join(item.text for item in edited) else [text]
+        others.extend(SectionMarker(start_tick, item) for item in texts if item)
+        sections = tuple(sorted(others, key=lambda item: item.start_tick))
+        if sections == self.sections:
+            return
         new_state = copy.deepcopy(self.state)
-        new_state.sections = tuple(sorted(sections, key=lambda item: item.start_tick))
+        new_state.sections = sections
         self._push_mutation(new_state)
 
     def transpose(self, semitones: int) -> None:

@@ -245,8 +245,13 @@ Abschnitts. Gibt es keinen, entfällt er.
 Gespeichert werden Abschnitte als Textereignisse auf einer Spur vom vorhandenen
 Typ `ANNOTATIONS`. Das Projektschema bleibt unverändert. Fremde Ereignisse und
 Zusatzfelder dieser Spuren bleiben erhalten. Texte ohne Akkord an ihrem
-Start-Tick erscheinen in der Piano-Roll und im Export, lassen sich aber nicht
-über die Akkordliste bearbeiten.
+Start-Tick erscheinen in der Piano-Roll, im Export und in der Abschnittsliste
+des Dialogs.
+Der Dialog enthält neben dem Namen die Startposition (Takt:Schlag, optional mit
+Tick) und alle Abschnitte des Projekts. Ein Abschnitt kann damit auch zwischen
+zwei Akkorden beginnen. Solche Abschnitte bleiben stehen, wenn einzelne Akkorde
+verschoben werden, und rücken beim Einfügen eines Akkords davor mit. Zwei
+Abschnitte an derselben Position lehnt der Dialog mit einem Hinweis ab.
 
 Das Stimmführungslabor stellt den ausgewählten Übergang in beiden
 Vorschauen zuerst dar. Es zeigt die tiefste MIDI-Note beider Akkorde,

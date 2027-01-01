@@ -422,6 +422,12 @@ class ProgressionSessionController:
         if previous != self._session.sections:
             self._mutate_project(lambda: None)
 
+    def place_section(self, start_tick: int, name: str, *, previous_tick: int | None = None) -> None:
+        previous = self._session.sections
+        self._session.place_section(start_tick, name, previous_tick=previous_tick)
+        if previous != self._session.sections:
+            self._mutate_project(lambda: None)
+
     def transpose(self, semitones: int) -> None:
         self._mutate_project(lambda: self._session.transpose(semitones))
 
