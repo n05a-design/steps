@@ -74,4 +74,5 @@ knowledge/** linguist-documentation
 /glide_bento/** -text
 
 /manifests/glide/CHECKPOINT.json -text
+/tools/glide_layout_qa.py -text
 /docs/governance/glide/upstream/SYSTEMREGISTER.txt -text

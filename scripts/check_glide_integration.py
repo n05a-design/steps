@@ -11,8 +11,9 @@ import tomllib
 from rehearse_glide_adoption import is_link, source_files
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = "93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503"
+SNAPSHOT = "eddaa0e179a44cc7a4a4c9de958ce32b5ff046cd3e24e4027addba2f897273aa"
 PRODUCT_IDS = ["glide", "steps", "chess-and-chains"]
+QA_MODULE = "tools/glide_layout_qa.py"
 PACKAGE_MANIFESTS = {"glide_shell": "SHELL_MANIFEST.json", "glide_bento": "BENTO_MANIFEST.json"}
 
 
@@ -55,6 +56,9 @@ def check_framework(root, pin):
     for entry in snapshot["files"]:
         path, checksum = entry["path"], entry["sha256"]
         digest.update(f"{path}\t{checksum}\n".encode())
+        if path == QA_MODULE:
+            require(hashlib.sha256(checked_file(root, QA_MODULE).read_bytes()).hexdigest() == checksum,
+                    f"checkpoint bytes differ: {QA_MODULE}")
         prefix, package, *parts = PurePosixPath(path).parts
         if prefix == "src" and package in expected and parts:
             name = "/".join(parts)
@@ -65,6 +69,7 @@ def check_framework(root, pin):
                     f"checkpoint bytes differ: {package}/{name}")
             expected[package][name] = checksum
     require(digest.hexdigest() == SNAPSHOT, "checkpoint inventory digest mismatch")
+    require(QA_MODULE in {entry["path"] for entry in snapshot["files"]}, "checkpoint carries no layout QA module")
 
     for package, manifest_name in PACKAGE_MANIFESTS.items():
         name = f"{package}/{manifest_name}"

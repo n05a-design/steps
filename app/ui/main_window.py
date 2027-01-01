@@ -104,6 +104,14 @@ def _portable_filename(title: str, extension: str) -> str:
     return f"{filename}{extension}"
 
 
+HEADER_TITLE_KEYS = {
+    "home": "home.title",
+    "guided": "guided.title",
+    "workspace": "guided.editor",
+    "harmony": "home.harmony",
+}
+
+
 class _SettingsUnlistedRegistry(WorkspaceRegistry):
     """Workspace registry whose `settings` entry is reachable but not part of the navigation list."""
 
@@ -413,8 +421,7 @@ class StepsMainWindow:
             self.language_menu.entryconfigure(index, label=t(key))
         self._localize_sidebar_widgets()
         desktop = getattr(self, "workspace_host", None) is not None
-        title_key = "guided.editor" if desktop else "workspace.heading"
-        self.title_lbl.configure(text=layout_policy.clip_title(t(title_key)))
+        self.title_lbl.configure(text=layout_policy.clip_title(self._header_title()))
         if desktop:
             self.editor_types_btn.configure(text=t("chord.types"))
             self._sync_editor_disclosures()
@@ -974,6 +981,7 @@ class StepsMainWindow:
 
     def _on_workspace_switched(self, workspace: str) -> None:
         self._release_keyboard_input()
+        self.title_lbl.configure(text=layout_policy.clip_title(self._header_title()))
         if workspace == "workspace":
             self.next_chord_panel.refresh_for_selection()
             self._focus_workspace()
@@ -1305,6 +1313,22 @@ class StepsMainWindow:
         self.sync_header_logo()
         return "break"
 
+    def _header_title(self) -> str:
+        """Name of the page on show; the embedded editor keeps its own heading."""
+        host = getattr(self, "workspace_host", None)
+        if host is not None and host.current == "settings":
+            return "STEPS"  # the settings page opens with its own large heading
+        key = "workspace.heading" if host is None else HEADER_TITLE_KEYS[host.current or "home"]
+        return self.i18n.translate(key)
+
+    def _header_background(self) -> str:
+        colors = self.theme.colors
+        return colors.bg_surface if self.workspace_host is None else colors.bg_window
+
+    def _header_title_color(self) -> str:
+        colors = self.theme.colors
+        return colors.harmonic_tonic if self.workspace_host is None else colors.text_primary
+
     def _update_header_subtitle(self) -> None:
         if not hasattr(self, "subtitle_lbl"):
             return
@@ -1345,7 +1369,11 @@ class StepsMainWindow:
         if subtitle_lbl is not None:
             self._update_header_subtitle()
             if not subtitle_lbl.winfo_manager():
-                subtitle_lbl.pack(side=tk.TOP, anchor=tk.W)
+                if self.workspace_host is not None:
+                    # One line in the window header: no more height than the toggle needs.
+                    subtitle_lbl.pack(side=tk.LEFT, padx=(sp.md, 0))
+                else:
+                    subtitle_lbl.pack(side=tk.TOP, anchor=tk.W)
 
     def _sync_height_density(self) -> None:
         if not hasattr(self, "control_bar"):
@@ -1392,6 +1420,10 @@ class StepsMainWindow:
             self._build_sidebar()
             parent = self.shell_frame
         else:
+            # One header above sidebar and content, as in Glide and Chess & Chains: the
+            # sidebar toggle keeps its place in every sidebar state and names the page.
+            self.app_header = tk.Frame(self.root, bg=colors.bg_window)
+            self.app_header.pack(side=tk.TOP, fill=tk.X, padx=sp.sm, pady=(sp.sm, 0))
             self.workspace_host = WorkspaceHost(
                 self.root, self._workspace_registry(), theme_roles(self.theme),
                 on_change=self._on_workspace_switched,
@@ -1400,7 +1432,10 @@ class StepsMainWindow:
                 on_settings=self.open_settings,
                 labels=self._sidebar_labels(),
                 compact_below=layout_policy.HEADER_DENSITY_COMPACT - self._shell_inset(),
+                toggle_in_actionbar=False,
             )
+            self.header_toggle = self.workspace_host.make_sidebar_toggle(self.app_header)
+            self.header_toggle.pack(side=tk.LEFT, padx=(0, sp.sm))
             self.shell_frame = self.workspace_host
             self._host_show = self.workspace_host.show
             self.workspace_host.show = self._guarded_show
@@ -1460,7 +1495,7 @@ class StepsMainWindow:
 
         if not desktop:
             # The embedded two-pane variant has no workspace host: it keeps its own header
-            # buttons. With the host, the sidebar toggle sits in the host's action bar and
+            # buttons. With the host, the sidebar toggle sits in the window header and
             # settings open from the sidebar footer, the menu and Cmd/Ctrl+, (D113).
             self.settings_btn = create_button(
                 self.control_bar,
@@ -1494,32 +1529,34 @@ class StepsMainWindow:
             self._header_logo_image = load_in_app_logo(self.root, target_height=28)
         except Exception:
             self._header_logo_image = None
+        header = self.app_header if desktop else self.control_bar
+        header_bg = self._header_background()
         self.header_logo_lbl = tk.Label(
-            self.control_bar,
+            header,
             image=self._header_logo_image if self._header_logo_image is not None else "",
-            bg=colors.bg_surface,
+            bg=header_bg,
             bd=0,
         )
 
-        self.header_title_box = tk.Frame(self.control_bar, bg=colors.bg_surface, bd=0)
+        self.header_title_box = tk.Frame(header, bg=header_bg, bd=0)
         self.header_title_box.pack(side=tk.LEFT, padx=(0, sp.md))
 
         self.title_lbl = tk.Label(
             self.header_title_box,
-            text=layout_policy.clip_title(self.i18n.translate("workspace.heading")),
+            text=layout_policy.clip_title(self._header_title()),
             font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
-            fg=colors.harmonic_tonic,
-            bg=colors.bg_surface,
+            fg=self._header_title_color(),
+            bg=header_bg,
             anchor=tk.W,
         )
-        self.title_lbl.pack(side=tk.TOP, anchor=tk.W)
+        self.title_lbl.pack(side=tk.LEFT if desktop else tk.TOP, anchor=tk.W)
 
         self.subtitle_lbl = tk.Label(
             self.header_title_box,
             text="",
             font=self.theme.font_spec(layout_policy.FONT_SIZES["caption"], "bold"),
             fg=colors.text_secondary,
-            bg=colors.bg_surface,
+            bg=header_bg,
             anchor=tk.W,
         )
 
@@ -1535,10 +1572,9 @@ class StepsMainWindow:
         if desktop:
             chord_bar = self.editor_chord_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface)
             self.editor_hint = tk.Label(
-                chord_bar, anchor=tk.W, justify=tk.LEFT,
+                self.control_bar, anchor=tk.W, justify=tk.LEFT,
                 bg=colors.bg_surface, fg=colors.text_secondary,
             )
-            self.editor_hint.pack(fill=tk.X, pady=(0, sp.xs))
             self.editor_hint.bind("<Configure>", lambda event: self.editor_hint.configure(wraplength=event.width))
             chord_bar.pack(fill=tk.X, pady=(0, sp.sm))
         self._chord_feedback_key = None
@@ -1865,6 +1901,8 @@ class StepsMainWindow:
                 bg=colors.bg_active, fg=colors.text_primary, hover_bg=colors.bg_surface_hover,
             )
             self.editor_options_btn.pack(side=tk.RIGHT, padx=sp.xs)
+            # Packed last, so the hint wraps in what the buttons leave free.
+            self.editor_hint.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         # Chord Listbox / Progression Display
         self.prog_frame = self.theme.make_surface_card(
@@ -2150,13 +2188,13 @@ class StepsMainWindow:
         self.shell_frame.configure(bg=colors.bg_window)
         self.paned.configure(bg=colors.bg_window)
         if getattr(self, "workspace_host", None) is not None:
+            self.app_header.configure(bg=colors.bg_window)
             self.workspace_host.set_theme(theme_roles(self.theme))
             self._apply_sidebar_visibility()
         for area in (self.work_area, self.info_area):
             area.configure(bg=colors.bg_window)
         for surface_bar in (
             self.control_bar,
-            self.header_title_box,
             self.edit_bar,
             self.context_bar,
             self.playback_bar,
@@ -2195,7 +2233,7 @@ class StepsMainWindow:
                     active_thumb_color=colors.harmonic_tonic,
                 )
         if hasattr(self, "header_logo_lbl"):
-            self.header_logo_lbl.configure(bg=colors.bg_surface)
+            self.header_logo_lbl.configure(bg=self._header_background())
 
         # Dynamic typography derived from tokens & font scale
         title_font = self.theme.font_spec(self.theme.typography.size_md, "bold")
@@ -2206,8 +2244,10 @@ class StepsMainWindow:
         button_font = self.theme.font_spec(self.theme.typography.size_xs)
         mono_font = self.theme.font_spec(self.theme.typography.size_sm, mono=True)
 
-        self.title_lbl.configure(font=title_font, fg=colors.harmonic_tonic, bg=colors.bg_surface)
-        self.subtitle_lbl.configure(font=subtitle_font, fg=colors.text_secondary, bg=colors.bg_surface)
+        header_bg = self._header_background()
+        self.header_title_box.configure(bg=header_bg)
+        self.title_lbl.configure(font=title_font, fg=self._header_title_color(), bg=header_bg)
+        self.subtitle_lbl.configure(font=subtitle_font, fg=colors.text_secondary, bg=header_bg)
         self.info_lbl.configure(font=title_font, fg=colors.text_primary, bg=colors.bg_surface)
         if hasattr(self, "sidebar_heading_lbl"):
             self.sidebar_heading_lbl.configure(font=heading_font, fg=colors.text_secondary, bg=colors.bg_surface)
