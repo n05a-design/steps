@@ -1,6 +1,6 @@
 # STEPS verwenden
 
-Der Python-Kern lässt sich aus dem Repository-Root nutzen. Desktop-Start und Installationspakete befinden sich in Vorbereitung.
+Der Python-Kern und der Desktop-Prototyp laufen aus dem Repository-Root, die Desktop-App mit `python3 STEPS.pyw`. Die [nativen Entwicklungsbauten](../../.github/workflows/development-builds.yml) für Windows, macOS und Linux bringen Python mit; ein veröffentlichter Installer fehlt noch. Einstellungen und Sicherungen liegen unter Windows in `%APPDATA%\STEPS`, unter macOS in `~/Library/Application Support/STEPS`. Mit `STEPS_DATA_DIR` läuft die App in einem eigenen Ordner, etwa für Tests.
 
 | Einstieg | Inhalt |
 | --- | --- |
