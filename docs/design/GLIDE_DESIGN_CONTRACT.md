@@ -1,6 +1,6 @@
 # STEPS – Designvertrag (STEPS Music × Glide Shell 0.27.3 / Bento 0.16.2)
 
-Stand 01.01.2027 · STEPS 0.10.0-dev · Glide Shell 0.27.3 / Glide Bento 0.16.2 / Glide-System 1.141.56 / Designvertrag V2 (Checkpoint `9d4ee02be0caa9b8d5992fe94e9402d0b15c643579326715a95990a41353f8e8`) · Status: Integrationskandidat. Native Abnahme, Freigabe und Integration nach `main` sind offen.
+Stand 01.01.2027 · STEPS 0.10.0-dev · Glide Shell 0.27.3 / Glide Bento 0.16.2 / Glide-System 1.141.56 / Designvertrag V2 (Checkpoint `9d4ee02be0caa9b8d5992fe94e9402d0b15c643579326715a95990a41353f8e8`) · Status: auf `main` integriert. Die persönliche Abnahme ist offen.
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`glide_shell/DESIGN_RICHTLINIEN.md`](../../glide_shell/DESIGN_RICHTLINIEN.md)) mit der Musik-, UI- und Markenarchitektur von **STEPS** ([`ADR-001`](../../decisions/ADR-001-ein-fenster-zwei-bereiche.md), [`ADR-003`](../../decisions/ADR-003-glide-nur-shell-und-infrastruktur.md), [`design/tokens/tokens.json`](../../design/tokens/tokens.json)).
 

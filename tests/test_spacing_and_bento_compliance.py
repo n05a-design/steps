@@ -323,6 +323,26 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             for child in list(self.root.winfo_children()):
                 child.destroy()
 
+    def test_header_toggle_is_disabled_while_compact_mode_hides_the_sidebar(self):
+        win = self._make_window(["Cmaj7"])
+        try:
+            win._set_user_sidebar_state("compact")
+            win.enter_compact_mode()
+            self.root.update()
+            self.assertEqual(win.workspace_host.sidebar_state, "hidden")
+            self.assertEqual(str(win.header_toggle.cget("takefocus")), "0")
+            for change in (win.toggle_sidebar, win.toggle_sidebar_narrow):
+                change()
+                self.assertEqual(win._sidebar_state, "compact", "stored choice changed without a visible effect")
+            win.leave_compact_mode()
+            self.root.geometry("1280x820+40+40")
+            self.root.update()
+            self.assertEqual(win.workspace_host.sidebar_state, "compact")
+            self.assertEqual(str(win.header_toggle.cget("takefocus")), "1")
+        finally:
+            for child in list(self.root.winfo_children()):
+                child.destroy()
+
     def test_outer_alignment_matrix_across_nav_sizes_themes_languages_fonts_and_states(self):
         matrix = (
             ("1280x820+40+40", "expanded", "dark", "de", "standard", ["Cmaj7", "Am7", "Dm7", "G7"]),

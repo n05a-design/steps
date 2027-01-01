@@ -1198,9 +1198,10 @@ class StepsMainWindow:
         if host is not None:
             # The shared host owns the sidebar. STEPS only tells it the width it may use
             # and whether compact window mode forbids a sidebar; the host narrows or hides.
-            host.hide_below = layout_policy.HIDE_ALWAYS if self.compact_mode_active() else 0
+            # Suppressing also disables the toggle, which could not show anything there.
             w = self._current_window_width() if width is None else width
             host.set_available_width(w - self._shell_inset())
+            host.set_sidebar_suppressed(self.compact_mode_active())
             self._sync_sidebar_toggle()
             return
         if not hasattr(self, "sidebar_frame") or not hasattr(self, "paned"):
@@ -2101,16 +2102,32 @@ class StepsMainWindow:
 
     def _open_section_dialog(self, index: int) -> None:
         session = self.controller.session
+        t = self.i18n.translate
+        by_tick: dict[int, list[str]] = {}
+        for item in session.sections:
+            by_tick.setdefault(item.start_tick, []).append(item.text)
 
-        def apply(name: str) -> None:
-            self.controller.set_section(index, name)
+        def apply(name: str, position: str, previous_tick: int | None) -> str | None:
+            if not name.strip():
+                if previous_tick is not None:
+                    self.controller.place_section(previous_tick, "", previous_tick=previous_tick)
+            else:
+                try:
+                    start_tick = self._parse_event_start(position)
+                except ValueError:
+                    return t("event.start.invalid", beats=session.time_signature[0])
+                if start_tick != previous_tick and start_tick in by_tick:
+                    return t("section.occupied", name=" / ".join(by_tick[start_tick]))
+                self.controller.place_section(start_tick, name, previous_tick=previous_tick)
             self._refresh_all(selected_index=index)
             self.chord_listbox.focus_set()
+            return None
 
         self._section_dialog = SectionDialog(
-            self.root, self.theme, self.i18n.translate,
-            chord=session.chords[index], position=self._event_timing_display(index)[0],
-            name=session.section_at(index), on_apply=apply,
+            self.root, self.theme, t,
+            chord=session.chords[index], start_tick=session.get_chord_event_timing(index)[0],
+            sections=[(tick, " / ".join(texts)) for tick, texts in by_tick.items()],
+            format_position=lambda tick: self._position_text(tick).removesuffix(":0"), on_apply=apply,
         )
 
     def _open_editor_chord_types(self) -> ChordTypesDialog:
@@ -2536,15 +2553,18 @@ class StepsMainWindow:
         self.chord_listbox.see(index)
 
     def _event_timing_display(self, index: int) -> tuple[str, int]:
+        start_tick, duration_ticks = self.controller.session.get_chord_event_timing(index)
+        return self._position_text(start_tick), duration_ticks
+
+    def _position_text(self, start_tick: int) -> str:
         session = self.controller.session
-        start_tick, duration_ticks = session.get_chord_event_timing(index)
         bar, beat, tick = RationalMidiTime.ticks_to_bar_beat_tick(
             start_tick,
             ppq=session.state.ppq,
             numerator=session.time_signature[0],
             denominator=session.time_signature[1],
         )
-        return f"{bar}:{beat}:{tick}", duration_ticks
+        return f"{bar}:{beat}:{tick}"
 
     def _ticks_per_metric_beat(self) -> int:
         session = self.controller.session
