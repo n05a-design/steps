@@ -303,6 +303,16 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                         view = host.view(ws)
                         vp = win.editor_viewport if ws == "workspace" else view
                         row = view.grid_view if ws == "home" else vp.content
+                        if ws != "home":
+                            # Aqua maps canvas windows on its own display cycle, and pack maps
+                            # children only inside a mapped parent: two updates may be too few.
+                            deadline = time.monotonic() + 3
+                            while not any(c.winfo_ismapped() for c in row.winfo_children()):
+                                self.assertLess(time.monotonic(), deadline, (
+                                    ws, geom, "content never shown", vp.content.winfo_ismapped(),
+                                    vp.canvas.winfo_ismapped(), vp.canvas.winfo_geometry()))
+                                time.sleep(0.01)
+                                self.root.update()
                         if ws == "home":
                             seen_cols.add(view.grid_view.current_columns)
                             mapped = [c for _s, c in view.grid_view._cards if c.winfo_ismapped()]
