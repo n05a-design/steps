@@ -229,6 +229,23 @@ Ctrl+T auf Windows und Linux zur Verfügung. Die
 [ProgressionSession](../src/steps/progression/session.py) kapselt beide
 Änderungen als Funktionen für den Controller.
 
+„Songabschnitt benennen“ im Menü „Akkord“ (Cmd+E auf macOS, Ctrl+E auf
+Windows und Linux bei fokussierter Liste) lässt am ausgewählten Akkord einen
+Abschnitt wie „Vers“ oder „Refrain“ beginnen. Der
+[Dialog](../app/ui/section_dialog.py) bietet übliche Namen an und nimmt freien
+Text. Ein leeres Feld oder „Abschnitt entfernen“ löscht den Abschnitt. Jede
+Änderung belegt einen Undo-Schritt. Der Name steht in der Akkordliste und in der
+Piano-Roll; ein Sprachwechsel übersetzt ihn nicht, weil er Projektinhalt ist.
+Ein Abschnitt folgt seinem Akkord, wenn dieser durch Einfügen, eine neue
+Startposition oder eine Variation mit gleicher Akkordzahl verschoben wird. Wird
+der erste Akkord entfernt, beginnt der Abschnitt beim nächsten Akkord desselben
+Abschnitts. Gibt es keinen, entfällt er.
+Gespeichert werden Abschnitte als Textereignisse auf einer Spur vom vorhandenen
+Typ `ANNOTATIONS`. Das Projektschema bleibt unverändert. Fremde Ereignisse und
+Zusatzfelder dieser Spuren bleiben erhalten. Texte ohne Akkord an ihrem
+Start-Tick erscheinen in der Piano-Roll und im Export, lassen sich aber nicht
+über die Akkordliste bearbeiten.
+
 Das Stimmführungslabor stellt den ausgewählten Übergang in beiden
 Vorschauen zuerst dar. Es zeigt die tiefste MIDI-Note beider Akkorde,
 die Bewegung je Stimme und die bis zum Ende des Übergangs summierte
@@ -403,7 +420,10 @@ Akkordsymbole; fehlerhafte Akkordsymbole werden nicht still ausgelassen,
 sondern werfen den Akkordfehler. Listen- und Einzelnoten-Payloads müssen
 Ganzzahlen im MIDI-Bereich 0–127 enthalten; ungültige Noten erzeugen einen
 Exportfehler statt eines unvollständigen Exports. Text auf `ANNOTATIONS`-Spuren
-wird ignoriert.
+wird als Marker-Metaereignis (`FF 06`, UTF-8) auf die erste Spur geschrieben.
+Der Desktop-Export nach ADR-017 schreibt Songabschnitte auf dieselbe Weise und
+nennt ihre Anzahl in der Vorschau. Ohne Abschnitte bleibt die Exportdatei
+bytegleich.
 
 [Testanleitung](../tests/README.md) · [Quellen und Archiv](../archive/INDEX.md)
 

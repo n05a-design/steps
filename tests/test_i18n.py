@@ -355,7 +355,7 @@ class TestLocaleManager(unittest.TestCase):
             window.controller = ProgressionSessionController(ProgressionSession())
             window.root = FakeRoot()
             window.file_menu = FakeMenu(4)
-            window.chord_menu = FakeMenu(2)
+            window.chord_menu = FakeMenu(3)
             window.menu_bar = FakeMenu(2)
             window.tools_menu = FakeMenu(4)
             window.settings_menu = FakeMenu(1)
@@ -457,6 +457,7 @@ class TestLocaleManager(unittest.TestCase):
                 time_signature=(4, 4),
                 is_dirty=False,
                 get_chord_event_timing=lambda index: (index * 1920, 1920),
+                section_at=lambda _index: "",
             ),
         )
         window.i18n = LocaleManager(preference="en")
@@ -466,7 +467,7 @@ class TestLocaleManager(unittest.TestCase):
         window.remove_btn = FakeWidget()
         window.move_up_btn = FakeWidget()
         window.move_down_btn = FakeWidget()
-        window.chord_menu = FakeMenu(2)
+        window.chord_menu = FakeMenu(3)
         window.undo_btn = FakeWidget()
         window.redo_btn = FakeWidget()
         window.event_start_entry = FakeEntry()
@@ -509,7 +510,7 @@ class TestDesktopChordEditing(unittest.TestCase):
         window.remove_btn = FakeWidget()
         window.move_up_btn = FakeWidget()
         window.move_down_btn = FakeWidget()
-        window.chord_menu = FakeMenu(2)
+        window.chord_menu = FakeMenu(3)
         window.undo_btn = FakeWidget()
         window.redo_btn = FakeWidget()
         window._display_chord_details = Mock()

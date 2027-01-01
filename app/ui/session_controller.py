@@ -416,6 +416,12 @@ class ProgressionSessionController:
         if previous != self._session.state.chord_event_timings:
             self._mutate_project(lambda: None)
 
+    def set_section(self, index: int, name: str) -> None:
+        previous = self._session.sections
+        self._session.set_section(index, name)
+        if previous != self._session.sections:
+            self._mutate_project(lambda: None)
+
     def transpose(self, semitones: int) -> None:
         self._mutate_project(lambda: self._session.transpose(semitones))
 

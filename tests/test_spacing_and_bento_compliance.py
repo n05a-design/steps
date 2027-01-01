@@ -23,6 +23,7 @@ class TestStaticSpacingTokenCompliance(unittest.TestCase):
         "app/ui/guided_composition.py",
         "app/ui/keyboard_dock.py",
         "app/ui/chord_types_dialog.py",
+        "app/ui/section_dialog.py",
     )
 
     def test_no_hardcoded_nonzero_padding_literals_in_tokenized_modules(self):

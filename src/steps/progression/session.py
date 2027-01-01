@@ -71,6 +71,98 @@ class DegreeAnalysis:
     )
 
 
+@dataclass(frozen=True)
+class SectionMarker:
+    """A named song section starting at an absolute project tick."""
+    start_tick: int
+    text: str
+
+
+def _section_text(text: str) -> str:
+    """Reduce a section name to one printable line."""
+    return " ".join("".join(char if char.isprintable() else " " for char in text).split())
+
+
+def _event_section(event: Any) -> SectionMarker | None:
+    """Read an annotation event as a section; anything else stays untouched project data."""
+    if not isinstance(event, dict) or not isinstance(event.get("payload"), str):
+        return None
+    start, text = event.get("start_tick"), _section_text(event["payload"])
+    return SectionMarker(start, text) if type(start) is int and start >= 0 and text else None
+
+
+def _annotation_tracks(tracks: list[Any]) -> list[dict[str, Any]]:
+    return [
+        track for track in tracks
+        if isinstance(track, dict) and track.get("track_type") == "ANNOTATIONS"
+        and isinstance(track.get("events"), list)
+    ]
+
+
+def _read_sections(tracks: list[Any]) -> tuple[SectionMarker, ...]:
+    found = [_event_section(event) for track in _annotation_tracks(tracks) for event in track["events"]]
+    return tuple(sorted((item for item in found if item is not None), key=lambda item: item.start_tick))
+
+
+def _store_sections(tracks: list[Any], sections: Sequence[SectionMarker]) -> None:
+    """Update annotation events in place, keeping foreign events and reusing changed section events."""
+    if _read_sections(tracks) == tuple(sections):
+        return
+    annotation_tracks = _annotation_tracks(tracks)
+    stored = [
+        (event, marker) for track in annotation_tracks for event in track["events"]
+        if (marker := _event_section(event)) is not None
+    ]
+    open_sections = list(sections)
+    # Exact matches first, then a renamed section at its tick, then a moved one with its name.
+    for same in (
+        lambda old, new: old == new,
+        lambda old, new: old.start_tick == new.start_tick,
+        lambda old, new: old.text == new.text,
+    ):
+        unmatched = []
+        for event, old in stored:
+            new = next((item for item in open_sections if same(old, item)), None)
+            if new is None:
+                unmatched.append((event, old))
+                continue
+            open_sections.remove(new)
+            if new != old:
+                event.update(start_tick=new.start_tick, payload=new.text)
+        stored = unmatched
+    obsolete = {id(event) for event, _ in stored}
+    for track in annotation_tracks:
+        track["events"] = [event for event in track["events"] if id(event) not in obsolete]
+    if not open_sections:
+        return
+    if not annotation_tracks:
+        used = {track.get("track_id") for track in tracks if isinstance(track, dict)}
+        track_id, number = "trk_sections", 2
+        while track_id in used:
+            track_id, number = f"trk_sections_{number}", number + 1
+        annotation_tracks = [{
+            "track_id": track_id, "track_type": "ANNOTATIONS", "name": "Sections", "events": [],
+        }]
+        tracks.append(annotation_tracks[0])
+    annotation_tracks[0]["events"].extend(
+        {"start_tick": item.start_tick, "duration_ticks": 1, "payload": item.text} for item in open_sections
+    )
+
+
+def _follow_chords(
+    sections: Sequence[SectionMarker], old: Sequence[tuple[int, int]], new: Sequence[tuple[int, int]],
+) -> tuple[SectionMarker, ...]:
+    """Move each section with the chords starting at its tick, unless they separate."""
+    targets: dict[int, set[int]] = {}
+    for (old_start, _), (new_start, _) in zip(old, new, strict=True):
+        targets.setdefault(old_start, set()).add(new_start)
+    moved = []
+    for item in sections:
+        starts = targets.get(item.start_tick, set())
+        moved.append(SectionMarker(next(iter(starts)), item.text) if len(starts) == 1 else item)
+    return tuple(sorted(moved, key=lambda item: item.start_tick))
+
+
 @dataclass
 class SessionState:
     """Serializable snapshot of progression session state."""
@@ -86,6 +178,7 @@ class SessionState:
     time_signature: Tuple[int, int] = (4, 4)
     chord_event_timings: List[Tuple[int, int]] = field(default_factory=list)
     tempo_points: Tuple[TempoPoint, ...] = ()
+    sections: Tuple[SectionMarker, ...] = ()
 
     def __post_init__(self) -> None:
         points = tuple(sorted(self.tempo_points, key=lambda point: point.start_tick))
@@ -313,6 +406,10 @@ class ProgressionSession:
         next_state = copy.deepcopy(self.state)
         next_state.chords = parsed_symbols
         next_state.chord_event_timings = event_timings
+        if len(event_timings) == len(self.state.chord_event_timings):
+            next_state.sections = _follow_chords(
+                next_state.sections, self.state.chord_event_timings, event_timings,
+            )
         next_state.key_root = key_root
         self._push_mutation(next_state)
 
@@ -360,6 +457,9 @@ class ProgressionSession:
                 else (start, duration)
                 for index, (start, duration) in enumerate(new_state.chord_event_timings)
             ]
+            new_state.sections = _follow_chords(
+                new_state.sections, self.state.chord_event_timings, new_state.chord_event_timings,
+            )
         else:
             previous_start, previous_duration = new_state.chord_event_timings[insert_index - 1]
             start_tick = previous_start + previous_duration
@@ -392,14 +492,27 @@ class ProgressionSession:
         return new_index
 
     def remove_chord(self, index: int) -> None:
-        """Removes one chord event, including the final event."""
+        """Removes one chord event; its section continues on the section's next chord, if any."""
         if not (0 <= index < len(self.chords)):
             raise IndexError(f"Chord index {index} out of range")
         new_chords = list(self.chords)
         new_chords.pop(index)
         new_state = copy.deepcopy(self.state)
         new_state.chords = new_chords
-        new_state.chord_event_timings.pop(index)
+        start, _ = new_state.chord_event_timings.pop(index)
+        remaining = [event_start for event_start, _ in new_state.chord_event_timings]
+        if start not in remaining:
+            section_end = min(
+                (item.start_tick for item in new_state.sections if item.start_tick > start), default=None,
+            )
+            following = min((
+                tick for tick in remaining if tick > start and (section_end is None or tick < section_end)
+            ), default=None)
+            new_state.sections = tuple(
+                item if item.start_tick != start else SectionMarker(following, item.text)
+                for item in new_state.sections
+                if item.start_tick != start or following is not None
+            )
         self._push_mutation(new_state)
 
     def move_chord(self, index: int, direction: Literal[-1, 1]) -> None:
@@ -438,6 +551,34 @@ class ProgressionSession:
 
         new_state = copy.deepcopy(self.state)
         new_state.chord_event_timings[index] = (start_tick, duration_ticks)
+        new_state.sections = _follow_chords(
+            new_state.sections, self.state.chord_event_timings, new_state.chord_event_timings,
+        )
+        self._push_mutation(new_state)
+
+    @property
+    def sections(self) -> Tuple[SectionMarker, ...]:
+        """Named song sections in timeline order."""
+        return self._undo_stack._copy_field("sections")
+
+    def section_at(self, index: int) -> str:
+        """Return the section name starting with a chord, or an empty string."""
+        start, _ = self.get_chord_event_timing(index)
+        return " / ".join(item.text for item in self.sections if item.start_tick == start)
+
+    def set_section(self, index: int, name: str) -> None:
+        """Start, rename or (with a blank name) remove the section at a chord."""
+        if not isinstance(name, str):
+            raise ValueError("Section name must be text.")
+        text = _section_text(name)
+        if text == self.section_at(index):
+            return
+        start, _ = self.get_chord_event_timing(index)
+        sections = [item for item in self.sections if item.start_tick != start]
+        if text:
+            sections.append(SectionMarker(start, text))
+        new_state = copy.deepcopy(self.state)
+        new_state.sections = tuple(sorted(sections, key=lambda item: item.start_tick))
         self._push_mutation(new_state)
 
     def transpose(self, semitones: int) -> None:
@@ -1059,6 +1200,7 @@ class ProgressionSession:
             }
             tracks.append(chord_track)
         chord_track["events"] = events
+        _store_sections(tracks, self.sections)
         proj.tracks = tracks
         saved = save_project(proj, file_path)
         self._project_template = proj
@@ -1212,6 +1354,7 @@ class ProgressionSession:
             voice_leading_style=resolved_style.value,
             chord_event_timings=chord_event_timings,
             tempo_points=tempo_points,
+            sections=_read_sections(proj.tracks),
         )
 
     def midi_voicing_failures(self) -> dict[Adr017Voicing, str]:
@@ -1225,7 +1368,11 @@ class ProgressionSession:
         return MidiExportService.adr017_export_preview(
             self.chords, self.state.chord_event_timings, convention=self.convention,
             voicing_type=voicing_type, note_duration_mode=note_duration_mode,
+            markers=self._midi_markers(),
         )
+
+    def _midi_markers(self) -> list[tuple[int, str]]:
+        return [(item.start_tick, item.text) for item in self.sections]
 
     def midi_overlap_summary(
         self, voicing_type: Adr017Voicing, note_duration_mode: Adr017NoteDuration,
@@ -1273,4 +1420,5 @@ class ProgressionSession:
             note_duration_mode=note_duration_mode,
             smf_format=smf_format,
             tempo_points=self.state.tempo_points,
+            markers=self._midi_markers(),
         )

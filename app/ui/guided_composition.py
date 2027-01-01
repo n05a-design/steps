@@ -606,6 +606,7 @@ class GuidedComposition(BentoViewport):
                 time_signature=session.time_signature,
                 note_labels=labels,
                 tempo_map=session.tempo_map,
+                sections=tuple((item.start_tick, item.text) for item in session.sections),
             )
             self.roll_status.configure(text=t(
                 "guided.roll_selection",

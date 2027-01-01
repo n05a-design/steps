@@ -34,6 +34,7 @@ from app.knowledge import get_reviewed_progression, list_reviewed_progressions
 from app.ui import layout_policy
 from app.ui.custom_widgets import RoundedSurfaceCard
 from app.ui.chord_types_dialog import ChordTypesDialog
+from app.ui.section_dialog import SectionDialog
 from app.ui.dialog_support import configure_readonly_preview
 from app.ui.ecosystem import BentoViewport, StartPage, bento_context, show_action_picker, show_component_gallery, show_product_page
 from app.ui.file_feedback import format_project_file_error
@@ -83,7 +84,7 @@ from src.steps.theory.exceptions import MusicTheoryError
 
 logger = logging.getLogger(__name__)
 
-_CHORD_EVENT_SHORTCUTS = (("duplicate", "d"), ("split", "t"))
+_CHORD_EVENT_SHORTCUTS = (("duplicate", "d"), ("split", "t"), ("section", "e"))
 
 _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f\ud800-\udfff]')
 _WINDOWS_RESERVED_FILENAME = re.compile(
@@ -2060,6 +2061,20 @@ class StepsMainWindow:
         self.root.bindtags((*self.root.bindtags(), resize_tag))
         self.root.bind_class(resize_tag, "<Configure>", self._on_window_resize)
 
+    def _open_section_dialog(self, index: int) -> None:
+        session = self.controller.session
+
+        def apply(name: str) -> None:
+            self.controller.set_section(index, name)
+            self._refresh_all(selected_index=index)
+            self.chord_listbox.focus_set()
+
+        self._section_dialog = SectionDialog(
+            self.root, self.theme, self.i18n.translate,
+            chord=session.chords[index], position=self._event_timing_display(index)[0],
+            name=session.section_at(index), on_apply=apply,
+        )
+
     def _open_editor_chord_types(self) -> ChordTypesDialog:
         session = self.controller.session
         try:
@@ -2410,7 +2425,9 @@ class StepsMainWindow:
             length = str(Fraction(duration, beat_ticks))
             length_key = "event.beats.one" if length == "1" else "event.beats.many"
             timing = t("event.row.musical_timing", bar=bar, beat=beat, duration=t(length_key, count=length))
-            self.chord_listbox.insert(tk.END, f"  [{index + 1:02d}]   {chord}   ·   {timing}")
+            section = self.controller.session.section_at(index)
+            row = f"  [{index + 1:02d}]   {chord}   ·   {timing}"
+            self.chord_listbox.insert(tk.END, f"{row}   ·   {section}" if section else row)
 
     def _refresh_timeline_roll(self) -> None:
         if not hasattr(self, "timeline_roll"):
@@ -2449,6 +2466,7 @@ class StepsMainWindow:
             time_signature=session.time_signature,
             note_labels=voicing_note_labels(session.chords, midi_notes, session.convention),
             tempo_map=session.tempo_map,
+            sections=tuple((item.start_tick, item.text) for item in session.sections),
         )
 
     def _on_timeline_roll_click(self, event: tk.Event) -> str:
@@ -2763,6 +2781,7 @@ class StepsMainWindow:
             index is not None and self.controller.session.get_chord_event_timing(index)[1] >= 2
         )
         self.chord_menu.entryconfigure(1, state=tk.NORMAL if can_split else tk.DISABLED)
+        self.chord_menu.entryconfigure(2, state=tk.NORMAL if index is not None else tk.DISABLED)
 
     def _selected_chord_index(self) -> Optional[int]:
         selection = self.chord_listbox.curselection()
@@ -2933,13 +2952,16 @@ class StepsMainWindow:
             return
         self._refresh_all(selected_index=min(index, len(self.controller.session.chords) - 1))
 
-    def _chord_event_edit_shortcut(self, action: Literal["duplicate", "split"]) -> str:
+    def _chord_event_edit_shortcut(self, action: Literal["duplicate", "split", "section"]) -> str:
         self._on_chord_event_edit(action)
         return "break"
 
-    def _on_chord_event_edit(self, action: Literal["duplicate", "split"]) -> None:
+    def _on_chord_event_edit(self, action: Literal["duplicate", "split", "section"]) -> None:
         index = self._selected_chord_index()
         if index is None:
+            return
+        if action == "section":
+            self._open_section_dialog(index)
             return
         if action == "split":
             if self.controller.session.get_chord_event_timing(index)[1] < 2:
