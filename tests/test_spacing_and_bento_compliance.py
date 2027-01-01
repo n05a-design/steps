@@ -5,6 +5,7 @@ import gc
 import os
 import re
 import tempfile
+import time
 import unittest
 import unittest.mock
 import weakref
