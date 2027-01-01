@@ -90,7 +90,6 @@ def height_density(height: int) -> DensityTier:
 # The shared shell names the three sidebar states `expanded`, `compact`, `hidden`;
 # STEPS layout code speaks of the shown form: wide, rail, hidden.
 SIDEBAR_STATE_MODES: dict[str, SidebarMode] = {"expanded": "wide", "compact": "rail", "hidden": "hidden"}
-HIDE_ALWAYS = 1_000_000
 
 
 def effective_sidebar_state(user_state: str, compact: bool = False, window_width: int = 0) -> str:

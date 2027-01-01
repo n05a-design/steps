@@ -1198,9 +1198,10 @@ class StepsMainWindow:
         if host is not None:
             # The shared host owns the sidebar. STEPS only tells it the width it may use
             # and whether compact window mode forbids a sidebar; the host narrows or hides.
-            host.hide_below = layout_policy.HIDE_ALWAYS if self.compact_mode_active() else 0
+            # Suppressing also disables the toggle, which could not show anything there.
             w = self._current_window_width() if width is None else width
             host.set_available_width(w - self._shell_inset())
+            host.set_sidebar_suppressed(self.compact_mode_active())
             self._sync_sidebar_toggle()
             return
         if not hasattr(self, "sidebar_frame") or not hasattr(self, "paned"):
