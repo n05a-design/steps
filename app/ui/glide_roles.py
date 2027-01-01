@@ -36,7 +36,7 @@ STEPS_GLIDE_HOST_AUDIT: tuple[HostCallSiteAudit, ...] = (
     HostCallSiteAudit(
         component="WorkspaceHost",
         steps_location="app/ui/main_window.py",
-        binding="glide_shell.workspaces.WorkspaceHost with sidebar and actionbar",
+        binding="glide_shell.workspaces.WorkspaceHost with sidebar; make_sidebar_toggle in the window header",
         host_part="_SettingsUnlistedRegistry keeps settings out of ordered()/ids(); Workspace(listed=False) covers navigation only",
     ),
     HostCallSiteAudit(

@@ -254,6 +254,27 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         )
         return win
 
+    def test_header_toggle_keeps_its_place_and_works_in_every_sidebar_state(self):
+        win = self._make_window(["Cmaj7"])
+        try:
+            self.root.geometry("1280x820+40+40")
+            self.root.update()
+            places = set()
+            for expected in ("compact", "hidden", "expanded"):
+                win.header_toggle.focus_force()
+                win.header_toggle.event_generate("<space>")
+                self.root.update()
+                self.assertEqual(win.workspace_host.sidebar_state, expected)
+                self.assertTrue(win.header_toggle.winfo_ismapped())
+                places.add((win.header_toggle.winfo_rootx(), win.header_toggle.winfo_rooty()))
+            self.assertEqual(len(places), 1)
+            for workspace, title in (("harmony", "Harmonik"), ("settings", "STEPS"), ("home", "Start")):
+                win.workspace_host.show(workspace)
+                self.assertEqual(win.title_lbl.cget("text"), title)
+        finally:
+            for child in list(self.root.winfo_children()):
+                child.destroy()
+
     def test_outer_alignment_matrix_across_nav_sizes_themes_languages_fonts_and_states(self):
         matrix = (
             ("1280x820+40+40", "expanded", "dark", "de", "standard", ["Cmaj7", "Am7", "Dm7", "G7"]),
@@ -308,8 +329,12 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                         # Dock remains full window width with canonical 20% height proportion
                         self.assertEqual(win.keyboard_dock.winfo_width(), self.root.winfo_width())
                         self.assertEqual(win.keyboard_dock.winfo_height(), max(94, round(self.root.winfo_height() * 0.20)))
-                        # Non-empty actionbar carries the sidebar toggle when shown
-                        self.assertGreater(len(host.actionbar.winfo_children()), 0)
+                        # The toggle shares the window header with the page name, no row of its own
+                        self.assertFalse(host.actionbar.winfo_ismapped())
+                        self.assertEqual(win.header_toggle.winfo_rootx(), self.root.winfo_rootx() + 8)
+                        self.assertTrue(win.title_lbl.winfo_ismapped())
+                        self.assertEqual(win.title_lbl.cget("text"), win._header_title())
+                        self.assertLessEqual(win.app_header.winfo_height(), 44)
                 finally:
                     for child in list(self.root.winfo_children()):
                         child.destroy()
