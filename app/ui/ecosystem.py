@@ -78,7 +78,13 @@ class BentoViewport(tk.Frame):
             self.canvas.itemconfigure(region, width=max(1, event.width - 2 * inset))
 
         self.canvas.bind("<Configure>", fit_content)
-        self.content.bind("<Configure>", lambda _event: self.canvas.configure(scrollregion=self.canvas.bbox(region)))
+        def fit_scrollregion(_event):
+            self.canvas.configure(scrollregion=self.canvas.bbox(region))
+
+        self.content.bind("<Configure>", fit_scrollregion)
+        # Content that shrinks above the scroll position leaves the view. Tk then unmaps it and
+        # sends no <Configure>, so the stale region would keep the page blank.
+        self.content.bind("<Unmap>", fit_scrollregion)
         self._wheel_tag = f"StepsViewportWheel:{self}"
         self._has_precise_scroll = bool(self.tk.call("info", "commands", "tk::PreciseScrollDeltas"))
         handlers = {"<MouseWheel>": self._on_wheel, "<FocusIn>": self._reveal_focus}

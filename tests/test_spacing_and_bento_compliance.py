@@ -279,6 +279,28 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
         )
         return win
 
+    def test_content_that_shrinks_above_the_scroll_position_comes_back(self):
+        """Tk unmaps content outside the view and then sends it no <Configure>: the page stayed blank."""
+        from app.ui.ecosystem import BentoViewport, bento_context
+        from app.ui.theme import ThemeManager
+
+        self.root.geometry("600x400+40+40")
+        viewport = BentoViewport(self.root, bento_context(ThemeManager("dark"), self.root))
+        try:
+            viewport.pack(fill="both", expand=True)
+            block = self.tk.Frame(viewport.content, height=960)
+            block.pack(fill="x")
+            self.root.update()
+            viewport.canvas.yview_moveto(1)
+            self.root.update()
+            self.assertGreater(viewport.canvas.canvasy(0), 480)
+            block.configure(height=480)
+            self.root.update()
+            self._assert_content_shown(viewport, "shrunk")
+            self.assertEqual(viewport.canvas.cget("scrollregion").split()[3], "480")
+        finally:
+            viewport.destroy()
+
     def test_header_toggle_keeps_its_place_and_works_in_every_sidebar_state(self):
         win = self._make_window(["Cmaj7"])
         try:
