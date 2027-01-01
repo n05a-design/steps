@@ -309,7 +309,7 @@ class SettingsWorkspaceTests(unittest.TestCase):
         self.assertEqual(host.current, "settings")
         self.assertFalse(host.sidebar.winfo_manager())
         self.assertIs(window.keyboard_dock, dock)
-        self.assertEqual(dock.winfo_width(), root.winfo_width())
+        self.assertEqual(dock.winfo_width(), host.area.winfo_width())
         names = [c.id for c in host.view("settings").registry.categories(host.view("settings").draft.values())]
         self.assertEqual(names, ["general", "appearance", "interaction"])
         host.view("settings").request_close()

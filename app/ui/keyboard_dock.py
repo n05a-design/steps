@@ -103,6 +103,7 @@ class KeyboardDock(tk.Frame):
         self.context.pack(fill=tk.X)
         self.hint = tk.Label(body, anchor=tk.W, padx=sp.xs)
         self.hint.pack(fill=tk.X, pady=(0, sp.xs))
+        self.hint.bind("<Configure>", self._fit_hint, add="+")
         self.separator = tk.Frame(body, height=1, bg=colors.border)
         self.separator.pack(fill=tk.X)
         self.keyboard = PianoKeyboardCanvas(
@@ -116,6 +117,11 @@ class KeyboardDock(tk.Frame):
         self.keyboard.bind("<KeyRelease>", self._key_up)
         self.keyboard.bind("<FocusOut>", self._clear)
         self.set_theme()
+
+    def _fit_hint(self, event):
+        available = max(1, event.width - 2 * self.window.theme.spacing.xs)
+        if int(self.hint.cget("wraplength")) != available:
+            self.hint.configure(wraplength=available)
 
     def set_theme(self):
         colors = self.window.theme.colors

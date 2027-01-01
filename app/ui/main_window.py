@@ -984,6 +984,8 @@ class StepsMainWindow:
 
     def _on_workspace_switched(self, workspace: str) -> None:
         self._release_keyboard_input()
+        if self.compact_mode_active() and workspace != "settings":
+            self.header_toggle.set_enabled(True)
         self.title_lbl.configure(text=layout_policy.clip_title(self._header_title()))
         if workspace == "workspace":
             self.next_chord_panel.refresh_for_selection()
@@ -1200,10 +1202,12 @@ class StepsMainWindow:
         if host is not None:
             # The shared host owns the sidebar. STEPS only tells it the width it may use
             # and whether compact window mode forbids a sidebar; the host narrows or hides.
-            # Suppressing also disables the toggle, which could not show anything there.
+            # The header command restores the desktop before opening the navigation.
             w = self._current_window_width() if width is None else width
             host.set_available_width(w - self._shell_inset())
             host.set_sidebar_suppressed(self.compact_mode_active())
+            if self.compact_mode_active() and host.current != "settings":
+                self.header_toggle.set_enabled(True)
             self._sync_sidebar_toggle()
             return
         if not hasattr(self, "sidebar_frame") or not hasattr(self, "paned"):
@@ -1243,6 +1247,13 @@ class StepsMainWindow:
         self._sidebar_state = state
         self._sync_sidebar_toggle()
         self._persist_settings()
+
+    def _toggle_header_navigation(self) -> str:
+        if self.compact_mode_active():
+            self.leave_compact_mode()
+            if self.workspace_host.sidebar_state != "hidden":
+                return self.workspace_host.sidebar_state
+        return self.workspace_host.toggle_sidebar()
 
     def toggle_sidebar(self) -> str:
         """The single sidebar toggle: expanded, narrow, hidden, expanded, ... from what is shown."""
@@ -1440,6 +1451,7 @@ class StepsMainWindow:
                 toggle_in_actionbar=False,
             )
             self.header_toggle = self.workspace_host.make_sidebar_toggle(self.app_header)
+            self.header_toggle.command = self._toggle_header_navigation
             self.header_toggle.variant = "secondary"
             self.header_toggle.font = ("TkDefaultFont", 16)
             self.header_toggle.pack(side=tk.RIGHT, anchor=tk.N, padx=(tokens.gap_compact, 0),
