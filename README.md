@@ -75,7 +75,7 @@ See the [implementation status](docs/IMPLEMENTATION.md) for precise behavior and
 - [PR #279](https://github.com/n05a-design/steps/pull/279) adds CI-built development archives for macOS arm64, Windows x64, and Ubuntu 24.04 x86_64; its native build run [46901872275](https://github.com/n05a-design/steps/actions/runs/46901872275) passed. These are development artifacts and runner smoke evidence, not supported-platform or public-release approval. macOS is ad-hoc signed and not notarized; Windows and Linux are unsigned. The third-party rights audit remains pending.
 - Project open/save exists in the prototype; native file-dialog, recovery, accessibility, and platform acceptance remain open. Automated MIDI tests do not establish DAW interoperability.
 - English/German catalogs and persisted language selection exist; independent translation acceptance remains open.
-- There is no in-app audio playback or MIDI import, and no user-study evidence for learning outcomes or product-market fit.
+- There is no in-app audio playback. A MIDI import service exists in the core, but neither the app nor the CLI offers it. There is no user-study evidence for learning outcomes or product-market fit.
 
 [ADR-013](decisions/ADR-013-v01-umfang-akkorde-und-midi-export.md) defines chord progressions and MIDI export as the v0.1 product slice and defers drum editing to app v2. Reconsidering that scope requires an explicit owner decision.
 

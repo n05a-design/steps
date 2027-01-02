@@ -99,9 +99,9 @@ New active IDs continue after the legacy range. Dated plans and audit reports re
 
 ### OA-0044: Continue the deferred MIDI import
 - **Kategorie:** Produkt / MIDI · **Status:** `BLOCKED` · **Ursprung:** EXPLICIT
-- **Beschreibung:** MIDI import is deferred by the owner instruction of 2027-01-01 and is not part of the current milestone. The pure-domain service, 272 lines of tests and the specification are kept in draft PR [#362](https://github.com/n05a-design/steps/pull/362), branch `feat/midi-import-service`, commit `d462b75ff04c7c8385cb903e24d97bf2442782f9`. The branch must not be deleted or merged before the scope decision.
-- **Quellen:** [Draft PR #362](https://github.com/n05a-design/steps/pull/362); [specification at the pinned commit](https://github.com/n05a-design/steps/blob/d462b75ff04c7c8385cb903e24d97bf2442782f9/docs/music/MIDI_IMPORT_SPEC_AND_SCOPE_DECISION.md); [roadmap §0.2](../roadmap/ROADMAP_AND_RESOURCE_PLAN.md#02-etappen-bis-10)
-- **Stand 2027-01-01:** A trial merge with `main` `bcab8f2` has no conflicts; its import tests and the song-section tests pass. The service has no UI or CLI entry point.
-- **Weiterführung:** After the scope decision, merge `main` into the branch, read marker events (`FF 06`) as song sections so that an exported STEPS file keeps them, then build the import dialog with preview and confirmation described in section 3 of the specification. Musical interpretation of the recognized chords needs independent review.
+- **Beschreibung:** The pure-domain import service, its tests and the specification are on `main` since 2027-01-02 ([PR #362](https://github.com/n05a-design/steps/pull/362), merge `c81a50e5`). The app and the CLI offer no import. No recorded owner decision admits the feature to the current milestone.
+- **Quellen:** [PR #362](https://github.com/n05a-design/steps/pull/362); [specification](../music/MIDI_IMPORT_SPEC_AND_SCOPE_DECISION.md); [roadmap §0.2](../roadmap/ROADMAP_AND_RESOURCE_PLAN.md#02-etappen-bis-10)
+- **Stand 2027-01-02:** The service is integrated without a UI or CLI entry point. Loading, saving and undo of existing projects are unchanged.
+- **Weiterführung:** After the scope decision, read marker events (`FF 06`) as song sections so that an exported STEPS file keeps them, then build the import dialog with preview and confirmation described in section 3 of the specification. Musical interpretation of the recognized chords needs independent review.
 - **Blocker:** Owner scope decision (after 1.0 or as an approved addition).
 - **Abnahmekriterien:** The scope decision is recorded; import runs through the desktop UI as one undoable step; sections, tempo and meter survive export and re-import or the dialog names the loss; damaged files leave the project unchanged.

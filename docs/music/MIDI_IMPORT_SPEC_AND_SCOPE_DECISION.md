@@ -1,6 +1,6 @@
 # STEPS Standard MIDI File Import — Specification & Owner Scope Decision
 
-**Status:** `OWNER_SCOPE_DECISION_REQUIRED` (Draft PR B — isolated pure-domain service; UI/CLI integration deferred pending owner decision; OA-0043 audit freeze and Release `HOLD` unchanged)
+**Status:** `OWNER_SCOPE_DECISION_REQUIRED` (pure-domain service on `main` since 2027-01-02, PR #362; no entry point in the app or CLI; UI/CLI integration deferred pending owner decision; OA-0043 audit freeze and Release `HOLD` unchanged)
 
 ---
 
@@ -22,7 +22,7 @@ Standard MIDI Files (`.mid`) encode timed note, tempo, and meter events — they
 
 Per the existing STEPS roadmap and `OA-0043` pre-release audit freeze, MIDI import was scheduled post-`1.0.0`. Before any UI/CLI entry point is wired, an explicit owner decision is required:
 
-- **Option 1 (Keep Post-1.0.0):** Keep Draft PR B (`feat/midi-import-service`) deferred or as a post-`1.0.0` pure-domain foundation without altering the `1.0.0` / `OA-0043` scope.
+- **Option 1 (Keep Post-1.0.0):** Keep the service as a pure-domain foundation without an entry point until after `1.0.0`, without altering the `1.0.0` / `OA-0043` scope.
 - **Option 2 (Admit into Redefined Scope):** Explicitly authorize `MidiImportService` and its controlled UI/CLI workflow as an approved addition to the active development scope.
 
 ---

@@ -100,7 +100,7 @@ Der [Implementierungsstand](docs/IMPLEMENTATION.md) beschreibt Verhalten und Gre
 ## Was noch nicht geht
 
 - **Keine freigegebene Desktop-Distribution.** Ein Tkinter-Prototyp und ein CLI-Einstieg existieren, aber es gibt keine geprüften Plattform-Installer oder öffentliche Produktfreigabe.
-- **Kein In-App-Audio und kein MIDI-Import.** Ein SMF-Dateiexport ist im Kern, im Controller und über CLI/UI-Prototyp vorhanden. Eine Abnahme in unabhängigen DAWs ist noch zu belegen.
+- **Kein In-App-Audio und kein MIDI-Import in der App.** Ein Importdienst liegt im Kern, hat aber keinen Zugang in Oberfläche oder CLI. Ein SMF-Dateiexport ist im Kern, im Controller und über CLI/UI-Prototyp vorhanden. Eine Abnahme in unabhängigen DAWs ist noch zu belegen.
 - **Speichern und Laden:** Das Hauptfenster bietet Dateiauswahl, Speichern/Öffnen, Rückfrage bei ungespeicherten Änderungen und sichtbare Fehlermeldungen. Plattform-, Barrierefreiheits- und Wiederherstellungsabnahme bleiben offen.
 - **Keine automatische Analyse.** STEPS erkennt keine Tonart aus Audio und wählt keine Deutung für dich aus. Die Tonart gibst du vor.
 - **Bewusst enge Grenzen.** `C11` ist nicht registriert, `V7(alt)` wird abgewiesen. Solche Lücken stehen im Implementierungsstand, nicht in einer Fußnote.

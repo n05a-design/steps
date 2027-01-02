@@ -114,7 +114,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             vp = win.editor_viewport if ws == "workspace" else view
             origin = vp.content
             inset = vp.canvas_inset
-            self.assertEqual(win.shell_frame.winfo_width(), self.root.winfo_width() - DEFAULT_TOKENS.gap_default)
+            self.assertEqual(win.shell_frame.winfo_width(), self.root.winfo_width() - DEFAULT_TOKENS.grid_margin)
             self.assertEqual(vp.canvas.winfo_width(), area.winfo_width())
             self.assertEqual(origin.winfo_width(), vp.canvas.winfo_width() - 2 * inset)
             row = view.grid_view if ws == "home" else origin
@@ -348,6 +348,27 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             for child in list(self.root.winfo_children()):
                 child.destroy()
 
+    def test_compact_mode_keeps_shared_edges_and_playable_keys(self):
+        from app.ui.keyboard_dock import MIN_KEYS_HEIGHT
+
+        win = self._make_window(["Cmaj7"], language="en", font_scale="large")
+        try:
+            self.root.update()
+            win.enter_compact_mode()
+            dock = win.keyboard_dock
+            for geom, hint in (("480x600+40+40", False), ("480x1000+40+40", True), ("480x600+40+40", False)):
+                with self.subTest(geom=geom, hint=hint):
+                    self.root.geometry(geom)
+                    self.root.update()
+                    self.root.update()
+                    self.assertEqual(bool(dock.hint.winfo_ismapped()), hint)
+                    self.assertGreaterEqual(dock.keyboard.winfo_height(), MIN_KEYS_HEIGHT)
+                    self.assertEqual(win.header_card.winfo_rootx(), dock.card.winfo_rootx())
+                    self.assertEqual(win.app_header.winfo_height(), win.header_toggle.winfo_height())
+        finally:
+            for child in list(self.root.winfo_children()):
+                child.destroy()
+
     def test_outer_alignment_matrix_across_nav_sizes_themes_languages_fonts_and_states(self):
         matrix = (
             ("1280x820+40+40", "expanded", "dark", "de", "standard", ["Cmaj7", "Am7", "Dm7", "G7"]),
@@ -404,6 +425,14 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                         # Dock spans the workspace with canonical 20% height proportion
                         self.assertEqual(win.keyboard_dock.winfo_width(), area.winfo_width())
                         self.assertEqual(win.keyboard_dock.winfo_height(), max(94, round(self.root.winfo_height() * 0.20)))
+                        # Header, sidebar or page, and instrument share the same outer edges
+                        edge = self.root.winfo_rootx() + DEFAULT_TOKENS.grid_margin
+                        right = self.root.winfo_rootx() + self.root.winfo_width() - DEFAULT_TOKENS.grid_margin
+                        header, dock_card = win.header_card, win.keyboard_dock.card
+                        first = host.sidebar.winfo_rootx() if host.sidebar.winfo_ismapped() else card_left
+                        self.assertEqual((header.winfo_rootx(), first, dock_card.winfo_rootx()), (edge, edge, card_left))
+                        self.assertEqual((header.winfo_rootx() + header.winfo_width(), card_right,
+                                          dock_card.winfo_rootx() + dock_card.winfo_width()), (right,) * 3)
                         # The toggle shares the window header with the page name, no row of its own
                         self.assertFalse(host.actionbar.winfo_ismapped())
                         self.assertEqual(win.header_toggle.winfo_rootx() + win.header_toggle.winfo_width(),

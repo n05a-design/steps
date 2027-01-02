@@ -81,8 +81,12 @@ class ChordKeyboardDiagram(PianoKeyboardCanvas):
         return chord_diagram(self, symbol, convention, scale_root, scale_name)
 
 
+# Below this height the white keys lose their labels and are hard to hit.
+MIN_KEYS_HEIGHT = 44
+
+
 class KeyboardDock(tk.Frame):
-    """One full-width keyboard with independent pointer and computer-key holds."""
+    """One keyboard card below the workspace with independent pointer and computer-key holds."""
 
     def __init__(self, parent, window):
         self.window = window
@@ -103,7 +107,7 @@ class KeyboardDock(tk.Frame):
         self.context.pack(fill=tk.X)
         self.hint = tk.Label(body, anchor=tk.W, padx=sp.xs)
         self.hint.pack(fill=tk.X, pady=(0, sp.xs))
-        self.hint.bind("<Configure>", self._fit_hint, add="+")
+        self.card.bind("<Configure>", self._fit_hint, add="+")
         self.separator = tk.Frame(body, height=1, bg=colors.border)
         self.separator.pack(fill=tk.X)
         self.keyboard = PianoKeyboardCanvas(
@@ -118,10 +122,21 @@ class KeyboardDock(tk.Frame):
         self.keyboard.bind("<FocusOut>", self._clear)
         self.set_theme()
 
-    def _fit_hint(self, event):
-        available = max(1, event.width - 2 * self.window.theme.spacing.xs)
+    def _fit_hint(self, _event=None):
+        """Wrap the hint to the card and give its room to the keys when the dock is too low."""
+        # The card has the size the dock gives it; its inner frame also follows the hint itself.
+        if self.card.winfo_width() <= 1:
+            return
+        sp = self.window.theme.spacing
+        inset = 2 * DEFAULT_TOKENS.gap_compact
+        available = max(1, self.card.winfo_width() - inset - 2 * sp.xs)
         if int(self.hint.cget("wraplength")) != available:
             self.hint.configure(wraplength=available)
+        keys = self.card.winfo_height() - inset - self.context.winfo_reqheight() - self.hint.winfo_reqheight() - sp.xs - 1
+        if keys < MIN_KEYS_HEIGHT:
+            self.hint.pack_forget()
+        elif not self.hint.winfo_manager():
+            self.hint.pack(fill=tk.X, pady=(0, sp.xs), before=self.separator)
 
     def set_theme(self):
         colors = self.window.theme.colors
@@ -137,6 +152,7 @@ class KeyboardDock(tk.Frame):
             bg=colors.bg_surface, fg=colors.text_secondary,
             font=self.window.theme.font_spec(self.window.theme.typography.size_sm),
         )
+        self._fit_hint()
         self.keyboard.set_colors(colors)
         self.sync()
 

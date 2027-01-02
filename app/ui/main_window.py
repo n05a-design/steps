@@ -1187,6 +1187,14 @@ class StepsMainWindow:
         """Horizontal space between window edge and shell host (both sides)."""
         return 0 if self.workspace_host is not None else 2 * self.theme.spacing.sm
 
+    def _shell_padx(self) -> tuple[int, int]:
+        """Left edge shared with the header: pages bring their own margin, the sidebar does not."""
+        return (BentoTokens().grid_margin if self.workspace_host.sidebar.winfo_manager() else 0, 0)
+
+    def _align_shell_edge(self) -> None:
+        if self.shell_frame.winfo_manager():
+            self.shell_frame.pack_configure(padx=self._shell_padx())
+
     def shown_sidebar_state(self, width: Optional[int] = None) -> str:
         """Sidebar state the window shows now: the user's choice narrowed by width and compact mode."""
         w = self._current_window_width() if width is None else width
@@ -1209,6 +1217,7 @@ class StepsMainWindow:
             if self.compact_mode_active() and host.current != "settings":
                 self.header_toggle.set_enabled(True)
             self._sync_sidebar_toggle()
+            self._align_shell_edge()
             return
         if not hasattr(self, "sidebar_frame") or not hasattr(self, "paned"):
             return
@@ -1293,7 +1302,7 @@ class StepsMainWindow:
             return "break"
         self._compact_state = {"normal_geometry": normal}
         sp = self.theme.spacing
-        self.shell_frame.pack_configure(padx=(sp.md, 0) if self.workspace_host is not None else sp.xs, pady=sp.xs)
+        self.shell_frame.pack_configure(padx=self._shell_padx() if self.workspace_host is not None else sp.xs, pady=sp.xs)
         self._apply_sidebar_visibility()
         self.sync_header_logo()
         self.root.minsize(*layout_policy.COMPACT_MIN)
@@ -1314,7 +1323,7 @@ class StepsMainWindow:
             pass
         self._compact_state = None
         sp = self.theme.spacing
-        self.shell_frame.pack_configure(padx=(sp.md, 0) if self.workspace_host is not None else sp.sm, pady=sp.md if self.workspace_host is not None else sp.sm)
+        self.shell_frame.pack_configure(padx=self._shell_padx() if self.workspace_host is not None else sp.sm, pady=sp.md if self.workspace_host is not None else sp.sm)
         self.root.minsize(*layout_policy.NORMAL_MIN)
         try:
             self.root.geometry(
@@ -1372,6 +1381,10 @@ class StepsMainWindow:
             and self._header_density != "minimal"
             and not self.compact_mode_active()
         )
+        if self.workspace_host is not None:
+            # A single title line needs no extra height around the navigation button.
+            self.header_toggle.pack_configure(
+                pady=BentoTokens().card_compact_padding_y if show_logo_and_subtitle else 0)
         if not show_logo_and_subtitle:
             logo_lbl.pack_forget()
             if subtitle_lbl is not None:
@@ -1438,7 +1451,7 @@ class StepsMainWindow:
                 self.root, theme_roles(self.theme), self.theme.corner_radius,
                 tokens.card_padding_x, tokens.card_padding_y,
             )
-            self.header_card.pack(fill=tk.X, padx=tokens.gap_default, pady=(tokens.gap_default, 0))
+            self.header_card.pack(fill=tk.X, padx=tokens.grid_margin, pady=(tokens.gap_default, 0))
             self.app_header = self.header_card.identity
             self.workspace_host = WorkspaceHost(
                 self.root, self._workspace_registry(), theme_roles(self.theme),
@@ -1456,6 +1469,8 @@ class StepsMainWindow:
             self.header_toggle.font = ("TkDefaultFont", 16)
             self.header_toggle.pack(side=tk.RIGHT, anchor=tk.N, padx=(tokens.gap_compact, 0),
                                     pady=tokens.card_compact_padding_y)
+            for sequence in ("<Map>", "<Unmap>"):
+                self.workspace_host.sidebar.bind(sequence, lambda _event: self._align_shell_edge(), add="+")
             self.shell_frame = self.workspace_host
             self._host_show = self.workspace_host.show
             self.workspace_host.show = self._guarded_show
@@ -1475,7 +1490,7 @@ class StepsMainWindow:
                 self._on_musical_preview) if event.widget is self.keyboard_dock else None, add="+")
         # Desktop pages already own the left and right grid margins.
         self.shell_frame.pack(fill=tk.BOTH, expand=True,
-                              padx=(sp.md, 0) if self.workspace_host is not None else sp.sm, pady=sp.md if self.workspace_host is not None else sp.sm)
+                              padx=self._shell_padx() if self.workspace_host is not None else sp.sm, pady=sp.md if self.workspace_host is not None else sp.sm)
 
         # The desktop viewport scrolls the complete editor. Embedded legacy
         # callers retain their resizable workspace/theory split.
