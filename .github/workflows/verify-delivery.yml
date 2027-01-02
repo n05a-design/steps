@@ -1,0 +1,104 @@
+name: Downloaded package verification
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Build All Platforms run ID
+        required: true
+        type: string
+  workflow_run:
+    workflows: [Build All Platforms]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [codex/shaye-build-v1]
+    paths: [.github/workflows/verify-delivery.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  identify:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.pin.outputs.run }}
+      sha: ${{ steps.pin.outputs.sha }}
+    steps:
+      - id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run || github.event.workflow_run.id }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/development-builds.yml/runs?head_sha=$BEFORE&status=success" --jq '.workflow_runs[0].id')
+          fi
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > run.json
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.head_repository.full_name==$repo and .path==".github/workflows/development-builds.yml" and .conclusion=="success" and (.event=="workflow_dispatch" or .event=="push")' run.json
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .head_sha run.json)" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: identify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.identify.outputs.run }}
+          pattern: '*-${{ runner.os }}-*'
+          merge-multiple: true
+      - name: Verify host and files in empty workspace
+        shell: bash
+        env:
+          SHA: ${{ needs.identify.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == macOS ]]; then shasum -a 256 -c SHA256SUMS; else sha256sum -c SHA256SUMS; fi
+          jq -e --arg sha "$SHA" --arg os "$RUNNER_OS" '.commit==$sha and .platform==$os' build.json
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dest = "$env:RUNNER_TEMP\installed"
+          $env:STEPS_DATA_DIR = "$env:RUNNER_TEMP\profile"
+          New-Item -ItemType Directory $env:STEPS_DATA_DIR | Out-Null
+          $marker = "$env:STEPS_DATA_DIR\sentinel"
+          Set-Content $marker 'preserve'
+          function Invoke-CheckedProgram($file, $arguments) {
+            $proc = Start-Process -FilePath $file -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+            if ($proc.ExitCode) { throw "$file failed" }
+          }
+          $portable = Get-ChildItem *.zip | Where-Object Name -NotLike '*-python.zip'
+          Expand-Archive $portable.FullName portable
+          Invoke-CheckedProgram "$PWD\portable\STEPS\STEPS.exe" '--headless --language de'
+          $setup = (Get-ChildItem *.exe).FullName
+          Invoke-CheckedProgram $setup "/VERYSILENT /NORESTART /DIR=`"$dest`""
+          1..2 | ForEach-Object { Invoke-CheckedProgram "$dest\STEPS.exe" '--headless --language de' }
+          Invoke-CheckedProgram "$dest\unins000.exe" '/VERYSILENT /NORESTART'
+          if ((Test-Path "$dest\STEPS.exe") -or (Get-Content $marker) -ne 'preserve') { throw 'Uninstall failed' }
+      - if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export STEPS_DATA_DIR="$RUNNER_TEMP/profile"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            tar xzf *.tar.gz
+            exe="./STEPS/STEPS"
+          else
+            mkdir mounted
+            hdiutil attach -readonly -nobrowse -mountpoint "$PWD/mounted" *.dmg
+            trap 'hdiutil detach "$PWD/mounted"' EXIT
+            codesign --verify --deep --strict "mounted/STEPS-Dev.app"
+            "mounted/STEPS-Dev.app/Contents/MacOS/STEPS-Dev" --headless --language de
+            for z in *.zip; do [[ "$z" == *-python.zip ]] || ditto -x -k "$z" portable; done
+            exe="portable/STEPS-Dev.app/Contents/MacOS/STEPS-Dev"
+          fi
+          "$exe" --headless --language de
+          "$exe" --headless --language de
+      - shell: bash
+        run: echo "Verified ${{ needs.identify.outputs.sha }} / ${{ runner.os }} / run ${{ needs.identify.outputs.run }}" >> "$GITHUB_STEP_SUMMARY"
