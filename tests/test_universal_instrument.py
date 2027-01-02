@@ -259,14 +259,14 @@ class TkInstrumentVisualTests(unittest.TestCase):
         self.assertEqual(window.workspace_host.current, "settings")
         self.assertIs(window.keyboard_dock, dock)
         self.assertTrue(dock.winfo_exists())
-        self.assertEqual(dock.winfo_width(), self.root.winfo_width())
+        self.assertEqual(dock.winfo_width(), window.workspace_host.area.winfo_width())
         window.close_settings()
         self.root.update()
         self.assertEqual(window.workspace_host.current, "guided")
         self.assertEqual(list(window.controller.session.chords), history_before)
         self.root.geometry("860x600")
         self.root.update()
-        self.assertEqual(dock.winfo_width(), self.root.winfo_width())
+        self.assertEqual(dock.winfo_width(), window.workspace_host.area.winfo_width())
         self.assertEqual(dock.winfo_height(), round(self.root.winfo_height() * 0.20))
 
     def test_e11_acceptance_ui_defect_closures(self):
@@ -376,7 +376,7 @@ class TkInstrumentVisualTests(unittest.TestCase):
         self.assertGreaterEqual(int(float(guided.options.cget("highlightthickness"))), 2)
         self.assertEqual(guided.options.cget("highlightcolor"), window.theme.colors.border_focus)
         self.assertGreaterEqual(int(float(window.keyboard_dock.keyboard.cget("highlightthickness"))), 2)
-        self.assertEqual(window.keyboard_dock.winfo_width(), self.root.winfo_width())
+        self.assertEqual(window.keyboard_dock.winfo_width(), window.workspace_host.area.winfo_width())
         self.assertEqual(window.keyboard_dock.winfo_height(), round(self.root.winfo_height() * 0.20))
 
 

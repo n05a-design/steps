@@ -20,6 +20,8 @@ from collections.abc import Callable
 from typing import Literal, Mapping, Optional
 
 from glide_shell import app_host, custom_controls, desktop_adapter, window_lifetime
+from glide_bento.tokens import BentoTokens
+from glide_shell.controls import HeaderCard
 from glide_shell.workspaces import (
     SIDEBAR_STATES,
     Workspace,
@@ -982,6 +984,8 @@ class StepsMainWindow:
 
     def _on_workspace_switched(self, workspace: str) -> None:
         self._release_keyboard_input()
+        if self.compact_mode_active() and workspace != "settings":
+            self.header_toggle.set_enabled(True)
         self.title_lbl.configure(text=layout_policy.clip_title(self._header_title()))
         if workspace == "workspace":
             self.next_chord_panel.refresh_for_selection()
@@ -1198,10 +1202,12 @@ class StepsMainWindow:
         if host is not None:
             # The shared host owns the sidebar. STEPS only tells it the width it may use
             # and whether compact window mode forbids a sidebar; the host narrows or hides.
-            # Suppressing also disables the toggle, which could not show anything there.
+            # The header command restores the desktop before opening the navigation.
             w = self._current_window_width() if width is None else width
             host.set_available_width(w - self._shell_inset())
             host.set_sidebar_suppressed(self.compact_mode_active())
+            if self.compact_mode_active() and host.current != "settings":
+                self.header_toggle.set_enabled(True)
             self._sync_sidebar_toggle()
             return
         if not hasattr(self, "sidebar_frame") or not hasattr(self, "paned"):
@@ -1242,6 +1248,13 @@ class StepsMainWindow:
         self._sync_sidebar_toggle()
         self._persist_settings()
 
+    def _toggle_header_navigation(self) -> str:
+        if self.compact_mode_active():
+            self.leave_compact_mode()
+            if self.workspace_host.sidebar_state != "hidden":
+                return self.workspace_host.sidebar_state
+        return self.workspace_host.toggle_sidebar()
+
     def toggle_sidebar(self) -> str:
         """The single sidebar toggle: expanded, narrow, hidden, expanded, ... from what is shown."""
         host = getattr(self, "workspace_host", None)
@@ -1280,7 +1293,7 @@ class StepsMainWindow:
             return "break"
         self._compact_state = {"normal_geometry": normal}
         sp = self.theme.spacing
-        self.shell_frame.pack_configure(padx=0 if self.workspace_host is not None else sp.xs, pady=sp.xs)
+        self.shell_frame.pack_configure(padx=(sp.md, 0) if self.workspace_host is not None else sp.xs, pady=sp.xs)
         self._apply_sidebar_visibility()
         self.sync_header_logo()
         self.root.minsize(*layout_policy.COMPACT_MIN)
@@ -1301,7 +1314,7 @@ class StepsMainWindow:
             pass
         self._compact_state = None
         sp = self.theme.spacing
-        self.shell_frame.pack_configure(padx=0 if self.workspace_host is not None else sp.sm, pady=sp.sm)
+        self.shell_frame.pack_configure(padx=(sp.md, 0) if self.workspace_host is not None else sp.sm, pady=sp.md if self.workspace_host is not None else sp.sm)
         self.root.minsize(*layout_policy.NORMAL_MIN)
         try:
             self.root.geometry(
@@ -1325,11 +1338,11 @@ class StepsMainWindow:
 
     def _header_background(self) -> str:
         colors = self.theme.colors
-        return colors.bg_surface if self.workspace_host is None else colors.bg_window
+        return colors.bg_surface
 
     def _header_title_color(self) -> str:
         colors = self.theme.colors
-        return colors.harmonic_tonic if self.workspace_host is None else colors.text_primary
+        return colors.harmonic_tonic
 
     def _update_header_subtitle(self) -> None:
         if not hasattr(self, "subtitle_lbl"):
@@ -1367,15 +1380,11 @@ class StepsMainWindow:
         sp = self.theme.spacing
         anchor_target = getattr(self, "header_title_box", self.title_lbl)
         if not logo_lbl.winfo_manager():
-            logo_lbl.pack(side=tk.LEFT, padx=(0, sp.xs), before=anchor_target)
+            logo_lbl.pack(side=tk.LEFT, padx=(0, sp.md), before=anchor_target)
         if subtitle_lbl is not None:
             self._update_header_subtitle()
             if not subtitle_lbl.winfo_manager():
-                if self.workspace_host is not None:
-                    # One line in the window header: no more height than the toggle needs.
-                    subtitle_lbl.pack(side=tk.LEFT, padx=(sp.md, 0))
-                else:
-                    subtitle_lbl.pack(side=tk.TOP, anchor=tk.W)
+                subtitle_lbl.pack(side=tk.TOP, anchor=tk.W)
 
     def _sync_height_density(self) -> None:
         if not hasattr(self, "control_bar"):
@@ -1424,8 +1433,13 @@ class StepsMainWindow:
         else:
             # One header above sidebar and content, as in Glide and Chess & Chains: the
             # sidebar toggle keeps its place in every sidebar state and names the page.
-            self.app_header = tk.Frame(self.root, bg=colors.bg_window)
-            self.app_header.pack(side=tk.TOP, fill=tk.X, padx=sp.sm, pady=(sp.sm, 0))
+            tokens = BentoTokens()
+            self.header_card = HeaderCard(
+                self.root, theme_roles(self.theme), self.theme.corner_radius,
+                tokens.card_padding_x, tokens.card_padding_y,
+            )
+            self.header_card.pack(fill=tk.X, padx=tokens.gap_default, pady=(tokens.gap_default, 0))
+            self.app_header = self.header_card.identity
             self.workspace_host = WorkspaceHost(
                 self.root, self._workspace_registry(), theme_roles(self.theme),
                 on_change=self._on_workspace_switched,
@@ -1437,7 +1451,11 @@ class StepsMainWindow:
                 toggle_in_actionbar=False,
             )
             self.header_toggle = self.workspace_host.make_sidebar_toggle(self.app_header)
-            self.header_toggle.pack(side=tk.LEFT, padx=(0, sp.sm))
+            self.header_toggle.command = self._toggle_header_navigation
+            self.header_toggle.variant = "secondary"
+            self.header_toggle.font = ("TkDefaultFont", 16)
+            self.header_toggle.pack(side=tk.RIGHT, anchor=tk.N, padx=(tokens.gap_compact, 0),
+                                    pady=tokens.card_compact_padding_y)
             self.shell_frame = self.workspace_host
             self._host_show = self.workspace_host.show
             self.workspace_host.show = self._guarded_show
@@ -1448,7 +1466,7 @@ class StepsMainWindow:
             # The root allocates the workspace. Editor requests do not need to
             # propagate back through the workspace during sash or window resize.
             area.pack_propagate(False)
-            self.keyboard_dock = KeyboardDock(self.root, self)
+            self.keyboard_dock = KeyboardDock(area, self)
             self.keyboard_dock.configure(height=round(self._current_window_height() * 0.20))
             self.keyboard_dock.pack_propagate(False)
             self.keyboard_dock.pack(side=tk.BOTTOM, fill=tk.X)
@@ -1457,7 +1475,7 @@ class StepsMainWindow:
                 self._on_musical_preview) if event.widget is self.keyboard_dock else None, add="+")
         # Desktop pages already own the left and right grid margins.
         self.shell_frame.pack(fill=tk.BOTH, expand=True,
-                              padx=0 if self.workspace_host is not None else sp.sm, pady=sp.sm)
+                              padx=(sp.md, 0) if self.workspace_host is not None else sp.sm, pady=sp.md if self.workspace_host is not None else sp.sm)
 
         # The desktop viewport scrolls the complete editor. Embedded legacy
         # callers retain their resizable workspace/theory split.
@@ -1528,7 +1546,7 @@ class StepsMainWindow:
             self.sidebar_toggle_btn.pack(side=tk.RIGHT, padx=sp.xs)
 
         try:
-            self._header_logo_image = load_in_app_logo(self.root, target_height=28)
+            self._header_logo_image = load_in_app_logo(self.root, target_height=32 if desktop else 28)
         except Exception:
             self._header_logo_image = None
         header = self.app_header if desktop else self.control_bar
@@ -1546,12 +1564,12 @@ class StepsMainWindow:
         self.title_lbl = tk.Label(
             self.header_title_box,
             text=layout_policy.clip_title(self._header_title()),
-            font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
+            font=self.theme.font_spec(layout_policy.FONT_SIZES["section"] if desktop else self.theme.typography.size_md, "bold"),
             fg=self._header_title_color(),
             bg=header_bg,
             anchor=tk.W,
         )
-        self.title_lbl.pack(side=tk.LEFT if desktop else tk.TOP, anchor=tk.W)
+        self.title_lbl.pack(side=tk.TOP, anchor=tk.W)
 
         self.subtitle_lbl = tk.Label(
             self.header_title_box,
@@ -2220,8 +2238,13 @@ class StepsMainWindow:
         self.shell_frame.configure(bg=colors.bg_window)
         self.paned.configure(bg=colors.bg_window)
         if getattr(self, "workspace_host", None) is not None:
-            self.app_header.configure(bg=colors.bg_window)
-            self.workspace_host.set_theme(theme_roles(self.theme))
+            self.header_card.radius = self.theme.corner_radius
+            self.header_card.set_theme(theme_roles(self.theme))
+            roles = theme_roles(self.theme)
+            self.workspace_host.set_theme(roles)
+            # The editor exists before its first registration as a visited workspace.
+            if self.workspace_host.view("workspace") is None:
+                self.editor_viewport.set_theme(roles)
             self._apply_sidebar_visibility()
         for area in (self.work_area, self.info_area):
             area.configure(bg=colors.bg_window)
@@ -2278,7 +2301,10 @@ class StepsMainWindow:
 
         header_bg = self._header_background()
         self.header_title_box.configure(bg=header_bg)
-        self.title_lbl.configure(font=title_font, fg=self._header_title_color(), bg=header_bg)
+        self.title_lbl.configure(
+            font=self.theme.font_spec(layout_policy.FONT_SIZES["section"], "bold") if self.workspace_host else title_font,
+            fg=self._header_title_color(), bg=header_bg,
+        )
         self.subtitle_lbl.configure(font=subtitle_font, fg=colors.text_secondary, bg=header_bg)
         self.info_lbl.configure(font=title_font, fg=colors.text_primary, bg=colors.bg_surface)
         if hasattr(self, "sidebar_heading_lbl"):
