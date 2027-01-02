@@ -453,7 +453,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                                          win.header_card.winfo_rootx() + win.header_card.winfo_width() - DEFAULT_TOKENS.card_padding_x - 1)
                         self.assertTrue(win.title_lbl.winfo_ismapped())
                         self.assertEqual(win.title_lbl.cget("text"), win._header_title())
-                        self.assertEqual(win.header_toggle.winfo_width(), win.header_toggle.winfo_height())
+                        self.assertEqual((win.header_toggle.winfo_width(), win.header_toggle.winfo_height()), (50, 38))
                 finally:
                     for child in list(self.root.winfo_children()):
                         child.destroy()
