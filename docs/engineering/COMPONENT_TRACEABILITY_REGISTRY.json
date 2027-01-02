@@ -256,6 +256,35 @@
       "known_limits": "Manual import verification in two independent DAWs remains open."
     },
     {
+      "id": "COMP-MIDI-IMPORT",
+      "category": "productive_core",
+      "package_root": "src/steps/midi",
+      "implementation_path": "src/steps/midi/import_service.py",
+      "public_symbols": [
+        "ImportedChordSlice",
+        "MidiEventSummary",
+        "MidiImportReport",
+        "MidiImportService"
+      ],
+      "purpose": "Standard MIDI File (Format 0/1) import service separating exact MIDI event reconstruction from ambiguity-aware chord interpretation.",
+      "owner_role": "MIDI Engineering",
+      "dependencies": ["COMP-MIDI", "COMP-THEORY", "COMP-MODELS"],
+      "io_contract": "SMF binary bytes -> MidiImportReport (MidiEventSummary, ImportedChordSlice, schema 1.0.0 Project)",
+      "error_states": [
+        "MidiParseError on corrupt SMF, oversized payload, or exceeded track/note/slice resource bounds",
+        "ValueError on invalid convention/PPQ or empty harmonic recognition in ProgressionSession"
+      ],
+      "canonical_docs": ["docs/music/MIDI_IMPORT_SPEC_AND_SCOPE_DECISION.md"],
+      "tests": ["tests/test_midi_import_service.py"],
+      "implementation_revision": "HEAD",
+      "last_tested_revision": "HEAD",
+      "verified_date": "2026-12-31",
+      "technical_status": "VERIFIED_WITH_LIMITATIONS",
+      "empirical_status": "NOT_APPLICABLE",
+      "domain_release_status": "HANDOFF_OPEN",
+      "known_limits": "MIDI notes carry no unambiguous chord symbols (is_lossless_chord_reconstruction=False); UI/CLI integration deferred pending Owner Scope Decision."
+    },
+    {
       "id": "COMP-PORTS",
       "category": "productive_core",
       "package_root": "src/steps/ports",
