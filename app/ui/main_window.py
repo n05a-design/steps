@@ -1382,9 +1382,9 @@ class StepsMainWindow:
             and not self.compact_mode_active()
         )
         if self.workspace_host is not None:
-            # A single title line needs no extra height around the navigation button.
+            # Only the dedicated compact window drops the reserved space for the second line.
             self.header_toggle.pack_configure(
-                pady=BentoTokens().card_compact_padding_y if show_logo_and_subtitle else 0)
+                pady=0 if self.compact_mode_active() else BentoTokens().card_compact_padding_y)
         if not show_logo_and_subtitle:
             logo_lbl.pack_forget()
             if subtitle_lbl is not None:
@@ -1451,7 +1451,7 @@ class StepsMainWindow:
                 self.root, theme_roles(self.theme), self.theme.corner_radius,
                 tokens.card_padding_x, tokens.card_padding_y,
             )
-            self.header_card.pack(fill=tk.X, padx=tokens.grid_margin, pady=(tokens.gap_default, 0))
+            self.header_card.pack(fill=tk.X, padx=tokens.grid_margin, pady=(layout_policy.HEADER_TOP, 0))
             self.app_header = self.header_card.identity
             self.workspace_host = WorkspaceHost(
                 self.root, self._workspace_registry(), theme_roles(self.theme),
