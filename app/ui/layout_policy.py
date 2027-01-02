@@ -8,7 +8,7 @@ from glide_shell import text_fit, window_geometry
 from glide_shell.workspaces import effective_sidebar_state as shell_effective_sidebar_state
 from glide_shell.workspaces import migrate_sidebar_state
 
-# Glide ListApp.WINDOW_PAD_Y[0] keeps the identity and optional tools within D32.
+# Glide WINDOW_PAD_Y[0] keeps the identity and optional tools within D32.
 HEADER_TOP = 9
 
 NORMAL_MIN = (860, 600)
