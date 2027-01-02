@@ -5,6 +5,7 @@ import os
 import platform
 import shutil
 import subprocess
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -12,6 +13,28 @@ from pathlib import Path
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def inventory(archive):
+    """Fingerprint actual portable files, including native dependencies and notices."""
+    entries = []
+    def add(name, stream):
+        with stream:
+            checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+        entries.append({"type": "file", "name": name, "hashes": [{"alg": "SHA-256", "content": checksum}]})
+    if archive.suffix == ".zip":
+        with zipfile.ZipFile(archive) as package:
+            for info in package.infolist():
+                if not info.is_dir():
+                    add(info.filename, package.open(info))
+    else:
+        with tarfile.open(archive, "r|gz") as package:
+            for member in package:
+                if member.isfile():
+                    add(member.name, package.extractfile(member))
+    if not any("license" in entry["name"].lower() for entry in entries):
+        raise ValueError("Missing portable license notices")
+    return entries
 
 
 def seal():
@@ -64,8 +87,12 @@ def seal():
     if chess:
         components.extend([("Stockfish", "19"), ("NNUE", "1a298aa575a0"),
                            ("lichess-core-20k", data["offline_bundle"]["puzzle_pack"]["version"])])
+    versions = data.get("framework_versions") or data["frameworks"]
+    components.extend(versions.items())
+    portable, = [f for f in dest.iterdir() if f != archive and f.name.endswith((".zip", ".tar.gz"))]
     sbom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
             "components": [{"type": "application", "name": n, "version": v} for n, v in components]}
+    sbom["components"].extend(inventory(portable))
     (dest / "sbom.cdx.json").write_text(json.dumps(sbom, indent=2), encoding="utf-8")
     files = {f.name: digest(f) for f in sorted(dest.iterdir())}
     proof = dict(commit=commit, version=version, platform=host, machine=platform.machine(),

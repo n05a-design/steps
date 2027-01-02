@@ -142,3 +142,5 @@ STEPS source code is licensed under [MPL-2.0](LICENSE). Research sources, learni
 ## SHAYE V1
 
 [Verbindliche Paketprüfung](BUILD.md) für heruntergeladene native Pakete. Quelltests allein reichen nicht. Musikalische Freigaben bleiben eigenständig.
+
+[SHAYE Build & Release Standard V1](SHAYE_BUILD_STANDARD.md) gilt für Paketbau, eigenständige Paketprüfung und Übergabe.

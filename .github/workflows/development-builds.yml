@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   macos:
@@ -43,7 +44,10 @@ jobs:
             --artifact "$RUNNER_TEMP/STEPS-Dev-macos.zip" \
             --verification "$RUNNER_TEMP/steps-macos/STEPS-Dev-verification.json" \
             --output "$RUNNER_TEMP/STEPS-Dev-macos-receipt.json"
-          hdiutil create -fs HFS+ -srcfolder "$RUNNER_TEMP/steps-macos/dist/STEPS-Dev.app" -format UDZO "$RUNNER_TEMP/STEPS-Dev-macos.dmg"
+          mkdir "$RUNNER_TEMP/image-root"
+          ditto "$RUNNER_TEMP/steps-macos/dist/STEPS-Dev.app" "$RUNNER_TEMP/image-root/STEPS-Dev.app"
+          ln -s /Applications "$RUNNER_TEMP/image-root/Applications"
+          hdiutil create -fs HFS+ -srcfolder "$RUNNER_TEMP/image-root" -format UDZO "$RUNNER_TEMP/STEPS-Dev-macos.dmg"
           hdiutil verify "$RUNNER_TEMP/STEPS-Dev-macos.dmg"
           shasum -a 256 "$RUNNER_TEMP/STEPS-Dev-macos.zip" \
             "$RUNNER_TEMP/STEPS-Dev-macos.dmg" > "$RUNNER_TEMP/STEPS-Dev-macos.sha256"
@@ -160,3 +164,10 @@ jobs:
           path: ${{ runner.temp }}/delivery/
           if-no-files-found: error
           retention-days: 14
+
+  verify-delivery:
+    if: github.event_name == 'workflow_dispatch' && github.workflow == 'Build All Platforms' && inputs.platform == 'all'
+    needs: [macos, windows, linux]
+    uses: ./.github/workflows/verify-delivery.yml
+    with:
+      run: ${{ format('{0}', github.run_id) }}

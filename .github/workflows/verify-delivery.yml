@@ -6,13 +6,11 @@ on:
         description: Build All Platforms run ID
         required: true
         type: string
-  workflow_run:
-    workflows: [Build All Platforms]
-    types: [completed]
-    branches: [main]
-  push:
-    branches: [codex/shaye-build-v1]
-    paths: [.github/workflows/verify-delivery.yml]
+  workflow_call:
+    inputs:
+      run:
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
@@ -26,12 +24,13 @@ jobs:
       - id: pin
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.run || github.event.workflow_run.id }}
-          BEFORE: ${{ github.event.before }}
+          RUN: ${{ inputs.run }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/development-builds.yml/runs?head_sha=$BEFORE&status=success" --jq '.workflow_runs[0].id')
+          if [[ "$RUN" == "$GITHUB_RUN_ID" && ( "$GITHUB_WORKFLOW" == "Release Draft" || "$GITHUB_WORKFLOW" == "Build All Platforms" ) ]]; then
+            echo "run=$RUN" >> "$GITHUB_OUTPUT"
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           [[ "$RUN" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > run.json
@@ -70,6 +69,7 @@ jobs:
           $marker = "$env:STEPS_DATA_DIR\sentinel"
           Set-Content $marker 'preserve'
           function Invoke-CheckedProgram($file, $arguments) {
+            Write-Host "Testing $file"
             $proc = Start-Process -FilePath $file -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
             if ($proc.ExitCode) { throw "$file failed" }
           }
