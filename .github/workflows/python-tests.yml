@@ -177,7 +177,7 @@ jobs:
           if-no-files-found: error
 
   package-artifacts:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'full')
     name: Python wheel artifact (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
@@ -219,7 +219,7 @@ jobs:
         run: python -B -m unittest tests.test_package_artifacts -v
 
   windows-crlf-resources:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'full')
     name: Windows AutoCRLF shell and wheel integrity
     runs-on: windows-latest
     timeout-minutes: 12
@@ -246,7 +246,7 @@ jobs:
           -v
 
   desktop-ui-smoke:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'full')
     name: Desktop UI smoke (Ubuntu/Xvfb)
     runs-on: ubuntu-latest
     steps:
@@ -280,7 +280,7 @@ jobs:
             -v
 
   desktop-ui-platform-smoke:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'full')
     name: Desktop UI smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -373,7 +373,7 @@ jobs:
           -v
 
   test:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'full')
     name: Unit Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
@@ -448,7 +448,7 @@ jobs:
           fi
 
   curation-platforms:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'full')
     name: Curation skill (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -477,7 +477,7 @@ jobs:
         run: python -B .agents/skills/steps-knowledge-curation/scripts/check_reference_ids.py --json
 
   pilot-publication:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'full')
     name: Pilot publication gate
     runs-on: ubuntu-latest
     steps:
@@ -495,7 +495,7 @@ jobs:
         run: python -B scripts/render_reviewed_progressions.py --check
 
   knowledge-coverage:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'full')
     name: Knowledge coverage inventory
     runs-on: ubuntu-latest
     steps:

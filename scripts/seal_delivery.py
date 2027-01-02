@@ -56,8 +56,10 @@ def seal():
         extra = "chmod +x build/offline-bundle/*/engine/stockfish/stockfish\n" if chess else ""
         package.writestr("Start.sh", '#!/bin/sh\nset -eu\ncd "$(dirname "$0")"\n' + extra +
                          f'PYTHONPATH=src exec python3 -m {module} "$@"\n')
-        if package.testzip():
-            raise ValueError("Python archive CRC failure")
+    with zipfile.ZipFile(archive) as sealed:
+        bad = sealed.testzip()
+        if bad is not None:
+            raise ValueError(f"Python archive CRC failure: {bad}")
     components = [(product, version), ("Python", data["python"]), ("PyInstaller", data["packaging_tool"]["version"])]
     if chess:
         components.extend([("Stockfish", "19"), ("NNUE", "1a298aa575a0"),
