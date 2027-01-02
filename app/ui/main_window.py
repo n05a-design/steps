@@ -34,6 +34,7 @@ from app.knowledge import get_reviewed_progression, list_reviewed_progressions
 from app.ui import layout_policy
 from app.ui.custom_widgets import RoundedSurfaceCard
 from app.ui.chord_types_dialog import ChordTypesDialog
+from app.ui.section_dialog import SectionDialog
 from app.ui.dialog_support import configure_readonly_preview
 from app.ui.ecosystem import BentoViewport, StartPage, bento_context, show_action_picker, show_component_gallery, show_product_page
 from app.ui.file_feedback import format_project_file_error
@@ -83,7 +84,7 @@ from src.steps.theory.exceptions import MusicTheoryError
 
 logger = logging.getLogger(__name__)
 
-_CHORD_EVENT_SHORTCUTS = (("duplicate", "d"), ("split", "t"))
+_CHORD_EVENT_SHORTCUTS = (("duplicate", "d"), ("split", "t"), ("section", "e"))
 
 _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f\ud800-\udfff]')
 _WINDOWS_RESERVED_FILENAME = re.compile(
@@ -102,6 +103,14 @@ def _portable_filename(title: str, extension: str) -> str:
     if _WINDOWS_RESERVED_FILENAME.match(filename):
         filename = f"_{filename}"
     return f"{filename}{extension}"
+
+
+HEADER_TITLE_KEYS = {
+    "home": "home.title",
+    "guided": "guided.title",
+    "workspace": "guided.editor",
+    "harmony": "home.harmony",
+}
 
 
 class _SettingsUnlistedRegistry(WorkspaceRegistry):
@@ -413,8 +422,7 @@ class StepsMainWindow:
             self.language_menu.entryconfigure(index, label=t(key))
         self._localize_sidebar_widgets()
         desktop = getattr(self, "workspace_host", None) is not None
-        title_key = "guided.editor" if desktop else "workspace.heading"
-        self.title_lbl.configure(text=layout_policy.clip_title(t(title_key)))
+        self.title_lbl.configure(text=layout_policy.clip_title(self._header_title()))
         if desktop:
             self.editor_types_btn.configure(text=t("chord.types"))
             self._sync_editor_disclosures()
@@ -974,6 +982,7 @@ class StepsMainWindow:
 
     def _on_workspace_switched(self, workspace: str) -> None:
         self._release_keyboard_input()
+        self.title_lbl.configure(text=layout_policy.clip_title(self._header_title()))
         if workspace == "workspace":
             self.next_chord_panel.refresh_for_selection()
             self._focus_workspace()
@@ -1189,9 +1198,10 @@ class StepsMainWindow:
         if host is not None:
             # The shared host owns the sidebar. STEPS only tells it the width it may use
             # and whether compact window mode forbids a sidebar; the host narrows or hides.
-            host.hide_below = layout_policy.HIDE_ALWAYS if self.compact_mode_active() else 0
+            # Suppressing also disables the toggle, which could not show anything there.
             w = self._current_window_width() if width is None else width
             host.set_available_width(w - self._shell_inset())
+            host.set_sidebar_suppressed(self.compact_mode_active())
             self._sync_sidebar_toggle()
             return
         if not hasattr(self, "sidebar_frame") or not hasattr(self, "paned"):
@@ -1305,6 +1315,22 @@ class StepsMainWindow:
         self.sync_header_logo()
         return "break"
 
+    def _header_title(self) -> str:
+        """Name of the page on show; the embedded editor keeps its own heading."""
+        host = getattr(self, "workspace_host", None)
+        if host is not None and host.current == "settings":
+            return "STEPS"  # the settings page opens with its own large heading
+        key = "workspace.heading" if host is None else HEADER_TITLE_KEYS[host.current or "home"]
+        return self.i18n.translate(key)
+
+    def _header_background(self) -> str:
+        colors = self.theme.colors
+        return colors.bg_surface if self.workspace_host is None else colors.bg_window
+
+    def _header_title_color(self) -> str:
+        colors = self.theme.colors
+        return colors.harmonic_tonic if self.workspace_host is None else colors.text_primary
+
     def _update_header_subtitle(self) -> None:
         if not hasattr(self, "subtitle_lbl"):
             return
@@ -1345,7 +1371,11 @@ class StepsMainWindow:
         if subtitle_lbl is not None:
             self._update_header_subtitle()
             if not subtitle_lbl.winfo_manager():
-                subtitle_lbl.pack(side=tk.TOP, anchor=tk.W)
+                if self.workspace_host is not None:
+                    # One line in the window header: no more height than the toggle needs.
+                    subtitle_lbl.pack(side=tk.LEFT, padx=(sp.md, 0))
+                else:
+                    subtitle_lbl.pack(side=tk.TOP, anchor=tk.W)
 
     def _sync_height_density(self) -> None:
         if not hasattr(self, "control_bar"):
@@ -1392,6 +1422,10 @@ class StepsMainWindow:
             self._build_sidebar()
             parent = self.shell_frame
         else:
+            # One header above sidebar and content, as in Glide and Chess & Chains: the
+            # sidebar toggle keeps its place in every sidebar state and names the page.
+            self.app_header = tk.Frame(self.root, bg=colors.bg_window)
+            self.app_header.pack(side=tk.TOP, fill=tk.X, padx=sp.sm, pady=(sp.sm, 0))
             self.workspace_host = WorkspaceHost(
                 self.root, self._workspace_registry(), theme_roles(self.theme),
                 on_change=self._on_workspace_switched,
@@ -1400,7 +1434,10 @@ class StepsMainWindow:
                 on_settings=self.open_settings,
                 labels=self._sidebar_labels(),
                 compact_below=layout_policy.HEADER_DENSITY_COMPACT - self._shell_inset(),
+                toggle_in_actionbar=False,
             )
+            self.header_toggle = self.workspace_host.make_sidebar_toggle(self.app_header)
+            self.header_toggle.pack(side=tk.LEFT, padx=(0, sp.sm))
             self.shell_frame = self.workspace_host
             self._host_show = self.workspace_host.show
             self.workspace_host.show = self._guarded_show
@@ -1460,7 +1497,7 @@ class StepsMainWindow:
 
         if not desktop:
             # The embedded two-pane variant has no workspace host: it keeps its own header
-            # buttons. With the host, the sidebar toggle sits in the host's action bar and
+            # buttons. With the host, the sidebar toggle sits in the window header and
             # settings open from the sidebar footer, the menu and Cmd/Ctrl+, (D113).
             self.settings_btn = create_button(
                 self.control_bar,
@@ -1494,32 +1531,34 @@ class StepsMainWindow:
             self._header_logo_image = load_in_app_logo(self.root, target_height=28)
         except Exception:
             self._header_logo_image = None
+        header = self.app_header if desktop else self.control_bar
+        header_bg = self._header_background()
         self.header_logo_lbl = tk.Label(
-            self.control_bar,
+            header,
             image=self._header_logo_image if self._header_logo_image is not None else "",
-            bg=colors.bg_surface,
+            bg=header_bg,
             bd=0,
         )
 
-        self.header_title_box = tk.Frame(self.control_bar, bg=colors.bg_surface, bd=0)
+        self.header_title_box = tk.Frame(header, bg=header_bg, bd=0)
         self.header_title_box.pack(side=tk.LEFT, padx=(0, sp.md))
 
         self.title_lbl = tk.Label(
             self.header_title_box,
-            text=layout_policy.clip_title(self.i18n.translate("workspace.heading")),
+            text=layout_policy.clip_title(self._header_title()),
             font=self.theme.font_spec(self.theme.typography.size_md, "bold"),
-            fg=colors.harmonic_tonic,
-            bg=colors.bg_surface,
+            fg=self._header_title_color(),
+            bg=header_bg,
             anchor=tk.W,
         )
-        self.title_lbl.pack(side=tk.TOP, anchor=tk.W)
+        self.title_lbl.pack(side=tk.LEFT if desktop else tk.TOP, anchor=tk.W)
 
         self.subtitle_lbl = tk.Label(
             self.header_title_box,
             text="",
             font=self.theme.font_spec(layout_policy.FONT_SIZES["caption"], "bold"),
             fg=colors.text_secondary,
-            bg=colors.bg_surface,
+            bg=header_bg,
             anchor=tk.W,
         )
 
@@ -1535,10 +1574,9 @@ class StepsMainWindow:
         if desktop:
             chord_bar = self.editor_chord_bar = tk.Frame(self.toolbar_card.inner, bg=colors.bg_surface)
             self.editor_hint = tk.Label(
-                chord_bar, anchor=tk.W, justify=tk.LEFT,
+                self.control_bar, anchor=tk.W, justify=tk.LEFT,
                 bg=colors.bg_surface, fg=colors.text_secondary,
             )
-            self.editor_hint.pack(fill=tk.X, pady=(0, sp.xs))
             self.editor_hint.bind("<Configure>", lambda event: self.editor_hint.configure(wraplength=event.width))
             chord_bar.pack(fill=tk.X, pady=(0, sp.sm))
         self._chord_feedback_key = None
@@ -1865,6 +1903,8 @@ class StepsMainWindow:
                 bg=colors.bg_active, fg=colors.text_primary, hover_bg=colors.bg_surface_hover,
             )
             self.editor_options_btn.pack(side=tk.RIGHT, padx=sp.xs)
+            # Packed last, so the hint wraps in what the buttons leave free.
+            self.editor_hint.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         # Chord Listbox / Progression Display
         self.prog_frame = self.theme.make_surface_card(
@@ -2060,6 +2100,36 @@ class StepsMainWindow:
         self.root.bindtags((*self.root.bindtags(), resize_tag))
         self.root.bind_class(resize_tag, "<Configure>", self._on_window_resize)
 
+    def _open_section_dialog(self, index: int) -> None:
+        session = self.controller.session
+        t = self.i18n.translate
+        by_tick: dict[int, list[str]] = {}
+        for item in session.sections:
+            by_tick.setdefault(item.start_tick, []).append(item.text)
+
+        def apply(name: str, position: str, previous_tick: int | None) -> str | None:
+            if not name.strip():
+                if previous_tick is not None:
+                    self.controller.place_section(previous_tick, "", previous_tick=previous_tick)
+            else:
+                try:
+                    start_tick = self._parse_event_start(position)
+                except ValueError:
+                    return t("event.start.invalid", beats=session.time_signature[0])
+                if start_tick != previous_tick and start_tick in by_tick:
+                    return t("section.occupied", name=" / ".join(by_tick[start_tick]))
+                self.controller.place_section(start_tick, name, previous_tick=previous_tick)
+            self._refresh_all(selected_index=index)
+            self.chord_listbox.focus_set()
+            return None
+
+        self._section_dialog = SectionDialog(
+            self.root, self.theme, t,
+            chord=session.chords[index], start_tick=session.get_chord_event_timing(index)[0],
+            sections=[(tick, " / ".join(texts)) for tick, texts in by_tick.items()],
+            format_position=lambda tick: self._position_text(tick).removesuffix(":0"), on_apply=apply,
+        )
+
     def _open_editor_chord_types(self) -> ChordTypesDialog:
         session = self.controller.session
         try:
@@ -2150,13 +2220,13 @@ class StepsMainWindow:
         self.shell_frame.configure(bg=colors.bg_window)
         self.paned.configure(bg=colors.bg_window)
         if getattr(self, "workspace_host", None) is not None:
+            self.app_header.configure(bg=colors.bg_window)
             self.workspace_host.set_theme(theme_roles(self.theme))
             self._apply_sidebar_visibility()
         for area in (self.work_area, self.info_area):
             area.configure(bg=colors.bg_window)
         for surface_bar in (
             self.control_bar,
-            self.header_title_box,
             self.edit_bar,
             self.context_bar,
             self.playback_bar,
@@ -2195,7 +2265,7 @@ class StepsMainWindow:
                     active_thumb_color=colors.harmonic_tonic,
                 )
         if hasattr(self, "header_logo_lbl"):
-            self.header_logo_lbl.configure(bg=colors.bg_surface)
+            self.header_logo_lbl.configure(bg=self._header_background())
 
         # Dynamic typography derived from tokens & font scale
         title_font = self.theme.font_spec(self.theme.typography.size_md, "bold")
@@ -2206,8 +2276,10 @@ class StepsMainWindow:
         button_font = self.theme.font_spec(self.theme.typography.size_xs)
         mono_font = self.theme.font_spec(self.theme.typography.size_sm, mono=True)
 
-        self.title_lbl.configure(font=title_font, fg=colors.harmonic_tonic, bg=colors.bg_surface)
-        self.subtitle_lbl.configure(font=subtitle_font, fg=colors.text_secondary, bg=colors.bg_surface)
+        header_bg = self._header_background()
+        self.header_title_box.configure(bg=header_bg)
+        self.title_lbl.configure(font=title_font, fg=self._header_title_color(), bg=header_bg)
+        self.subtitle_lbl.configure(font=subtitle_font, fg=colors.text_secondary, bg=header_bg)
         self.info_lbl.configure(font=title_font, fg=colors.text_primary, bg=colors.bg_surface)
         if hasattr(self, "sidebar_heading_lbl"):
             self.sidebar_heading_lbl.configure(font=heading_font, fg=colors.text_secondary, bg=colors.bg_surface)
@@ -2410,7 +2482,9 @@ class StepsMainWindow:
             length = str(Fraction(duration, beat_ticks))
             length_key = "event.beats.one" if length == "1" else "event.beats.many"
             timing = t("event.row.musical_timing", bar=bar, beat=beat, duration=t(length_key, count=length))
-            self.chord_listbox.insert(tk.END, f"  [{index + 1:02d}]   {chord}   ·   {timing}")
+            section = self.controller.session.section_at(index)
+            row = f"  [{index + 1:02d}]   {chord}   ·   {timing}"
+            self.chord_listbox.insert(tk.END, f"{row}   ·   {section}" if section else row)
 
     def _refresh_timeline_roll(self) -> None:
         if not hasattr(self, "timeline_roll"):
@@ -2449,6 +2523,7 @@ class StepsMainWindow:
             time_signature=session.time_signature,
             note_labels=voicing_note_labels(session.chords, midi_notes, session.convention),
             tempo_map=session.tempo_map,
+            sections=tuple((item.start_tick, item.text) for item in session.sections),
         )
 
     def _on_timeline_roll_click(self, event: tk.Event) -> str:
@@ -2478,15 +2553,18 @@ class StepsMainWindow:
         self.chord_listbox.see(index)
 
     def _event_timing_display(self, index: int) -> tuple[str, int]:
+        start_tick, duration_ticks = self.controller.session.get_chord_event_timing(index)
+        return self._position_text(start_tick), duration_ticks
+
+    def _position_text(self, start_tick: int) -> str:
         session = self.controller.session
-        start_tick, duration_ticks = session.get_chord_event_timing(index)
         bar, beat, tick = RationalMidiTime.ticks_to_bar_beat_tick(
             start_tick,
             ppq=session.state.ppq,
             numerator=session.time_signature[0],
             denominator=session.time_signature[1],
         )
-        return f"{bar}:{beat}:{tick}", duration_ticks
+        return f"{bar}:{beat}:{tick}"
 
     def _ticks_per_metric_beat(self) -> int:
         session = self.controller.session
@@ -2763,6 +2841,7 @@ class StepsMainWindow:
             index is not None and self.controller.session.get_chord_event_timing(index)[1] >= 2
         )
         self.chord_menu.entryconfigure(1, state=tk.NORMAL if can_split else tk.DISABLED)
+        self.chord_menu.entryconfigure(2, state=tk.NORMAL if index is not None else tk.DISABLED)
 
     def _selected_chord_index(self) -> Optional[int]:
         selection = self.chord_listbox.curselection()
@@ -2933,13 +3012,16 @@ class StepsMainWindow:
             return
         self._refresh_all(selected_index=min(index, len(self.controller.session.chords) - 1))
 
-    def _chord_event_edit_shortcut(self, action: Literal["duplicate", "split"]) -> str:
+    def _chord_event_edit_shortcut(self, action: Literal["duplicate", "split", "section"]) -> str:
         self._on_chord_event_edit(action)
         return "break"
 
-    def _on_chord_event_edit(self, action: Literal["duplicate", "split"]) -> None:
+    def _on_chord_event_edit(self, action: Literal["duplicate", "split", "section"]) -> None:
         index = self._selected_chord_index()
         if index is None:
+            return
+        if action == "section":
+            self._open_section_dialog(index)
             return
         if action == "split":
             if self.controller.session.get_chord_event_timing(index)[1] < 2:

@@ -37,6 +37,7 @@ class Adr017ExportPreview:
     bass_range: tuple[int, int] | None
     overlaps: int
     first_overlap_tick: int | None
+    markers: int = 0
 
 
 def _adr017_close_notes(chord: ChordDefinition) -> list[int]:
@@ -231,6 +232,7 @@ class MidiExportService:
         convention: str = "INT",
         voicing_type: Adr017Voicing = "CLOSE",
         note_duration_mode: Adr017NoteDuration = "FIXED_GAP",
+        markers: Sequence[tuple[int, str]] = (),
     ) -> Adr017ExportPreview:
         """Summarize the same note stream used by the standard project exporter."""
         events = _adr017_note_events(
@@ -259,7 +261,7 @@ class MidiExportService:
             first_event, end_tick, len(chord_pitches), len(bass_pitches),
             (min(chord_pitches), max(chord_pitches)) if chord_pitches else None,
             (min(bass_pitches), max(bass_pitches)) if bass_pitches else None,
-            count, first_tick,
+            count, first_tick, len(markers),
         )
 
     @staticmethod
@@ -313,7 +315,9 @@ class MidiExportService:
 
                 # If payload is a string chord symbol (e.g. 'Cmaj7')
                 if isinstance(payload, str):
-                    if t_type == "CHORDS":
+                    if t_type == "ANNOTATIONS" and payload.strip():
+                        conductor.add_marker(start_tick, payload)
+                    elif t_type == "CHORDS":
                         chord = parse_chord(payload, convention=project.notation_convention)
                         voicing = chord.to_voicing(bass_octave=3, voicing_type="CLOSE")
                         for note in voicing.midi_notes:
@@ -417,6 +421,7 @@ class MidiExportService:
         note_duration_mode: Literal["FIXED_GAP", "PERCENT_95"] = "FIXED_GAP",
         smf_format: Literal[0, 1] = 1,
         tempo_points: Optional[Sequence[TempoPoint]] = None,
+        markers: Sequence[tuple[int, str]] = (),
     ) -> Path:
         """
         Exports a chord progression following the ADR-017 MIDI specification.
@@ -427,6 +432,7 @@ class MidiExportService:
         No program change messages (0xC0) are added.
         Event timing overrides sequential positions and fixed chord durations.
         Optional output modes support DROP2/ROOTLESS and 95%-length notes.
+        Markers (tick, text) are written as marker meta events on the first track.
         """
         midi_file = MidiFile(smf_format=smf_format, division=ppq)
 
@@ -452,6 +458,8 @@ class MidiExportService:
             conductor.add_tempo(point.start_tick, point.bpm)
         if key_accidentals is not None and -7 <= key_accidentals <= 7:
             conductor.add_key_signature(0, accidentals=key_accidentals, is_minor=is_minor_key)
+        for marker_tick, marker_text in markers:
+            conductor.add_marker(marker_tick, marker_text)
 
         chord_dur_ticks = int(round(chord_duration_quarters * ppq))
         if event_timings is None:

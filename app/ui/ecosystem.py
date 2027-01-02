@@ -19,7 +19,7 @@ from glide_bento.showcase import bento_entries
 from glide_shell import action_picker
 from glide_shell.controls import SearchField, ShellButton
 from glide_shell.licensing import Entitlements
-from glide_shell.custom_controls import ThemedAutoScrollbar
+from glide_shell.custom_controls import ThemedAutoScrollbar, margin_scrollbar_geometry
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 from glide_shell import software_catalog
 from glide_shell.software_catalog import AppInfo, system_info
@@ -70,29 +70,7 @@ class BentoViewport(tk.Frame):
         self.scrollbar.set_command(self.canvas.yview)
         self.canvas.configure(yscrollcommand=self.scrollbar.set)
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        if self.gutter:
-            # Cards already reserve `grid_margin` on the trailing edge. Keep the
-            # viewport at full width and place the Shell scrollbar inside the
-            # free lane only when it fits a usable thumb (>= gap_compact);
-            # otherwise fall back to a packed scrollbar so scrolling stays usable.
-            inset = self.canvas_inset
-            lane = max(0, context.tokens.grid_margin - inset)
-            bar_width = min(context.tokens.gap_default, lane)
-            if bar_width >= context.tokens.gap_compact:
-                self.scrollbar.configure(width=bar_width)
-                self.scrollbar.bar_width = bar_width
-                self.scrollbar.radius = bar_width // 2
-                self.scrollbar.place(
-                    relx=1.0, x=-inset, y=inset, anchor=tk.NE,
-                    width=bar_width, relheight=1.0, height=-2 * inset,
-                )
-                # Canvas overrides `lift()` with `tag_raise()`.
-                self.tk.call("raise", str(self.scrollbar))
-            else:
-                self.gutter = False
-                self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
-        else:
-            self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
+        self._apply_scrollbar_placement()
         self.content = tk.Frame(self.canvas, bg=bg)
         region = self.canvas.create_window((0, 0), window=self.content, anchor=tk.NW)
         def fit_content(event):
@@ -100,15 +78,23 @@ class BentoViewport(tk.Frame):
             self.canvas.itemconfigure(region, width=max(1, event.width - 2 * inset))
 
         self.canvas.bind("<Configure>", fit_content)
-        self.content.bind("<Configure>", lambda _event: self.canvas.configure(scrollregion=self.canvas.bbox(region)))
+        def fit_scrollregion(_event):
+            self.canvas.configure(scrollregion=self.canvas.bbox(region))
+
+        self.content.bind("<Configure>", fit_scrollregion)
+        # Content that shrinks above the scroll position leaves the view. Tk then unmaps it and
+        # sends no <Configure>, so the stale region would keep the page blank.
+        self.content.bind("<Unmap>", fit_scrollregion)
         self._wheel_tag = f"StepsViewportWheel:{self}"
-        self.bind_class(self._wheel_tag, "<MouseWheel>", self._on_wheel)
-        self.bind_class(self._wheel_tag, "<FocusIn>", self._reveal_focus)
         self._has_precise_scroll = bool(self.tk.call("info", "commands", "tk::PreciseScrollDeltas"))
+        handlers = {"<MouseWheel>": self._on_wheel, "<FocusIn>": self._reveal_focus}
         if self._has_precise_scroll:
-            self.bind_class(self._wheel_tag, "<TouchpadScroll>", self._on_precise_scroll)
+            handlers["<TouchpadScroll>"] = self._on_precise_scroll
         for sequence, direction in (("<Button-4>", -1), ("<Button-5>", 1)):
-            self.bind_class(self._wheel_tag, sequence, lambda event, delta=direction: self._on_button_wheel(event, delta))
+            handlers[sequence] = lambda event, delta=direction: self._on_button_wheel(event, delta)
+        self._class_bindings = {
+            sequence: self.bind_class(self._wheel_tag, sequence, handler) for sequence, handler in handlers.items()
+        }
         self.bind("<Destroy>", self._unbind_scrolling, add="+")
         for key, direction in (("Prior", -1), ("Next", 1)):
             self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self._scroll(delta, "pages"))
@@ -126,6 +112,24 @@ class BentoViewport(tk.Frame):
     def edge_margin(self) -> int:
         """Margin inside `content` so visible cards sit exactly `grid_margin` from the viewport edge."""
         return max(0, self.context.tokens.grid_margin - self.canvas_inset)
+
+    def _apply_scrollbar_placement(self) -> None:
+        """Place the scrollbar in the trailing margin lane, or pack it when the lane is too narrow.
+
+        `glide_shell` computes the geometry and keeps the bar clear of the canvas focus ring.
+        The bar stays placed while the content fits, so the content width never changes.
+        A lane that would need `extra_inset` (content shifted inward) falls back to packing.
+        """
+        margin, inset = self.context.tokens.grid_margin, self.canvas_inset
+        preferred_width = self.context.tokens.gap_default
+        extra_inset = margin_scrollbar_geometry(margin, preferred_width=preferred_width, right_inset=inset)[2]
+        if self.gutter and not extra_inset:
+            self.scrollbar.bar_width = self.scrollbar.place_in_margin(
+                margin, visible=True, preferred_width=preferred_width, inset=inset,
+            )[0]
+        else:
+            self.gutter = False
+            self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y, before=self.canvas)
 
     def _scroll(self, delta, unit="units"):
         self.canvas.yview_scroll(delta, unit)
@@ -199,10 +203,14 @@ class BentoViewport(tk.Frame):
 
     def _unbind_scrolling(self, event):
         if event.widget is self:
-            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>", "<FocusIn>"):
+            # tkinter registers class bindings on the root and keeps their Tcl commands until
+            # it closes. They would keep the viewport and its whole toplevel alive.
+            for sequence, funcid in self._class_bindings.items():
                 self.unbind_class(self._wheel_tag, sequence)
-            if self._has_precise_scroll:
-                self.unbind_class(self._wheel_tag, "<TouchpadScroll>")
+                # Newer tkinter versions already remove the command on unbind.
+                if self.tk.call("info", "commands", funcid):
+                    self._root().deletecommand(funcid)
+            self._class_bindings = {}
 
     def set_theme(self, _roles):
         self.context.refresh_from_host()

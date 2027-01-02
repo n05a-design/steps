@@ -4,19 +4,19 @@
   "canonical_repository": "https://github.com/n05a-design/glide-to-do",
   "checkpoint": {
     "path": "manifests/glide/CHECKPOINT.json",
-    "snapshot": "93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503",
-    "source_commit": "e0ab6d03654093aa9934b214d33f8500b9125f95",
-    "shell": "0.24.1",
-    "bento": "0.12.0",
+    "snapshot": "9d4ee02be0caa9b8d5992fe94e9402d0b15c643579326715a95990a41353f8e8",
+    "source_commit": "7bd5e4d293de2263fec2a7e930f8246df7e96077",
+    "shell": "0.27.3",
+    "bento": "0.16.2",
     "shell_compat_since": "0.6.2",
-    "bento_shell_min": "0.24.0",
-    "glide_system": "1.141.43",
+    "bento_shell_min": "0.27.1",
+    "glide_system": "1.141.56",
     "catalog": "2026.12.25",
     "shell_manifest": "glide_shell/SHELL_MANIFEST.json",
     "bento_manifest": "glide_bento/BENTO_MANIFEST.json",
     "adopted_manifest_sha256": {
-      "shell": "9dbda8f31df9407a7238a945b27d8960f785b7b82596376d610551950668fe7c",
-      "bento": "acdf12fa5622a83cc06184144814c6c3b24cbd63825c6daa1ad270c84903ce93"
+      "shell": "e7db91e3fc5e6f26f529ce76864a3a2e564d7ed7c992b521b44ee1e22e1f04b2",
+      "bento": "6e75f3ed79aff83c94cb4b538005297010ed4f77cbaa7dc86cb2cf9332470feb"
     }
   },
   "standards": {

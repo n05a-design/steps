@@ -1,6 +1,6 @@
-# STEPS – Designvertrag (STEPS Music × Glide Shell 0.6.2)
+# STEPS – Designvertrag (STEPS Music × Glide Shell 0.27.3 / Bento 0.16.2)
 
-Stand 24.11.2026 · STEPS 0.8.0-dev · Glide Shell 0.6.2 (Glide v1.0.2, Commit `7dcd8dc04366f88943fa17827882cef4d81421b8`)
+Stand 01.01.2027 · STEPS 0.10.0-dev · Glide Shell 0.27.3 / Glide Bento 0.16.2 / Glide-System 1.141.56 / Designvertrag V2 (Checkpoint `9d4ee02be0caa9b8d5992fe94e9402d0b15c643579326715a95990a41353f8e8`) · Status: auf `main` integriert. Die persönliche Abnahme ist offen.
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`glide_shell/DESIGN_RICHTLINIEN.md`](../../glide_shell/DESIGN_RICHTLINIEN.md)) mit der Musik-, UI- und Markenarchitektur von **STEPS** ([`ADR-001`](../../decisions/ADR-001-ein-fenster-zwei-bereiche.md), [`ADR-003`](../../decisions/ADR-003-glide-nur-shell-und-infrastruktur.md), [`design/tokens/tokens.json`](../../design/tokens/tokens.json)).
 
@@ -70,3 +70,16 @@ Glide Shell fungiert ausschließlich als neutrales technisches Desktop-Fundament
 - **Persistenzprüfung:** `tests/test_settings_persistence.py` verifiziert atomare Einstellungen-Speicherung und -Wiederherstellung.
 - **Geometrie & Schutz:** B15-Buttonschutz, 64-px-Symbolleiste, Tastaturbedienung und Kompaktmodus sind in `test_glide_shell_integration.py` automatisiert abgedeckt.
 - **Laufzeit-Isolation:** AST-Prüfungen sichern die Importfreiheit von `src/steps/`.
+
+---
+
+## 5. Bindung an den Glide-Designvertrag V2
+
+[`app/ui/glide_roles.py`](../../app/ui/glide_roles.py) trennt zentrale Glide-Designrollen von STEPS-eigener musikalischer Geometrie:
+
+1. **Aufrufstellen:** `STEPS_GLIDE_HOST_AUDIT` nennt je Glide-Baustein die Bindung und den Teil, der bei STEPS bleibt.
+2. **Designrollen:** `STEPS_DESIGN_ROLE_BINDINGS` ordnet STEPS-Kategorien den Rollen aus `glide_shell.design_contract` zu. `tests/test_glide_roles.py` löst jede Rolle auf und vergleicht Außenrand, Rasterabstand, Kartenabstand und Fokusrahmen mit den verwendeten Werten. Der Außenrand der Arbeitsbereiche bleibt `space.section` (16 px). `inset.workspace` (22/10 px) ist hostbezogen und gilt für Glide.
+3. **Geschützte Musikgeometrie:** `STEPS_PROTECTED_MUSICAL_GEOMETRIES` schützt `KeyboardDock`, `PianoRoll`, Akkorddiagramme, harmonische Raster, den 2-px-Fokusrahmen und den Fokuserhalt der Einstellungen.
+4. **Bildlaufleiste:** `BentoViewport` (`app/ui/ecosystem.py`) platziert sie über `ThemedAutoScrollbar.place_in_margin()` im rechten Außenrand und übergibt den Fokusrahmen als `inset`. Reicht der Rand nicht für 8 px, wird sie neben den Inhalt gepackt.
+5. **Layoutprüfung:** `tools/glide_layout_qa.py` (1.2.0) ist die byteidentische Prüfung aus dem Checkpoint. `tests/glide_qa_adapter.py` lädt sie nur bei passender Prüfsumme, `scripts/check_glide_integration.py` prüft dieselben Bytes. Eine eigene Ersatzprüfung gibt es nicht.
+6. **Wiederholte Übernahme:** `scripts/rehearse_glide_adoption.py` probt Teilfehler, Rücksetzung und zwei Übernahmezyklen.

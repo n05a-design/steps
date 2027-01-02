@@ -1,5 +1,7 @@
 # STEPS – Arbeitsvertrag für Codex und andere Agenten
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 1. **Erst inventarisieren, dann verändern:** aktuelle `main`-SHA, `git status`, Quelle, Lizenz, Dateihashes, interne Verweise, offener Review.
 2. **Preservation-first:** keine stillschweigende Löschung, kein Force-Push, kein Rewrite der Historie, keine automatische Entfernung historisch verschiedener Versionen. Exact duplicates sind nur Kandidaten.
 3. **Verifikation:** Produkt-, Forschungs- und Archivstand nicht vermischen. `V6.6/V6.7` ist nicht automatisch die App-Version. Keine erfundenen APIs oder Testresultate.
@@ -25,6 +27,12 @@ Bei UI-Arbeit die Skills [Design](.agents/skills/design-richtlinien/SKILL.md),
 anwenden. Für Daten- und Skill-Verträge gilt [Glide-Aufbau](.agents/skills/glide-aufbau/SKILL.md).
 Die musikalische Schicht bleibt frei von Tk und den beiden Frameworks.
 
+Für die Trennung zwischen zentralen Glide-Designrollen und STEPS-geschützter Musikgeometrie gilt
+[`app/ui/glide_roles.py`](app/ui/glide_roles.py). Den gepinnten Stand nennt `GLIDE_INTEGRATION_MANIFEST.json`.
+Layoutprüfungen laufen über das offizielle Modul des Checkpoints ([`tests/glide_qa_adapter.py`](tests/glide_qa_adapter.py)),
+Übernahmen werden mit [`scripts/rehearse_glide_adoption.py`](scripts/rehearse_glide_adoption.py) geprobt.
+Unbestätigte künftige Framework-Verträge dürfen nicht als bereits integriert dargestellt werden.
+
 
 ### Owner-Nachtrag 15.12.2026 – sichtbare Aktionstexte
 
@@ -34,3 +42,7 @@ und Englisch in Glide, Chess & Chains und STEPS. Ein eigenständiges Mehr-Symbol
 semantische Auslassungen in Inhalten, Benutzerdaten und tatsächlich notwendige dynamische
 Textkürzung sind keine Aktionssuffixe und werden nicht pauschal ersetzt. Frühere Beispiele
 mit Aktionssuffix sind insoweit durch diese Owner-Klarstellung abgelöst.
+
+## Gebündelte Integration
+
+Zusammengehörige freigegebene Branches auf aktueller Main-Basis in einem Kandidaten bündeln. Gemeinsamen Merge-Tree nach Q1–Q5 risikogerecht prüfen. Nachweise nur bei identischen relevanten Eingaben und zulässiger Wiederverwendung übernehmen. Pflichtgates und direkte Main-Prüfungen erhalten. Einzelmerges für dringende unabhängige Fixes, getrennte Releases, Sicherheits- oder Datenintegritätsrisiken, fachlich notwendige Trennung oder verbindliche Repository-Vorgaben.

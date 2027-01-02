@@ -1,5 +1,7 @@
 # Implementierungsstand von STEPS
 
+**Glide-Framework am 01.01.2027.** STEPS nutzt auf `main` Glide Shell `0.27.3` und Bento `0.16.2` (Checkpoint `9d4ee02b`, System V1.141.56). Die persönliche Abnahme ist offen. Bindungen und Prüfungen beschreibt der [Designvertrag](design/GLIDE_DESIGN_CONTRACT.md#5-bindung-an-den-glide-designvertrag-v2).
+
 **Desktop-Stand am 27.12.2026.** Auf `main` [`0dd763d9`](https://github.com/n05a-design/steps/commit/0dd763d97123469c81aa56a3c23134cac6ec9aff) sind PR [#340](https://github.com/n05a-design/steps/pull/340) (`34a56ad8`), PR [#342](https://github.com/n05a-design/steps/pull/342) (`f7149490`, Übernahme von Glide Shell `0.24.1` / Bento `0.12.0`, Checkpoint `9ee8482e9dc6c52c`, Catalog `2026.12.25`) und PR [#341](https://github.com/n05a-design/steps/pull/341) (`0dd763d9`, ADR-006 Option A gemäß `OWNER-02`) bereits integriert; der Post-Merge-CI-Lauf [`52116427716`](https://github.com/n05a-design/steps/actions/runs/52116427716) bestand (`16/17 PASS`, 1 bedingter Skip `Continuous music validation`). Hinweis zur Governance-Rekonstruktion: PR #341 und PR #342 wurden ohne formelle GitHub-PR-Reviews gemergt; die 6-stufige Governance-Einordnung steht im [Feature-Freeze-Dossier](audit/2026-12-27/FEATURE_FREEZE_DOSSIER.md). Gemäß `OWNER-12` wird `0.10.0-dev` (`0.10.0.dev0`) als interner Entwicklungskandidat geführt (ersetzt `0.2.0`). Der allgemeine Rollback-Fix des Übernahmewerkzeugs (`shell_uebernehmen.py` Case B/C, P1-A/B/C, §5.4, L1/L2 und R1–R4) liegt im getrennten Glide-Upstream-PR [`glide-to-do#322`](https://github.com/n05a-design/glide-to-do/pull/322) (Head `f0c0b711`, CI & `@codex review` ausstehend, kein automatischer Merge). Der [Stabilisierungs- und Qualifikationsbericht vom 27.12.2026](audit/2026-12-27/STABILIZATION_AND_QUALIFICATION_REPORT.md) sowie der [ADR-006-Prüfbericht](audit/2026-12-27/ADR_006_SCHEMA_VERSION_CONFLICT.md) bleiben als datierte Nachweise erhalten.
 
 **Desktop-Stand am 13.12.2026.** E12 bis E13-D sind über PRs #324–#330 integriert. Main `4cd4518` enthält den [E13-D-Stand](audit/2026-12-12/E13D_DESKTOP_QUALIFICATION.md) mit sichtbarer Tastaturnavigation, korrigierbarer Akkordeingabe und konsistenten leeren Projektzuständen. [E13-E](audit/2026-12-13/E13E_INTEGRATED_QUALIFICATION.md) qualifiziert den kombinierten Desktop-Workflow und korrigiert Projektidentität und redundante Tastatur-Renderaufrufe über [PR #331](https://github.com/n05a-design/steps/pull/331), integriert in main `df11e5a`. Der [Independent Pre-Release Deep Audit](audit/pre-release/00_AUDIT_CHARTER.md) ist als separates Gate vorgeschlagen. Persönliche und externe Abnahmen bleiben offen.
@@ -229,6 +231,28 @@ Ctrl+T auf Windows und Linux zur Verfügung. Die
 [ProgressionSession](../src/steps/progression/session.py) kapselt beide
 Änderungen als Funktionen für den Controller.
 
+„Songabschnitt benennen“ im Menü „Akkord“ (Cmd+E auf macOS, Ctrl+E auf
+Windows und Linux bei fokussierter Liste) lässt am ausgewählten Akkord einen
+Abschnitt wie „Vers“ oder „Refrain“ beginnen. Der
+[Dialog](../app/ui/section_dialog.py) bietet übliche Namen an und nimmt freien
+Text. Ein leeres Feld oder „Abschnitt entfernen“ löscht den Abschnitt. Jede
+Änderung belegt einen Undo-Schritt. Der Name steht in der Akkordliste und in der
+Piano-Roll; ein Sprachwechsel übersetzt ihn nicht, weil er Projektinhalt ist.
+Ein Abschnitt folgt seinem Akkord, wenn dieser durch Einfügen, eine neue
+Startposition oder eine Variation mit gleicher Akkordzahl verschoben wird. Wird
+der erste Akkord entfernt, beginnt der Abschnitt beim nächsten Akkord desselben
+Abschnitts. Gibt es keinen, entfällt er.
+Gespeichert werden Abschnitte als Textereignisse auf einer Spur vom vorhandenen
+Typ `ANNOTATIONS`. Das Projektschema bleibt unverändert. Fremde Ereignisse und
+Zusatzfelder dieser Spuren bleiben erhalten. Texte ohne Akkord an ihrem
+Start-Tick erscheinen in der Piano-Roll, im Export und in der Abschnittsliste
+des Dialogs.
+Der Dialog enthält neben dem Namen die Startposition (Takt:Schlag, optional mit
+Tick) und alle Abschnitte des Projekts. Ein Abschnitt kann damit auch zwischen
+zwei Akkorden beginnen. Solche Abschnitte bleiben stehen, wenn einzelne Akkorde
+verschoben werden, und rücken beim Einfügen eines Akkords davor mit. Zwei
+Abschnitte an derselben Position lehnt der Dialog mit einem Hinweis ab.
+
 Das Stimmführungslabor stellt den ausgewählten Übergang in beiden
 Vorschauen zuerst dar. Es zeigt die tiefste MIDI-Note beider Akkorde,
 die Bewegung je Stimme und die bis zum Ende des Übergangs summierte
@@ -403,7 +427,10 @@ Akkordsymbole; fehlerhafte Akkordsymbole werden nicht still ausgelassen,
 sondern werfen den Akkordfehler. Listen- und Einzelnoten-Payloads müssen
 Ganzzahlen im MIDI-Bereich 0–127 enthalten; ungültige Noten erzeugen einen
 Exportfehler statt eines unvollständigen Exports. Text auf `ANNOTATIONS`-Spuren
-wird ignoriert.
+wird als Marker-Metaereignis (`FF 06`, UTF-8) auf die erste Spur geschrieben.
+Der Desktop-Export nach ADR-017 schreibt Songabschnitte auf dieselbe Weise und
+nennt ihre Anzahl in der Vorschau. Ohne Abschnitte bleibt die Exportdatei
+bytegleich.
 
 [Testanleitung](../tests/README.md) · [Quellen und Archiv](../archive/INDEX.md)
 

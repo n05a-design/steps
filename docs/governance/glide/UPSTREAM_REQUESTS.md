@@ -92,3 +92,31 @@ Test pinning: the two reproduced defects are not marked with `unittest.expectedF
 | Status | Open. Pinned by `known_defect` (finding E); not part of [GLIDE_WORK_ORDER_E13B.md](GLIDE_WORK_ORDER_E13B.md) until Glide accepts it |
 
 A separately executable Glide work order for the two generic defects A and B is in [GLIDE_WORK_ORDER_E13B.md](GLIDE_WORK_ORDER_E13B.md). Both are fixed as of checkpoint `c4f322ae`.
+
+## Consolidated consumer findings G1–G5 · fixed in `0.27.1` / `0.16.2`
+
+Verified on checkpoint `0c663925` with Linux, Python 3.12, Tk 8.6 and artificial data. The former `known_defect` pins are direct assertions now. Each of them fails on the previous pin `93c5cccf` and passes here. Windows, macOS and Tk 9 are covered by CI only, personal acceptance is open.
+
+| Finding | Result on this checkpoint | Regression |
+| --- | --- | --- |
+| G1 settings scrollbar gap | Header and category card share the right edge, the scrollbar sits in the outer margin | `test_empty_bento_header_and_settings_scrollbar_keep_shared_edges` |
+| G2 empty Bento header | Not mapped, reserves 0 px. The start page begins at 16 px instead of 17 px | same test, `test_workspaces_and_dock_follow_canonical_glide_bento_spacing` |
+| G3 narrow scrollbar | `BentoViewport` delegates to `place_in_margin()` | `test_scrollbar_gutter_interaction_focus_and_no_layout_jump` |
+| G4 search trace | Released on destroy. After 60 open/close cycles 0 settings views stay alive, 60 before | `test_settings_lifecycle_releases_host_callbacks_and_search_trace` |
+| G5 radio options | Wrap inside their row at 1000, 640 and 480 px, German and English, large font | `test_settings_compact_radio_options_stay_unclipped` |
+
+The earlier G5 pin compared every option with the row of the first setting and would have kept failing after the fix. The test now checks each row on its own.
+
+`shell_uebernehmen.py` now catches a failure during the write, restores both packages itself and exits non-zero. `--host-auslassen research` skips the archived file without Python content that used to abort the adoption. `_SettingsUnlistedRegistry` stays: `Workspace(listed=False)` leaves `ordered()` and `ids()` unchanged. `labeled_choice` stays as well.
+
+## Closed windows kept alive · Shell `0.27.2` and `0.27.3`
+
+Measured on 2027-01-01 with Linux, Python 3.12, Tk 8.6: open a toplevel, close it, run `gc.collect()`, check a weak reference.
+
+| Source | State | Regression |
+| --- | --- | --- |
+| `ScrollRouter` left the Tcl command of the rejected `<TouchpadScroll>` binding behind under Tk 8.6 | Fixed in Shell `0.27.2` | `test_closed_toplevel_with_scroll_router_is_released` |
+| `BentoViewport` (STEPS) never deleted the commands of its class bindings | Fixed in STEPS | `test_closed_toplevel_with_viewport_is_released` |
+| G6: `SearchField` never removed the write trace on its variable, so each closed window with a search field stayed in memory (component gallery, action picker, example library) | Fixed in Shell `0.27.3`, checkpoint `9d4ee02b` | `test_closed_toplevel_with_search_field_is_released` |
+
+Every other component of the Shell and Bento showcase catalogs released its window in the same check.

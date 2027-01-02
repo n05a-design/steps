@@ -64,6 +64,12 @@ class MidiTrack:
         payload = b"\xFF\x03" + encode_vlq(len(text_bytes)) + text_bytes
         self._raw_events.append(RawMidiEvent(abs_tick=0, msg_bytes=payload))
 
+    def add_marker(self, start_tick: int, text: str) -> None:
+        """Place a UTF-8 section marker on the project timeline."""
+        data = text.encode("utf-8")
+        payload = b"\xFF\x06" + encode_vlq(len(data)) + data
+        self._raw_events.append(RawMidiEvent(abs_tick=start_tick, msg_bytes=payload))
+
     def add_tempo(self, start_tick: int, bpm: float) -> None:
         """Adds meta event 0x51 Set Tempo."""
         if not math.isfinite(bpm) or bpm <= 0:

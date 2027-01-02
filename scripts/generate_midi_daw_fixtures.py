@@ -16,6 +16,10 @@ def generate_fixtures(destination: Path) -> Path:
     cadence = ProgressionSession(initial_chords=["C", "F", "G", "C"])
     overlapping = ProgressionSession(initial_chords=["C", "C"])
     overlapping.set_chord_event_timing(1, 960, 1920)
+    sections = ProgressionSession(initial_chords=["C", "Am", "F", "C", "G", "Dm", "G", "C"])
+    for index, name in ((0, "Intro"), (1, "Vers"), (3, "Refrain"), (5, "Bridge"), (7, "Outro")):
+        sections.set_section(index, name)
+    sections.place_section(12480, "Übergang")  # bar 7, beat 3: no chord starts here
     formats: tuple[Literal[0, 1], ...] = (0, 1)
     for smf_format in formats:
         cadence.export_midi_file(
@@ -24,6 +28,10 @@ def generate_fixtures(destination: Path) -> Path:
         )
         overlapping.export_midi_file(
             destination / f"ADR017_Overlap_Format{smf_format}.mid",
+            smf_format=smf_format,
+        )
+        sections.export_midi_file(
+            destination / f"STEPS_Sections_Format{smf_format}.mid",
             smf_format=smf_format,
         )
 

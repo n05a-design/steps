@@ -1,18 +1,10 @@
-"""E13-B: qualify the four documented SettingsView / workspace findings (UPSTREAM_REQUESTS.md).
-
-Reproduced framework defects are pinned with `known_defect`, not with `expectedFailure`:
-`expectedFailure` would also swallow setup errors (TclError, AttributeError, missing widgets,
-broken workspace initialisation).  Here, preparation and preconditions run outside the
-exception, and only the single assertion that expresses the documented defect may fail.
-If it stops failing (a qualified framework fix), the test fails with "defect fixed" and the
-marker and local workaround must be removed.
-"""
-
+"""Regression checks for settings, workspace and SearchField lifecycle."""
 from __future__ import annotations
 
-import contextlib
+import gc
 import tkinter as tk
 import unittest
+import weakref
 
 from app.ui import layout_policy
 from app.ui.settings_panel import _choice_names
@@ -23,16 +15,6 @@ def descendants(widget):
     for child in widget.winfo_children():
         yield child
         yield from descendants(child)
-
-
-@contextlib.contextmanager
-def known_defect(case, defect_id):
-    """Only an AssertionError raised inside the block counts as the documented defect."""
-    try:
-        yield
-    except AssertionError:
-        return
-    case.fail(f"{defect_id}: documented defect no longer reproduces; remove the marker and the workaround")
 
 
 class SettingsFrameworkFindings(unittest.TestCase):
@@ -240,6 +222,131 @@ class SettingsFrameworkFindings(unittest.TestCase):
         root.update()
         after = self.saved() if self.settings_file.exists() else {}
         self.assertEqual(before.get("sidebar_state"), after.get("sidebar_state"))
+
+    # -- G4: SettingsView search_var trace & lifecycle release ------------------
+    def test_settings_lifecycle_releases_host_callbacks_and_search_trace(self):
+        from app.ui.settings_panel import AppearancePreview, SettingsPanel
+
+        window, root = self.open(geometry="1000x700")
+        for idx in range(3):
+            panel = SettingsPanel(root, window, initial="appearance")
+            panel.pack(fill=tk.BOTH, expand=True)
+            root.update()
+            view = panel.view
+            previews = [w for w in descendants(panel) if isinstance(w, AppearancePreview)]
+            self.assertTrue(previews, "precondition: AppearancePreview mounted")
+            search_var = view.search_var
+            search_var.set(f"acc_{idx}")
+            root.update()
+            panel.destroy()
+            root.update()
+            self.assertIsNone(panel._focus_job)
+            self.assertIsNone(panel._retheme_job)
+            for preview in previews:
+                self.assertIsNone(preview._stop)
+            # Former defect G4, fixed upstream in Bento 0.16.2.
+            self.assertEqual(search_var.trace_info(), [], "search_var trace leaked after SettingsView destroy")
+
+    # -- G5: Compact radio options at narrow/large-font DE & EN -----------------
+    def test_settings_compact_radio_options_stay_unclipped(self):
+        """Former defect G5, fixed upstream in Bento 0.16.2: the options wrap inside their own row."""
+        from glide_shell.custom_controls import GlideRadiobutton
+        from tests import glide_qa_adapter
+
+        for language in ("de", "en"):
+            window, root = self.open(language=language, geometry="1000x740")
+            window.theme.set_font_scale_choice("large")
+            window.apply_theme("dark")
+            for geom, compact in (("1000x740", False), ("640x510", False), (f"{layout_policy.COMPACT_MIN[0]}x700", True)):
+                with self.subTest(language=language, geometry=geom):
+                    if compact:
+                        window.toggle_compact_mode()
+                    root.update()
+                    root.geometry(geom)
+                    panel = window.open_settings("appearance")
+                    root.update()
+                    root.update()
+                    radios = [w for w in descendants(panel.view) if isinstance(w, GlideRadiobutton)]
+                    self.assertTrue(radios, "precondition: compact radio options present")
+                    # Each setting has its own option row.
+                    for row in dict.fromkeys(radio.master for radio in radios):
+                        glide_qa_adapter.assert_no_content_clipping(
+                            row,
+                            [radio for radio in radios if radio.master is row],
+                            label=f"radio-options/{language}/{geom}",
+                        )
+                    panel.request_close()
+                    root.update()
+
+    def test_space_key_selects_the_focused_radio_option(self):
+        from glide_shell.custom_controls import GlideRadiobutton
+
+        window, root = self.open(geometry="1000x740")
+        panel = window.open_settings("appearance")
+        root.update()
+        radios = [w for w in descendants(panel.view) if isinstance(w, GlideRadiobutton)]
+        row = [radio for radio in radios if radio.master is radios[0].master]
+        target = next(radio for radio in row if not radio._is_checked())
+        target.focus_force()
+        root.update()
+        self.assertIs(root.focus_get(), target)
+        target.event_generate("<KeyPress-space>")
+        root.update()
+        self.assertTrue(target._is_checked())
+        self.assertEqual([radio for radio in row if radio._is_checked()], [target])
+
+    # -- Closed windows are released (UPSTREAM_REQUESTS.md) ---------------------
+    def closed_window_survives(self, root, build):
+        window = tk.Toplevel(root)
+        build(window)
+        root.update()
+        closed = weakref.ref(window)
+        window.destroy()
+        del window
+        root.update()
+        gc.collect()
+        return closed() is not None
+
+    def test_closed_toplevel_with_scroll_router_is_released(self):
+        """Fixed upstream in Shell 0.27.2; older versions leaked under Tk 8.6 only."""
+        from glide_shell.workspaces import ScrollRouter
+
+        _window, root = self.open()
+
+        def build(toplevel):
+            canvas = tk.Canvas(toplevel)
+            canvas.pack()
+            ScrollRouter.for_widget(canvas).register(canvas)
+
+        self.assertFalse(self.closed_window_survives(root, build))
+
+    def test_closed_toplevel_with_search_field_is_released(self):
+        from app.ui.ecosystem import theme_roles
+        from glide_shell.controls import SearchField
+
+        window, root = self.open()
+        roles = theme_roles(window.theme)
+        survives = self.closed_window_survives(root, lambda toplevel: SearchField(toplevel, roles).pack())
+        self.assertFalse(survives)
+
+    # -- Repeated theme & language switches preserve focus & Aqua lifecycle -----
+    def test_settings_repeated_theme_and_language_switches_preserve_focus(self):
+        window, root = self.open(language="de", geometry="1000x700")
+        panel = window.open_settings("appearance")
+        root.update()
+        panel.view.search_entry.focus_force()
+        root.update()
+        self.assertIsNotNone(root.focus_get())
+
+        for theme_name in ("light", "dark", "light"):
+            window.apply_theme(theme_name)
+            root.update()
+            self.assertIsNotNone(root.focus_get())
+
+        for lang in ("en", "de", "en"):
+            window._on_language_change(lang)
+            root.update()
+            self.assertIsNotNone(root.focus_get())
 
 
 if __name__ == "__main__":
