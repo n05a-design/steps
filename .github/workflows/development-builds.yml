@@ -1,8 +1,9 @@
-name: Native Development Builds
+name: Build All Platforms
 
 on:
   pull_request:
     branches: [ main ]
+    paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
 
 permissions:
@@ -35,12 +36,15 @@ jobs:
             --artifact "$RUNNER_TEMP/STEPS-Dev-macos.zip" \
             --verification "$RUNNER_TEMP/steps-macos/STEPS-Dev-verification.json" \
             --output "$RUNNER_TEMP/STEPS-Dev-macos-receipt.json"
+          hdiutil create -fs HFS+ -srcfolder "$RUNNER_TEMP/steps-macos/dist/STEPS-Dev.app" -format UDZO "$RUNNER_TEMP/STEPS-Dev-macos.dmg"
+          hdiutil verify "$RUNNER_TEMP/STEPS-Dev-macos.dmg"
           shasum -a 256 "$RUNNER_TEMP/STEPS-Dev-macos.zip" \
-            > "$RUNNER_TEMP/STEPS-Dev-macos.sha256"
+            "$RUNNER_TEMP/STEPS-Dev-macos.dmg" > "$RUNNER_TEMP/STEPS-Dev-macos.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: steps-dev-macos-${{ github.run_id }}
+          name: steps-dev-macos-${{ github.sha }}-${{ github.run_id }}
           path: |
+            ${{ runner.temp }}/STEPS-Dev-macos.dmg
             ${{ runner.temp }}/STEPS-Dev-macos.zip
             ${{ runner.temp }}/STEPS-Dev-macos-receipt.json
             ${{ runner.temp }}/STEPS-Dev-macos.sha256
@@ -72,12 +76,30 @@ jobs:
             --artifact $archive.FullName `
             --verification $verification.FullName `
             --output (Join-Path $output 'STEPS-Dev-windows-receipt.json')
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $stage = Join-Path $env:RUNNER_TEMP installer-source
+          Expand-Archive $archive.FullName $stage
+          $version = (Get-Content VERSION -Raw).Trim()
+          & $iscc "/DVersion=$version" "/DPayload=$stage\STEPS" "/O$output" scripts/steps.iss
+          if ($LASTEXITCODE) { throw 'Inno failed' }
+          $setup = Join-Path $output "STEPS-$version-windows-setup.exe"
+          $dest = Join-Path $env:RUNNER_TEMP install-test
+          function Invoke-CheckedProgram($file, $arguments) {
+            $proc = Start-Process -FilePath $file -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+            if ($proc.ExitCode) { throw "$file failed" }
+          }
+          Invoke-CheckedProgram $setup "/VERYSILENT /NORESTART /DIR=`"$dest`""
+          Invoke-CheckedProgram "$dest\STEPS.exe" '--headless --language de'
+          Invoke-CheckedProgram "$dest\unins000.exe" '/VERYSILENT /NORESTART'
+          if (Test-Path "$dest\STEPS.exe") { throw 'Uninstall failed' }
           $hash = (Get-FileHash -Algorithm SHA256 $archive.FullName).Hash.ToLowerInvariant()
           "$hash  $($archive.Name)" | Set-Content -Encoding ascii (Join-Path $output 'STEPS-Dev-windows.sha256')
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: steps-dev-windows-x64-${{ github.run_id }}
+          name: steps-dev-windows-x64-${{ github.sha }}-${{ github.run_id }}
           path: |
+            ${{ runner.temp }}/steps-windows/*.exe
             ${{ runner.temp }}/steps-windows/*.zip
             ${{ runner.temp }}/steps-windows/*.json
             ${{ runner.temp }}/steps-windows/*.sha256
@@ -115,7 +137,7 @@ jobs:
           cp "$archive" "$RUNNER_TEMP/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: steps-dev-linux-ubuntu-24.04-x86_64-${{ github.run_id }}
+          name: steps-dev-linux-ubuntu-24.04-x86_64-${{ github.sha }}-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/STEPS-*-linux-x86_64.tar.gz
             ${{ runner.temp }}/STEPS-Dev-linux-receipt.json
