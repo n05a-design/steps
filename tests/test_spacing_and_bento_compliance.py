@@ -7,6 +7,7 @@ import re
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 import unittest.mock
 import weakref
 from pathlib import Path
@@ -356,15 +357,26 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
             self.root.update()
             win.enter_compact_mode()
             dock = win.keyboard_dock
-            for geom, hint in (("480x600+40+40", False), ("480x1000+40+40", True), ("480x600+40+40", False)):
-                with self.subTest(geom=geom, hint=hint):
+            def settle(geom, minimum=MIN_KEYS_HEIGHT):
+                with patch("app.ui.keyboard_dock.MIN_KEYS_HEIGHT", minimum):
                     self.root.geometry(geom)
                     self.root.update()
+                    dock._fit_hint()
                     self.root.update()
-                    self.assertEqual(bool(dock.hint.winfo_ismapped()), hint)
-                    self.assertGreaterEqual(dock.keyboard.winfo_height(), MIN_KEYS_HEIGHT)
-                    self.assertEqual(win.header_card.winfo_rootx(), dock.card.winfo_rootx())
-                    self.assertEqual(win.app_header.winfo_height(), win.header_toggle.winfo_height())
+                return bool(dock.hint.winfo_ismapped()), dock.keyboard.winfo_height()
+
+            # How much fits beside the hint depends on the platform font, the rule does not.
+            _hint, keys = settle("480x600+40+40")
+            self.assertGreaterEqual(keys, MIN_KEYS_HEIGHT)
+            self.assertEqual(win.header_card.winfo_rootx(), dock.card.winfo_rootx())
+            self.assertEqual(win.app_header.winfo_height(), win.header_toggle.winfo_height())
+            shown, beside = settle("480x1000+40+40")
+            self.assertTrue(shown)
+            self.assertGreaterEqual(beside, MIN_KEYS_HEIGHT)
+            shown, alone = settle("480x1000+40+40", beside + 1)
+            self.assertFalse(shown, "the hint must make room for the keys")
+            self.assertGreater(alone, beside)
+            self.assertEqual(settle("480x1000+40+40"), (True, beside))
         finally:
             for child in list(self.root.winfo_children()):
                 child.destroy()
