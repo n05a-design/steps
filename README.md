@@ -138,3 +138,7 @@ Report bugs and propose features in the [issue tracker](https://github.com/n05a-
 ## License and rights
 
 STEPS source code is licensed under [MPL-2.0](LICENSE). Research sources, learning data, and third-party assets may have separate terms; consult the [rights policy](knowledge/sources/RIGHTS_POLICY.md). The repository license does not grant rights to every file or source cited in the project.
+
+## SHAYE V1
+
+[Verbindliche Paketprüfung](BUILD.md) für heruntergeladene native Pakete. Quelltests allein reichen nicht. Musikalische Freigaben bleiben eigenständig.

@@ -1,0 +1,63 @@
+name: Release Draft
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          test "$GITHUB_REF" = "refs/tags/v$version"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for workflow in python-tests.yml musical-release.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&per_page=1" |
+              jq -e --arg sha "$GITHUB_SHA" '.workflow_runs[0] | .head_sha == $sha and .conclusion == "success" and .event == "workflow_dispatch"'
+          done
+  packages:
+    needs: gate
+    uses: ./.github/workflows/development-builds.yml
+  draft:
+    needs: packages
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: deliveries
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir assets
+          for host in Windows macOS Linux; do
+            cd deliveries/*-"$host"-*
+            sha256sum -c SHA256SUMS
+            jq -e --arg commit "$GITHUB_SHA" --arg version "${GITHUB_REF_NAME#v}" --arg host "$host" '.commit==$commit and .version==$version and .platform==$host' build.json
+            test -s LICENSE.txt && test -s sbom.cdx.json
+            zip -q -0 "../../assets/$GITHUB_REF_NAME-$host.zip" *
+            cd ../..
+          done
+          (cd assets && sha256sum *.zip > SHA256SUMS)
+          printf 'HOLD – persönliche und fachliche Abnahmen separat. Siehe START.md in jedem Archiv.\n\n' > notes.md
+          awk '/^## / && ++n==2 {exit} n==1' CHANGELOG.md > changes.md
+          test -s changes.md
+          cat changes.md >> notes.md
+          gh release create "$GITHUB_REF_NAME" assets/* --verify-tag --draft --notes-file notes.md --title "$GITHUB_REF_NAME – HOLD"
+          gh release view "$GITHUB_REF_NAME" --json isDraft,assets --jq 'select(.isDraft and (.assets|length)==4)' | grep -q isDraft
+          gh release download "$GITHUB_REF_NAME" -D verify
+          diff -qr assets verify
+          echo "Draft verified, publication HOLD" >> "$GITHUB_STEP_SUMMARY"

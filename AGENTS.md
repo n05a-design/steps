@@ -46,3 +46,7 @@ mit Aktionssuffix sind insoweit durch diese Owner-Klarstellung abgelöst.
 ## Gebündelte Integration
 
 Zusammengehörige freigegebene Branches auf aktueller Main-Basis in einem Kandidaten bündeln. Gemeinsamen Merge-Tree nach Q1–Q5 risikogerecht prüfen. Nachweise nur bei identischen relevanten Eingaben und zulässiger Wiederverwendung übernehmen. Pflichtgates und direkte Main-Prüfungen erhalten. Einzelmerges für dringende unabhängige Fixes, getrennte Releases, Sicherheits- oder Datenintegritätsrisiken, fachlich notwendige Trennung oder verbindliche Repository-Vorgaben.
+
+## SHAYE V1
+
+[Verbindliche Paketprüfung](BUILD.md) für heruntergeladene native Pakete. Quelltests allein reichen nicht. Musikalische Freigaben bleiben eigenständig.

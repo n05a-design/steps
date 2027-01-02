@@ -6,3 +6,7 @@ Read [AGENTS.md](AGENTS.md) and the [Glide development contract](GLIDE_DEVELOPME
 Use the [Claude project skills](.claude/skills/). For knowledge curation, the
 Claude entry point loads the [canonical STEPS skill](.agents/skills/steps-knowledge-curation/SKILL.md). Preserve the music-domain and knowledge review requirements
 documented in the repository.
+
+## SHAYE V1
+
+[Verbindliche Paketprüfung](BUILD.md) für heruntergeladene native Pakete. Quelltests allein reichen nicht. Musikalische Freigaben bleiben eigenständig.

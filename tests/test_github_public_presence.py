@@ -63,7 +63,7 @@ class TestGithubPublicPresence(unittest.TestCase):
             ROOT / ".github/workflows/development-builds.yml"
         ).read_text(encoding="utf-8")
         self.assertIn("pull_request:", workflow)
-        self.assertIn("runs-on: macos-latest", workflow)
+        self.assertIn("runs-on: macos-15", workflow)
         self.assertIn("runs-on: windows-2022", workflow)
         self.assertIn("runs-on: ubuntu-24.04", workflow)
         self.assertIn("aarch64", (ROOT / "scripts/build_macos_dev_app.py").read_text(encoding="utf-8"))

@@ -22,3 +22,7 @@ parents. API or identity errors fail closed; target code is not executed by the
 resolver.
 
 [GitHub and CI overview](../GITHUB_UND_CI.md)
+
+## SHAYE V1
+
+[Verbindliche Paketprüfung](../../BUILD.md) für heruntergeladene native Pakete. Quelltests allein reichen nicht. Musikalische Freigaben bleiben eigenständig.

@@ -93,6 +93,9 @@ def build(output: Path) -> Path:
         if len(notes_by_track) != 3 or notes_by_track[0] or not all(notes_by_track[1:]):
             raise ValueError("Packaged MIDI export did not produce expected tracks")
 
+        (portable / "STEPS.png").write_bytes((Path(__file__).resolve().parents[1] / "app/assets/brand/steps-app-icon-512.png").read_bytes())
+        (portable / "STEPS.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=STEPS\nExec=STEPS\nIcon=STEPS\n", encoding="utf-8")
         temporary = stage / artifact.name
         with tarfile.open(temporary, "w:gz") as archive:
             archive.add(portable, arcname="STEPS")

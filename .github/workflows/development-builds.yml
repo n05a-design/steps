@@ -4,15 +4,22 @@ on:
   pull_request:
     branches: [ main ]
     paths-ignore: ["docs/**", "**.md"]
+  workflow_call:
   workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [all, Windows, macOS, Linux]
+        default: all
 
 permissions:
   contents: read
 
 jobs:
   macos:
+    if: "!inputs.platform || inputs.platform == 'all' || inputs.platform == 'macOS'"
     name: macOS development bundle
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -40,18 +47,21 @@ jobs:
           hdiutil verify "$RUNNER_TEMP/STEPS-Dev-macos.dmg"
           shasum -a 256 "$RUNNER_TEMP/STEPS-Dev-macos.zip" \
             "$RUNNER_TEMP/STEPS-Dev-macos.dmg" > "$RUNNER_TEMP/STEPS-Dev-macos.sha256"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Verify framework and seal delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B scripts/check_glide_integration.py
+          python -B scripts/seal_delivery.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: steps-dev-macos-${{ github.sha }}-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/STEPS-Dev-macos.dmg
-            ${{ runner.temp }}/STEPS-Dev-macos.zip
-            ${{ runner.temp }}/STEPS-Dev-macos-receipt.json
-            ${{ runner.temp }}/STEPS-Dev-macos.sha256
+          name: ${{ env.DELIVERY }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/delivery/
           if-no-files-found: error
           retention-days: 14
 
   windows:
+    if: "!inputs.platform || inputs.platform == 'all' || inputs.platform == 'Windows'"
     name: Windows x64 portable development build
     runs-on: windows-2022
     timeout-minutes: 25
@@ -95,18 +105,21 @@ jobs:
           if (Test-Path "$dest\STEPS.exe") { throw 'Uninstall failed' }
           $hash = (Get-FileHash -Algorithm SHA256 $archive.FullName).Hash.ToLowerInvariant()
           "$hash  $($archive.Name)" | Set-Content -Encoding ascii (Join-Path $output 'STEPS-Dev-windows.sha256')
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Verify framework and seal delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B scripts/check_glide_integration.py
+          python -B scripts/seal_delivery.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: steps-dev-windows-x64-${{ github.sha }}-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/steps-windows/*.exe
-            ${{ runner.temp }}/steps-windows/*.zip
-            ${{ runner.temp }}/steps-windows/*.json
-            ${{ runner.temp }}/steps-windows/*.sha256
+          name: ${{ env.DELIVERY }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/delivery/
           if-no-files-found: error
           retention-days: 14
 
   linux:
+    if: "!inputs.platform || inputs.platform == 'all' || inputs.platform == 'Linux'"
     name: Ubuntu 24.04 x86_64 portable development build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -135,12 +148,15 @@ jobs:
             --output "$RUNNER_TEMP/STEPS-Dev-linux-receipt.json"
           sha256sum "$archive" > "$RUNNER_TEMP/STEPS-Dev-linux.sha256"
           cp "$archive" "$RUNNER_TEMP/"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Verify framework and seal delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/check_glide_integration.py
+          python3 -B scripts/seal_delivery.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: steps-dev-linux-ubuntu-24.04-x86_64-${{ github.sha }}-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/STEPS-*-linux-x86_64.tar.gz
-            ${{ runner.temp }}/STEPS-Dev-linux-receipt.json
-            ${{ runner.temp }}/STEPS-Dev-linux.sha256
+          name: ${{ env.DELIVERY }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/delivery/
           if-no-files-found: error
           retention-days: 14
