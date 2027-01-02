@@ -1384,7 +1384,7 @@ class StepsMainWindow:
         if self.workspace_host is not None:
             # Only the dedicated compact window drops the reserved space for the second line.
             self.header_toggle.pack_configure(
-                pady=0 if self.compact_mode_active() else BentoTokens().card_compact_padding_y)
+                pady=0 if self.compact_mode_active() else BentoTokens().gap_compact)
         if not show_logo_and_subtitle:
             logo_lbl.pack_forget()
             if subtitle_lbl is not None:
@@ -1467,8 +1467,9 @@ class StepsMainWindow:
             self.header_toggle.command = self._toggle_header_navigation
             self.header_toggle.variant = "secondary"
             self.header_toggle.font = ("TkDefaultFont", 16)
+            self.header_toggle.configure(width=50, height=38)  # Glide header action including symbol insets
             self.header_toggle.pack(side=tk.RIGHT, anchor=tk.N, padx=(tokens.gap_compact, 0),
-                                    pady=tokens.card_compact_padding_y)
+                                    pady=tokens.gap_compact)
             for sequence in ("<Map>", "<Unmap>"):
                 self.workspace_host.sidebar.bind(sequence, lambda _event: self._align_shell_edge(), add="+")
             self.shell_frame = self.workspace_host

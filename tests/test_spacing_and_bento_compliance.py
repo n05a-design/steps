@@ -439,7 +439,7 @@ class TestNativeSpacingAndBentoCompliance(unittest.TestCase):
                         self.assertEqual(win.keyboard_dock.winfo_height(), max(94, round(self.root.winfo_height() * 0.20)))
                         # Header, sidebar or page, and instrument share the same outer edges
                         self.assertEqual(win.header_card.winfo_rooty() - self.root.winfo_rooty(), 9)
-                        self.assertEqual(win.header_toggle.winfo_rooty() - self.root.winfo_rooty(), 35)
+                        self.assertEqual(win.header_toggle.winfo_rooty() - self.root.winfo_rooty(), 33)
                         edge = self.root.winfo_rootx() + DEFAULT_TOKENS.grid_margin
                         right = self.root.winfo_rootx() + self.root.winfo_width() - DEFAULT_TOKENS.grid_margin
                         header, dock_card = win.header_card, win.keyboard_dock.card
